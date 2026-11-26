@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Ink;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -17,6 +19,12 @@ using WpfClipboard = System.Windows.Clipboard;
 using WpfMessageBox = System.Windows.MessageBox;
 using WpfSaveFileDialog = Microsoft.Win32.SaveFileDialog;
 using WpfCursors = System.Windows.Input.Cursors;
+using WpfTextBox = System.Windows.Controls.TextBox;
+using WpfTextBlock = System.Windows.Controls.TextBlock;
+using WpfImage = System.Windows.Controls.Image;
+using WpfCanvas = System.Windows.Controls.Canvas;
+using WpfFontFamily = System.Windows.Media.FontFamily;
+using WpfFlowDirection = System.Windows.FlowDirection;
 
 namespace AsiLiKo.Module.ScreenCapture.Views;
 
@@ -24,7 +32,7 @@ public partial class ImageEditorWindow : Window
 {
     private BitmapSource _originalBitmap;
     private readonly string? _originalFilePath;
-    private WpfColor _selectedColor = WpfColor.FromRgb(0xEF, 0x44, 0x44); // Kırmızı varsayılan
+    private WpfColor _selectedColor = WpfColor.FromRgb(0xEF, 0x44, 0x44); // Varsayılan Kırmızı
     private double _strokeThickness = 4.0;
     private string _currentTool = "Pen";
 
@@ -35,16 +43,59 @@ public partial class ImageEditorWindow : Window
     private const double MinZoom = 0.20;
     private const double MaxZoom = 3.0;
 
-    // Space Pan değişkenleri
+    // Space basılı tutarak kaydırma (Pan)
     private bool _isSpacePressed;
     private bool _isPanning;
     private WpfPoint _panStartMousePoint;
     private double _panStartHScroll;
     private double _panStartVScroll;
 
-    // Kırpma (Crop) değişkenleri
+    // Kırpma (Crop)
     private bool _isCropping;
     private Rect? _cropRect;
+
+    // Mozaik (Mosaic)
+    private bool _isMosaicing;
+
+    // Metin Girişi
+    private WpfTextBox? _activeTextBox;
+    private WpfPoint _activeTextPosition;
+
+    // Geri Al (Undo) Geçmişi ve Katmanlar
+    private interface IUndoAction
+    {
+        void Undo();
+    }
+
+    private sealed class StrokeUndoAction(Stroke stroke, StrokeCollection strokes) : IUndoAction
+    {
+        public void Undo() => strokes.Remove(stroke);
+    }
+
+    private sealed class MosaicUndoAction(UIElement visual, WpfCanvas canvas, MosaicLayer item, List<MosaicLayer> list) : IUndoAction
+    {
+        public void Undo()
+        {
+            canvas.Children.Remove(visual);
+            list.Remove(item);
+        }
+    }
+
+    private sealed class TextUndoAction(UIElement visual, WpfCanvas canvas, TextLayer item, List<TextLayer> list) : IUndoAction
+    {
+        public void Undo()
+        {
+            canvas.Children.Remove(visual);
+            list.Remove(item);
+        }
+    }
+
+    private sealed record MosaicLayer(BitmapSource Bitmap, Rect DestinationRect);
+    private sealed record TextLayer(string Text, WpfPoint Position, WpfColor Color, double FontSize);
+
+    private readonly List<IUndoAction> _history = [];
+    private readonly List<MosaicLayer> _mosaicLayers = [];
+    private readonly List<TextLayer> _textLayers = [];
 
     public ImageEditorWindow(BitmapSource imageSource, string? filePath = null)
     {
@@ -57,6 +108,11 @@ public partial class ImageEditorWindow : Window
         PathText.Text = !string.IsNullOrEmpty(filePath) ? filePath : "Geçici Görüntü (Kaydedilmedi)";
 
         UpdateDrawingAttributes();
+        EditorInkCanvas.StrokeCollected += (_, e) =>
+        {
+            _history.Add(new StrokeUndoAction(e.Stroke, EditorInkCanvas.Strokes));
+        };
+
         Loaded += (_, _) => AutoFitImage();
     }
 
@@ -71,7 +127,6 @@ public partial class ImageEditorWindow : Window
         double scaleY = availableHeight / _originalBitmap.PixelHeight;
         double fitScale = Math.Min(scaleX, scaleY);
 
-        // Eğer görsel pencereden büyükse veya sığdırılması gerekiyorsa ölçekle, max 1.0
         SetZoom(fitScale < 1.0 ? fitScale : 1.0);
     }
 
@@ -97,28 +152,17 @@ public partial class ImageEditorWindow : Window
         }
     }
 
-    private void ZoomInBtn_Click(object sender, RoutedEventArgs e)
-    {
-        SetZoom(_zoomFactor + 0.15);
-    }
-
-    private void ZoomOutBtn_Click(object sender, RoutedEventArgs e)
-    {
-        SetZoom(_zoomFactor - 0.15);
-    }
-
-    private void ZoomFitBtn_Click(object sender, RoutedEventArgs e)
-    {
-        AutoFitImage();
-    }
+    private void ZoomInBtn_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomFactor + 0.15);
+    private void ZoomOutBtn_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomFactor - 0.15);
+    private void ZoomFitBtn_Click(object sender, RoutedEventArgs e) => AutoFitImage();
 
     private void Window_KeyDown(object sender, WpfKeyEventArgs e)
     {
-        if (e.Key == Key.Space && !_isSpacePressed)
+        if (e.Key == Key.Space && !_isSpacePressed && _activeTextBox is null)
         {
             _isSpacePressed = true;
             Cursor = WpfCursors.Hand;
-            EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
         }
     }
 
@@ -130,7 +174,7 @@ public partial class ImageEditorWindow : Window
             _isPanning = false;
             Cursor = WpfCursors.Arrow;
             if (_currentTool == "Pen")
-                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.Ink;
+                EditorInkCanvas.EditingMode = InkCanvasEditingMode.Ink;
         }
     }
 
@@ -159,35 +203,50 @@ public partial class ImageEditorWindow : Window
 
     private void ToolRadio_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is WpfRadioButton rb)
-        {
-            ApplyCropBtn.Visibility = (rb == ToolCropRadio) ? Visibility.Visible : Visibility.Collapsed;
-            if (rb != ToolCropRadio)
-            {
-                CropSelectionBox.Visibility = Visibility.Collapsed;
-                _cropRect = null;
-            }
+        if (sender is not WpfRadioButton rb) return;
 
-            if (rb == ToolPenRadio)
-            {
-                _currentTool = "Pen";
-                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.Ink;
-            }
-            else if (rb == ToolRectRadio)
-            {
-                _currentTool = "Rect";
-                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
-            }
-            else if (rb == ToolArrowRadio)
-            {
-                _currentTool = "Arrow";
-                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
-            }
-            else if (rb == ToolCropRadio)
-            {
-                _currentTool = "Crop";
-                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
-            }
+        CommitActiveText();
+
+        ApplyCropBtn.Visibility = (rb == ToolCropRadio) ? Visibility.Visible : Visibility.Collapsed;
+        if (rb != ToolCropRadio)
+        {
+            CropSelectionBox.Visibility = Visibility.Collapsed;
+            _cropRect = null;
+        }
+        if (rb != ToolMosaicRadio)
+        {
+            MosaicSelectionBox.Visibility = Visibility.Collapsed;
+        }
+
+        if (rb == ToolPenRadio)
+        {
+            _currentTool = "Pen";
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.Ink;
+        }
+        else if (rb == ToolRectRadio)
+        {
+            _currentTool = "Rect";
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
+        }
+        else if (rb == ToolArrowRadio)
+        {
+            _currentTool = "Arrow";
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
+        }
+        else if (rb == ToolMosaicRadio)
+        {
+            _currentTool = "Mosaic";
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
+        }
+        else if (rb == ToolTextRadio)
+        {
+            _currentTool = "Text";
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
+        }
+        else if (rb == ToolCropRadio)
+        {
+            _currentTool = "Crop";
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
         }
     }
 
@@ -199,6 +258,10 @@ public partial class ImageEditorWindow : Window
             {
                 _selectedColor = (WpfColor)WpfColorConverter.ConvertFromString(hex);
                 UpdateDrawingAttributes();
+                if (_activeTextBox is not null)
+                {
+                    _activeTextBox.Foreground = new SolidColorBrush(_selectedColor);
+                }
             }
             catch { }
         }
@@ -211,14 +274,21 @@ public partial class ImageEditorWindow : Window
         {
             _strokeThickness = thick;
             UpdateDrawingAttributes();
+            if (_activeTextBox is not null)
+            {
+                _activeTextBox.FontSize = Math.Max(14, _strokeThickness * 4);
+            }
         }
     }
 
     private void UndoBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (EditorInkCanvas.Strokes.Count > 0)
+        CommitActiveText();
+        if (_history.Count > 0)
         {
-            EditorInkCanvas.Strokes.RemoveAt(EditorInkCanvas.Strokes.Count - 1);
+            var lastAction = _history[^1];
+            _history.RemoveAt(_history.Count - 1);
+            lastAction.Undo();
         }
     }
 
@@ -226,7 +296,7 @@ public partial class ImageEditorWindow : Window
     {
         if (e.LeftButton != MouseButtonState.Pressed) return;
 
-        // Space basılıysa Pan (Kaydırma) başlat
+        // Space basılıysa Pan başlat
         if (_isSpacePressed)
         {
             _isPanning = true;
@@ -244,12 +314,31 @@ public partial class ImageEditorWindow : Window
         if (_currentTool == "Crop")
         {
             _isCropping = true;
-            System.Windows.Controls.Canvas.SetLeft(CropSelectionBox, _shapeStartPoint.X);
-            System.Windows.Controls.Canvas.SetTop(CropSelectionBox, _shapeStartPoint.Y);
+            WpfCanvas.SetLeft(CropSelectionBox, _shapeStartPoint.X);
+            WpfCanvas.SetTop(CropSelectionBox, _shapeStartPoint.Y);
             CropSelectionBox.Width = 0;
             CropSelectionBox.Height = 0;
             CropSelectionBox.Visibility = Visibility.Visible;
             EditorInkCanvas.CaptureMouse();
+            return;
+        }
+
+        if (_currentTool == "Mosaic")
+        {
+            _isMosaicing = true;
+            WpfCanvas.SetLeft(MosaicSelectionBox, _shapeStartPoint.X);
+            WpfCanvas.SetTop(MosaicSelectionBox, _shapeStartPoint.Y);
+            MosaicSelectionBox.Width = 0;
+            MosaicSelectionBox.Height = 0;
+            MosaicSelectionBox.Visibility = Visibility.Visible;
+            EditorInkCanvas.CaptureMouse();
+            return;
+        }
+
+        if (_currentTool == "Text")
+        {
+            CommitActiveText();
+            StartTextEntry(_shapeStartPoint);
             return;
         }
 
@@ -262,6 +351,7 @@ public partial class ImageEditorWindow : Window
         });
 
         EditorInkCanvas.Strokes.Add(_currentShapeStroke);
+        _history.Add(new StrokeUndoAction(_currentShapeStroke, EditorInkCanvas.Strokes));
         EditorInkCanvas.CaptureMouse();
     }
 
@@ -285,11 +375,26 @@ public partial class ImageEditorWindow : Window
             double w = Math.Abs(cur.X - _shapeStartPoint.X);
             double h = Math.Abs(cur.Y - _shapeStartPoint.Y);
 
-            System.Windows.Controls.Canvas.SetLeft(CropSelectionBox, x);
-            System.Windows.Controls.Canvas.SetTop(CropSelectionBox, y);
+            WpfCanvas.SetLeft(CropSelectionBox, x);
+            WpfCanvas.SetTop(CropSelectionBox, y);
             CropSelectionBox.Width = w;
             CropSelectionBox.Height = h;
             _cropRect = new Rect(x, y, w, h);
+            return;
+        }
+
+        if (_isMosaicing)
+        {
+            var cur = e.GetPosition(EditorInkCanvas);
+            double x = Math.Min(_shapeStartPoint.X, cur.X);
+            double y = Math.Min(_shapeStartPoint.Y, cur.Y);
+            double w = Math.Abs(cur.X - _shapeStartPoint.X);
+            double h = Math.Abs(cur.Y - _shapeStartPoint.Y);
+
+            WpfCanvas.SetLeft(MosaicSelectionBox, x);
+            WpfCanvas.SetTop(MosaicSelectionBox, y);
+            MosaicSelectionBox.Width = w;
+            MosaicSelectionBox.Height = h;
             return;
         }
 
@@ -316,7 +421,6 @@ public partial class ImageEditorWindow : Window
             pts.Add(new StylusPoint(_shapeStartPoint.X, _shapeStartPoint.Y));
             pts.Add(new StylusPoint(currentPoint.X, currentPoint.Y));
 
-            // Ok ucu çizgileri
             double dx = currentPoint.X - _shapeStartPoint.X;
             double dy = currentPoint.Y - _shapeStartPoint.Y;
             double angle = Math.Atan2(dy, dx);
@@ -349,6 +453,25 @@ public partial class ImageEditorWindow : Window
             return;
         }
 
+        if (_isMosaicing)
+        {
+            _isMosaicing = false;
+            MosaicSelectionBox.Visibility = Visibility.Collapsed;
+            EditorInkCanvas.ReleaseMouseCapture();
+
+            var cur = e.GetPosition(EditorInkCanvas);
+            double x = Math.Min(_shapeStartPoint.X, cur.X);
+            double y = Math.Min(_shapeStartPoint.Y, cur.Y);
+            double w = Math.Abs(cur.X - _shapeStartPoint.X);
+            double h = Math.Abs(cur.Y - _shapeStartPoint.Y);
+
+            if (w >= 6 && h >= 6)
+            {
+                ApplyMosaic(new Rect(x, y, w, h));
+            }
+            return;
+        }
+
         if (_currentShapeStroke is not null)
         {
             _currentShapeStroke = null;
@@ -356,15 +479,151 @@ public partial class ImageEditorWindow : Window
         }
     }
 
+    // ══ Mozaikleme (Pixelate) ══
+    private void ApplyMosaic(Rect rect)
+    {
+        int x = (int)Math.Max(0, rect.X);
+        int y = (int)Math.Max(0, rect.Y);
+        int w = (int)Math.Min(_originalBitmap.PixelWidth - x, rect.Width);
+        int h = (int)Math.Min(_originalBitmap.PixelHeight - y, rect.Height);
+
+        if (w <= 0 || h <= 0) return;
+
+        try
+        {
+            var cropped = new CroppedBitmap(_originalBitmap, new Int32Rect(x, y, w, h));
+            int pixelSize = Math.Max(8, (int)_strokeThickness * 3);
+
+            int smallW = Math.Max(1, w / pixelSize);
+            int smallH = Math.Max(1, h / pixelSize);
+
+            var small = new TransformedBitmap(cropped, new ScaleTransform((double)smallW / w, (double)smallH / h));
+            var scaledBack = new TransformedBitmap(small, new ScaleTransform((double)w / smallW, (double)h / smallH));
+
+            var dv = new DrawingVisual();
+            using (var dc = dv.RenderOpen())
+            {
+                RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.NearestNeighbor);
+                dc.DrawImage(scaledBack, new Rect(0, 0, w, h));
+            }
+            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            rtb.Render(dv);
+            rtb.Freeze();
+
+            var mosaicImg = new WpfImage
+            {
+                Source = rtb,
+                Width = w,
+                Height = h,
+                Stretch = Stretch.Fill
+            };
+            WpfCanvas.SetLeft(mosaicImg, x);
+            WpfCanvas.SetTop(mosaicImg, y);
+
+            MosaicCanvas.Children.Add(mosaicImg);
+
+            var layer = new MosaicLayer(rtb, new Rect(x, y, w, h));
+            _mosaicLayers.Add(layer);
+            _history.Add(new MosaicUndoAction(mosaicImg, MosaicCanvas, layer, _mosaicLayers));
+        }
+        catch { }
+    }
+
+    // ══ Metin Kutusu (Text) ══
+    private void StartTextEntry(WpfPoint pos)
+    {
+        _activeTextPosition = pos;
+        double fontSize = Math.Max(14, _strokeThickness * 4);
+
+        _activeTextBox = new WpfTextBox
+        {
+            Background = new SolidColorBrush(WpfColor.FromArgb(160, 20, 20, 30)),
+            Foreground = new SolidColorBrush(_selectedColor),
+            BorderBrush = new SolidColorBrush(_selectedColor),
+            BorderThickness = new Thickness(1),
+            FontSize = fontSize,
+            FontWeight = FontWeights.SemiBold,
+            FontFamily = new WpfFontFamily("Segoe UI"),
+            Padding = new Thickness(4, 2, 4, 2),
+            AcceptsReturn = true,
+            MinWidth = 120,
+            MinHeight = 28
+        };
+
+        WpfCanvas.SetLeft(_activeTextBox, pos.X);
+        WpfCanvas.SetTop(_activeTextBox, pos.Y);
+
+        _activeTextBox.KeyDown += (s, e) =>
+        {
+            if (e.Key == Key.Enter && (Keyboard.Modifiers == ModifierKeys.Control || Keyboard.Modifiers == ModifierKeys.Shift))
+            {
+                CommitActiveText();
+            }
+            else if (e.Key == Key.Escape)
+            {
+                CancelActiveText();
+            }
+        };
+
+        _activeTextBox.LostKeyboardFocus += (s, e) => CommitActiveText();
+
+        TextCanvas.Children.Add(_activeTextBox);
+        _activeTextBox.Focus();
+    }
+
+    private void CommitActiveText()
+    {
+        if (_activeTextBox is null) return;
+
+        string text = _activeTextBox.Text.Trim();
+        var pos = _activeTextPosition;
+        double fontSize = _activeTextBox.FontSize;
+        var color = _selectedColor;
+
+        TextCanvas.Children.Remove(_activeTextBox);
+        _activeTextBox = null;
+
+        if (string.IsNullOrEmpty(text)) return;
+
+        var tb = new WpfTextBlock
+        {
+            Text = text,
+            Foreground = new SolidColorBrush(color),
+            FontSize = fontSize,
+            FontWeight = FontWeights.SemiBold,
+            FontFamily = new WpfFontFamily("Segoe UI"),
+            TextWrapping = TextWrapping.Wrap
+        };
+
+        WpfCanvas.SetLeft(tb, pos.X);
+        WpfCanvas.SetTop(tb, pos.Y);
+        TextCanvas.Children.Add(tb);
+
+        var layer = new TextLayer(text, pos, color, fontSize);
+        _textLayers.Add(layer);
+        _history.Add(new TextUndoAction(tb, TextCanvas, layer, _textLayers));
+    }
+
+    private void CancelActiveText()
+    {
+        if (_activeTextBox is not null)
+        {
+            TextCanvas.Children.Remove(_activeTextBox);
+            _activeTextBox = null;
+        }
+    }
+
+    // ══ Kırpma (Crop) ══
     private void ApplyCropBtn_Click(object sender, RoutedEventArgs e)
     {
+        CommitActiveText();
+
         if (!_cropRect.HasValue || _cropRect.Value.Width < 10 || _cropRect.Value.Height < 10)
         {
             WpfMessageBox.Show("Lütfen önce kırpmak istediğiniz alanı görsel üzerinde sürükleyerek seçin.", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        // Önce mevcut çizimlerle birleşik görseli al
         var fullBmp = RenderCompositeBitmap();
 
         int x = (int)Math.Max(0, _cropRect.Value.X);
@@ -378,8 +637,13 @@ public partial class ImageEditorWindow : Window
         _originalBitmap = cropped;
         BaseImage.Source = cropped;
 
-        // Çizimleri ve kırpma kutusunu sıfırla
+        // Katmanları temizle (çünkü kompozit olarak orijinal görsele işlendi)
         EditorInkCanvas.Strokes.Clear();
+        MosaicCanvas.Children.Clear();
+        TextCanvas.Children.Clear();
+        _mosaicLayers.Clear();
+        _textLayers.Clear();
+        _history.Clear();
         CropSelectionBox.Visibility = Visibility.Collapsed;
         _cropRect = null;
 
@@ -389,21 +653,55 @@ public partial class ImageEditorWindow : Window
         AutoFitImage();
     }
 
+    // ══ Kompozit Görsel Render ══
     private RenderTargetBitmap RenderCompositeBitmap()
     {
+        CommitActiveText();
+
         int width = _originalBitmap.PixelWidth;
         int height = _originalBitmap.PixelHeight;
 
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
+            // 1. Orijinal Görsel
             dc.DrawImage(_originalBitmap, new Rect(0, 0, width, height));
+
+            // 2. Mozaik Katmanları
+            foreach (var m in _mosaicLayers)
+            {
+                dc.DrawImage(m.Bitmap, m.DestinationRect);
+            }
+
+            // 3. Çizim Çizgileri ve Şekiller (Strokes)
             EditorInkCanvas.Strokes.Draw(dc);
+
+            // 4. Metin Katmanları
+            foreach (var t in _textLayers)
+            {
+                var ft = new FormattedText(
+                    t.Text,
+                    CultureInfo.CurrentCulture,
+                    WpfFlowDirection.LeftToRight,
+                    new Typeface(new WpfFontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
+                    t.FontSize,
+                    new SolidColorBrush(t.Color),
+                    1.0);
+                dc.DrawText(ft, t.Position);
+            }
         }
 
         var rtb = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
         rtb.Render(dv);
         return rtb;
+    }
+
+    // ══ Ekrana Sabitle (Pin to screen) ══
+    private void PinToScreenBtn_Click(object sender, RoutedEventArgs e)
+    {
+        var finalBmp = RenderCompositeBitmap();
+        var pinWin = new PinnedImageWindow(finalBmp);
+        pinWin.Show();
     }
 
     private void CopyBtn_Click(object sender, RoutedEventArgs e)
