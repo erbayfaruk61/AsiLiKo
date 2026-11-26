@@ -19,45 +19,45 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="GÖREV" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushText2}"/>
-                    <TextBlock Grid.Column="1" Text="KISAYOL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushText2}" Margin="0,0,140,0"/>
+                    <TextBlock Grid.Column="1" Text="KISAYOL" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource BrushText2}" Margin="0,0,70,0"/>
                 </Grid>
 
                 <!-- 1. Bölge Yakala -->
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="42"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="135"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="28"/>
                     </Grid.ColumnDefinitions>
 
                     <!-- Görev Seçim Kutusu / Adı -->
-                    <Border Grid.Column="0" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="12,8">
+                    <Border Grid.Column="0" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="10,8">
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE7C5;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Bölge yakala" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE7C5;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource BrushAccent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Bölge yakala" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <TextBlock Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource BrushAccent}" FontSize="13"/>
+                            <TextBlock Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource BrushAccent}" FontSize="12"/>
                         </Grid>
                     </Border>
 
                     <!-- Düzenle / Ayar Butonu -->
-                    <Button Grid.Column="2" Style="{DynamicResource BtnSecondary}" Height="36" Padding="0" ToolTip="Kısayolu Düzenle">
-                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Style="{DynamicResource BtnSecondary}" Height="34" Padding="0" ToolTip="Kısayolu Düzenle">
+                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
                     <!-- Kısayol Tuşu Rozeti -->
-                    <Border Grid.Column="4" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="10,6">
-                        <TextBlock Text="Ctrl + Print Screen" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="4" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="8,6">
+                        <TextBlock Text="Ctrl + PrtScn" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </Border>
 
                     <!-- Durum Onayı -->
-                    <Border Grid.Column="6" Width="24" Height="24" CornerRadius="12" Background="#2210B981" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="✔" Foreground="#10B981" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="6" Width="22" Height="22" CornerRadius="11" Background="#2210B981" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="✔" Foreground="#10B981" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
 
@@ -65,34 +65,34 @@
                 <Grid Margin="0,0,0,8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="42"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="135"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="28"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="12,8">
+                    <Border Grid.Column="0" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="10,8">
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE748;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Tüm ekranı yakala" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE748;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource BrushAccent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Tüm ekranı yakala" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <TextBlock Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource BrushAccent}" FontSize="13"/>
+                            <TextBlock Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource BrushAccent}" FontSize="12"/>
                         </Grid>
                     </Border>
 
-                    <Button Grid.Column="2" Style="{DynamicResource BtnSecondary}" Height="36" Padding="0" ToolTip="Kısayolu Düzenle">
-                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Style="{DynamicResource BtnSecondary}" Height="34" Padding="0" ToolTip="Kısayolu Düzenle">
+                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
-                    <Border Grid.Column="4" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="10,6">
-                        <TextBlock Text="Print Screen" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="4" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="8,6">
+                        <TextBlock Text="Print Screen" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </Border>
 
-                    <Border Grid.Column="6" Width="24" Height="24" CornerRadius="12" Background="#2210B981" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="✔" Foreground="#10B981" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="6" Width="22" Height="22" CornerRadius="11" Background="#2210B981" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="✔" Foreground="#10B981" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
 
@@ -100,34 +100,34 @@
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="42"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="220"/>
-                        <ColumnDefinition Width="8"/>
-                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="34"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="135"/>
+                        <ColumnDefinition Width="6"/>
+                        <ColumnDefinition Width="28"/>
                     </Grid.ColumnDefinitions>
 
-                    <Border Grid.Column="0" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="12,8">
+                    <Border Grid.Column="0" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="10,8">
                         <Grid>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="&#xE737;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                                <TextBlock Text="Aktif pencereyi yakala" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                                <TextBlock Text="&#xE737;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{DynamicResource BrushAccent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
+                                <TextBlock Text="Aktif pencereyi yakala" FontSize="12.5" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                             </StackPanel>
-                            <TextBlock Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource BrushAccent}" FontSize="13"/>
+                            <TextBlock Text="▾" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{DynamicResource BrushAccent}" FontSize="12"/>
                         </Grid>
                     </Border>
 
-                    <Button Grid.Column="2" Style="{DynamicResource BtnSecondary}" Height="36" Padding="0" ToolTip="Kısayolu Düzenle">
-                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Button Grid.Column="2" Style="{DynamicResource BtnSecondary}" Height="34" Padding="0" ToolTip="Kısayolu Düzenle">
+                        <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Button>
 
-                    <Border Grid.Column="4" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="10,6">
-                        <TextBlock Text="Alt + Print Screen" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="4" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="{DynamicResource RadiusMD}" Padding="8,6">
+                        <TextBlock Text="Alt + PrtScn" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                     </Border>
 
-                    <Border Grid.Column="6" Width="24" Height="24" CornerRadius="12" Background="#2210B981" HorizontalAlignment="Center" VerticalAlignment="Center">
-                        <TextBlock Text="✔" Foreground="#10B981" FontSize="11" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <Border Grid.Column="6" Width="22" Height="22" CornerRadius="11" Background="#2210B981" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="✔" Foreground="#10B981" FontSize="10.5" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                 </Grid>
             </StackPanel>
