@@ -22,6 +22,7 @@ public sealed class TrayIconManager : IDisposable
     private System.Drawing.Icon? _icon;
 
     public event Action? OpenRequested;
+    public event Action? OpenScreenshotsFolderRequested;
     public event Action? SettingsRequested;
     public event Action? ExitRequested;
     public event Action<bool>? AlwaysOnTopToggled;
@@ -35,6 +36,8 @@ public sealed class TrayIconManager : IDisposable
         _menu.Renderer = new DarkMenuRenderer();
 
         _menu.Items.Add("AsiLiKo'yu Aç", null, (_, _) => OpenRequested?.Invoke());
+        _menu.Items.Add(new WinForms.ToolStripSeparator());
+        _menu.Items.Add("📁 Ekran Görüntüleri Klasörü", null, (_, _) => OpenScreenshotsFolderRequested?.Invoke());
         _menu.Items.Add(new WinForms.ToolStripSeparator());
 
         _alwaysOnTopItem = new WinForms.ToolStripMenuItem("Her Zaman Üstte")

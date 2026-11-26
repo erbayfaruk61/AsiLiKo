@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using AsiLiKo.Contracts;
@@ -141,6 +142,24 @@ public partial class App : System.Windows.Application
         // ── Tray ikonu kur ─────────────────────────────────────────────────────────
         Log("TrayIcon kuruluyor...");
         _tray.OpenRequested    += () => Dispatcher.Invoke(() => _shell.ToggleOpen());
+        _tray.OpenScreenshotsFolderRequested += () => Dispatcher.Invoke(() =>
+        {
+            try
+            {
+                var screenSettings = settings.LoadModuleSettings<AsiLiKo.Module.ScreenCapture.Models.ScreenCaptureSettings>("screen-capture");
+                string dir = !string.IsNullOrWhiteSpace(screenSettings.SaveDirectory)
+                    ? screenSettings.SaveDirectory
+                    : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
+
+                Directory.CreateDirectory(dir);
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = dir,
+                    UseShellExecute = true
+                });
+            }
+            catch { }
+        });
         _tray.SettingsRequested += () => Dispatcher.Invoke(() =>
         {
             if (!_shell.IsVisible) _shell.ToggleOpen();
