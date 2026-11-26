@@ -1,0 +1,80 @@
+<Window x:Class="AsiLiKo.UI.Shell.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        WindowStyle="SingleBorderWindow"
+        Background="#111118"
+        Foreground="{StaticResource BrushText0}"
+        WindowStartupLocation="CenterScreen"
+        Width="680"
+        Height="540"
+        Title="AsiLiKo Ayarlar">
+
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Başlık -->
+        <Border Grid.Row="0" Margin="0,0,0,16" Padding="0,0,0,12" BorderThickness="0,0,0,1" BorderBrush="{StaticResource BrushBorder0}">
+            <Grid>
+                <StackPanel>
+                    <TextBlock Text="AsiLiKo Ayarları" FontSize="18" FontWeight="SemiBold" Foreground="{StaticResource BrushText0}"/>
+                    <TextBlock Text="Modül tercihleri, tetikleyiciler ve sistem seçenekleri" FontSize="12" Foreground="{StaticResource BrushText2}" Margin="0,2,0,0"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Sekmeler -->
+        <TabControl x:Name="SettingsTabs" Grid.Row="1" Background="Transparent" BorderThickness="0">
+            <!-- Genel Sekmesi -->
+            <TabItem Header="Genel" Style="{StaticResource ModernTabItem}">
+                <ScrollViewer Margin="0,12,0,0" VerticalScrollBarVisibility="Auto">
+                    <StackPanel>
+                        <Border Background="{StaticResource BrushBg2}" BorderBrush="{StaticResource BrushBorder1}" BorderThickness="1" CornerRadius="{StaticResource RadiusLG}" Padding="16" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Text="Sistem Başlangıcı" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource BrushText0}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Windows açıldığında AsiLiKo'yu sistem tepsisinde otomatik başlat." FontSize="12" Foreground="{StaticResource BrushText2}" Margin="0,0,0,12"/>
+                                <CheckBox x:Name="StartWithWindowsCheck" Content="Windows ile birlikte başlat" Foreground="{StaticResource BrushText1}" Click="StartWithWindowsCheck_Click"/>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Background="{StaticResource BrushBg2}" BorderBrush="{StaticResource BrushBorder1}" BorderThickness="1" CornerRadius="{StaticResource RadiusLG}" Padding="16">
+                            <StackPanel>
+                                <TextBlock Text="Etkin Modüller" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource BrushText0}" Margin="0,0,0,4"/>
+                                <TextBlock Text="Kullanmak istediğiniz araçları açıp kapatabilirsiniz." FontSize="12" Foreground="{StaticResource BrushText2}" Margin="0,0,0,12"/>
+                                <ItemsControl x:Name="ModuleToggleList">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="{StaticResource BrushBg3}" CornerRadius="{StaticResource RadiusMD}" Padding="12,10" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="Auto"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Text="{Binding IconGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="16" Foreground="{StaticResource BrushAccent}" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="13" Foreground="{StaticResource BrushText0}"/>
+                                                        <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{StaticResource BrushText2}"/>
+                                                    </StackPanel>
+                                                    <CheckBox Grid.Column="2" IsChecked="{Binding IsEnabled}" VerticalAlignment="Center" Click="ModuleToggle_Click"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- Alt Kapat Butonu -->
+        <Border Grid.Row="2" Margin="0,12,0,0" Padding="0,8,0,0">
+            <Button Content="Tamam" Style="{StaticResource BtnAccent}" Width="100" HorizontalAlignment="Right" Click="CloseBtn_Click"/>
+        </Border>
+    </Grid>
+</Window>

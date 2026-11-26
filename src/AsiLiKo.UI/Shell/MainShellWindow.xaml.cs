@@ -22,24 +22,27 @@ public partial class MainShellWindow : Window
 {
     private readonly ModuleLoader _loader;
     private readonly UpdateService _update;
+    private readonly SettingsManager _settings;
     private GitHubReleaseInfo? _pendingRelease;
+    private SettingsWindow? _settingsWindow;
 
     private static readonly WpfBrush BrushRunning = new WpfSolidBrush(WpfColor.FromRgb(52, 211, 153));
     private static readonly WpfBrush BrushStopped = new WpfSolidBrush(WpfColor.FromRgb(90, 90, 114));
 
-    public MainShellWindow(ModuleLoader loader, UpdateService update)
+    public MainShellWindow(ModuleLoader loader, UpdateService update, SettingsManager settings)
     {
         _loader = loader;
         _update = update;
+        _settings = settings;
         InitializeComponent();
         Deactivated += (_, _) => { /* paneli kapatmak istersen buraya */ };
-        RefreshModuleCards();
+        RefreshAll();
     }
 
     public void ToggleOpen()
     {
         if (IsVisible) { Hide(); return; }
-        RefreshModuleCards();
+        RefreshAll();
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Show();
         Activate();
@@ -48,7 +51,18 @@ public partial class MainShellWindow : Window
 
     public void OpenSettings()
     {
-        // Ayarlar penceresi (ileride eklenir)
+        if (_settingsWindow is null || !_settingsWindow.IsLoaded)
+        {
+            _settingsWindow = new SettingsWindow(_settings, _loader);
+            _settingsWindow.Closed += (_, _) =>
+            {
+                _settingsWindow = null;
+                RefreshAll();
+            };
+        }
+
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
     }
 
     public void ShowUpdateBanner(GitHubReleaseInfo info)
@@ -57,6 +71,30 @@ public partial class MainShellWindow : Window
         UpdateVersionText.Text = $"Yeni sürüm mevcut: {info.TagName}";
         UpdateDateText.Text = $"{info.PublishedAt.LocalDateTime:dd MMM yyyy} tarihinde yayınlandı";
         UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    private void RefreshAll()
+    {
+        RefreshWidgets();
+        RefreshModuleCards();
+    }
+
+    private void RefreshWidgets()
+    {
+        WidgetsContainer.Children.Clear();
+        foreach (var mod in _loader.Modules.Values)
+        {
+            if (!mod.IsRunning) continue;
+            var widget = mod.GetPanelWidget();
+            if (widget is not null)
+            {
+                if (widget is FrameworkElement fe)
+                {
+                    fe.Margin = new Thickness(0, 0, 0, 8);
+                }
+                WidgetsContainer.Children.Add(widget);
+            }
+        }
     }
 
     private void RefreshModuleCards()
