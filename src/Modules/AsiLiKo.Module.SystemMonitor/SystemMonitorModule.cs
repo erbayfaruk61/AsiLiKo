@@ -1,5 +1,6 @@
 using System.Windows;
 using AsiLiKo.Contracts;
+using AsiLiKo.Core;
 using AsiLiKo.Module.SystemMonitor.Models;
 using AsiLiKo.Module.SystemMonitor.Services;
 using AsiLiKo.Module.SystemMonitor.Views;
@@ -18,6 +19,7 @@ public sealed class SystemMonitorModule : IAsilikoModule
 
     private SystemMonitorService? _service;
     private SystemMonitorSettings _settings = new();
+    private SettingsManager?      _settingsManager;
     private SystemWidgetWindow?   _widget;
     private INotificationService? _notifier;
     private bool _isRunning;
@@ -26,7 +28,8 @@ public sealed class SystemMonitorModule : IAsilikoModule
 
     public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
-        _settings = new SystemMonitorSettings();
+        _settingsManager = (SettingsManager?)services.GetService(typeof(SettingsManager));
+        _settings = _settingsManager?.LoadModuleSettings<SystemMonitorSettings>(ModuleId) ?? new SystemMonitorSettings();
         _service  = new SystemMonitorService(_settings);
         _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
 
@@ -90,7 +93,23 @@ public sealed class SystemMonitorModule : IAsilikoModule
 
     public FrameworkElement? GetSettingsView()
     {
-        return new SystemSettingsControl(_settings, _service);
+        return new SystemSettingsControl(_settings, _service, () =>
+        {
+            _settingsManager?.SaveModuleSettings(ModuleId, _settings);
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                if (_settings.ShowTaskbarWidget)
+                {
+                    _widget ??= new SystemWidgetWindow();
+                    if (!_widget.IsVisible) _widget.Show();
+                    _widget.PositionNearStartButton();
+                }
+                else
+                {
+                    _widget?.Hide();
+                }
+            });
+        });
     }
 
     public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];
