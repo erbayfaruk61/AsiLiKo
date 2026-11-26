@@ -6,7 +6,10 @@
         MinWidth="600" MinHeight="450"
         WindowStartupLocation="CenterScreen"
         Background="#0F0F14"
-        Foreground="#EEEEF5">
+        Foreground="#EEEEF5"
+        Focusable="True"
+        KeyDown="Window_KeyDown"
+        KeyUp="Window_KeyUp">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -28,11 +31,13 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
-                <!-- Araç Seçenekleri (Kalem, Dikdörtgen, Ok, Metin) -->
+                <!-- Araç Seçenekleri (Kalem, Dikdörtgen, Ok, Kırpma) -->
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <RadioButton x:Name="ToolPenRadio" Content="✏️ Kalem" Style="{DynamicResource ToolRadioStyle}" IsChecked="True" Click="ToolRadio_Click"/>
                     <RadioButton x:Name="ToolRectRadio" Content="⬜ Dikdörtgen" Style="{DynamicResource ToolRadioStyle}" Margin="6,0,0,0" Click="ToolRadio_Click"/>
                     <RadioButton x:Name="ToolArrowRadio" Content="↗️ Ok" Style="{DynamicResource ToolRadioStyle}" Margin="6,0,0,0" Click="ToolRadio_Click"/>
+                    <RadioButton x:Name="ToolCropRadio" Content="✂️ Kırp" Style="{DynamicResource ToolRadioStyle}" Margin="6,0,0,0" Click="ToolRadio_Click"/>
+                    <Button x:Name="ApplyCropBtn" Content="✔ Kırpmayı Uygula" Style="{DynamicResource ActionBtnStyle}" Margin="6,0,0,0" Visibility="Collapsed" Click="ApplyCropBtn_Click"/>
                 </StackPanel>
 
                 <!-- Renk Seçimi -->
@@ -55,10 +60,18 @@
 
                 <!-- Sağ Eylemler: Yakınlaştır/Uzaklaştır, Geri Al, Panoya Kopyala, Kaydet -->
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- Zoom Kontrolleri -->
-                    <Border Background="#1F1F2A" BorderBrush="#2E2E3E" BorderThickness="1" CornerRadius="6" Padding="4,2" Margin="0,0,10,0">
+                    <!-- Zoom Kontrolleri (Sürüklenebilir Slider + Butonlar) -->
+                    <Border Background="#1F1F2A" BorderBrush="#2E2E3E" BorderThickness="1" CornerRadius="6" Padding="6,2" Margin="0,0,10,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="➖" Width="26" Height="26" Style="{DynamicResource ActionBtnStyle}" Padding="0" Margin="0" ToolTip="Uzaklaştır" Click="ZoomOutBtn_Click"/>
+                            <Slider x:Name="ZoomSlider"
+                                    Width="80"
+                                    Minimum="20"
+                                    Maximum="300"
+                                    Value="100"
+                                    Margin="6,0"
+                                    VerticalAlignment="Center"
+                                    ValueChanged="ZoomSlider_ValueChanged"/>
                             <TextBlock x:Name="ZoomPercentText" Text="100%" Width="44" TextAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#EEEEF5" VerticalAlignment="Center"/>
                             <Button Content="➕" Width="26" Height="26" Style="{DynamicResource ActionBtnStyle}" Padding="0" Margin="0" ToolTip="Yakınlaştır" Click="ZoomInBtn_Click"/>
                             <Button Content="⛶ Sığdır" Style="{DynamicResource ActionBtnStyle}" Padding="6,2" Margin="4,0,0,0" ToolTip="Ekrana Tam Sığdır" Click="ZoomFitBtn_Click"/>
@@ -92,6 +105,17 @@
                            MouseDown="EditorInkCanvas_MouseDown"
                            MouseMove="EditorInkCanvas_MouseMove"
                            MouseUp="EditorInkCanvas_MouseUp"/>
+                <!-- Kırpma Seçim Kutusu -->
+                <Canvas x:Name="CropCanvas"
+                        Width="{Binding ActualWidth, ElementName=BaseImage}"
+                        Height="{Binding ActualHeight, ElementName=BaseImage}"
+                        IsHitTestVisible="False">
+                    <Border x:Name="CropSelectionBox"
+                            BorderBrush="#38BDF8"
+                            BorderThickness="1.5"
+                            Background="#2538BDF8"
+                            Visibility="Collapsed"/>
+                </Canvas>
             </Grid>
         </ScrollViewer>
 

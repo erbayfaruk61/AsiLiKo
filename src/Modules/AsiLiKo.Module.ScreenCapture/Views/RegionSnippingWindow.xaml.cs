@@ -1,6 +1,7 @@
 using System.Drawing;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using System.Windows.Input;
@@ -29,10 +30,13 @@ public partial class RegionSnippingWindow : Window
     private void PositionAcrossAllMonitors()
     {
         var bounds = WinForms.SystemInformation.VirtualScreen;
-        Left = bounds.X;
-        Top = bounds.Y;
-        Width = bounds.Width;
-        Height = bounds.Height;
+        double dpiX = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        double dpiY = VisualTreeHelper.GetDpi(this).DpiScaleY;
+
+        Left = bounds.X / dpiX;
+        Top = bounds.Y / dpiY;
+        Width = bounds.Width / dpiX;
+        Height = bounds.Height / dpiY;
     }
 
     private void OverlayCanvas_MouseDown(object sender, MouseButtonEventArgs e)
@@ -79,14 +83,23 @@ public partial class RegionSnippingWindow : Window
         _isSelecting = false;
 
         var endPoint = e.GetPosition(OverlayCanvas);
-        int x = (int)Math.Min(_startPoint.X, endPoint.X) + (int)Left;
-        int y = (int)Math.Min(_startPoint.Y, endPoint.Y) + (int)Top;
-        int w = (int)Math.Abs(endPoint.X - _startPoint.X);
-        int h = (int)Math.Abs(endPoint.Y - _startPoint.Y);
 
-        if (w > 5 && h > 5)
+        double dpiX = VisualTreeHelper.GetDpi(this).DpiScaleX;
+        double dpiY = VisualTreeHelper.GetDpi(this).DpiScaleY;
+
+        double logicalX = Math.Min(_startPoint.X, endPoint.X) + Left;
+        double logicalY = Math.Min(_startPoint.Y, endPoint.Y) + Top;
+        double logicalW = Math.Abs(endPoint.X - _startPoint.X);
+        double logicalH = Math.Abs(endPoint.Y - _startPoint.Y);
+
+        int physicalX = (int)Math.Round(logicalX * dpiX);
+        int physicalY = (int)Math.Round(logicalY * dpiY);
+        int physicalW = (int)Math.Round(logicalW * dpiX);
+        int physicalH = (int)Math.Round(logicalH * dpiY);
+
+        if (physicalW > 5 && physicalH > 5)
         {
-            SelectedRegion = new Rectangle(x, y, w, h);
+            SelectedRegion = new Rectangle(physicalX, physicalY, physicalW, physicalH);
             DialogResult = true;
         }
         else

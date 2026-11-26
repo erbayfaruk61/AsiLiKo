@@ -8,6 +8,7 @@ using WpfColor = System.Windows.Media.Color;
 using WpfPoint = System.Windows.Point;
 using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 using WpfMouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;
+using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfRadioButton = System.Windows.Controls.RadioButton;
 using WpfComboBoxItem = System.Windows.Controls.ComboBoxItem;
 using WpfSelectionChangedEventArgs = System.Windows.Controls.SelectionChangedEventArgs;
@@ -15,12 +16,13 @@ using WpfColorConverter = System.Windows.Media.ColorConverter;
 using WpfClipboard = System.Windows.Clipboard;
 using WpfMessageBox = System.Windows.MessageBox;
 using WpfSaveFileDialog = Microsoft.Win32.SaveFileDialog;
+using WpfCursors = System.Windows.Input.Cursors;
 
 namespace AsiLiKo.Module.ScreenCapture.Views;
 
 public partial class ImageEditorWindow : Window
 {
-    private readonly BitmapSource _originalBitmap;
+    private BitmapSource _originalBitmap;
     private readonly string? _originalFilePath;
     private WpfColor _selectedColor = WpfColor.FromRgb(0xEF, 0x44, 0x44); // Kırmızı varsayılan
     private double _strokeThickness = 4.0;
@@ -30,8 +32,19 @@ public partial class ImageEditorWindow : Window
     private Stroke? _currentShapeStroke;
 
     private double _zoomFactor = 1.0;
-    private const double MinZoom = 0.15;
-    private const double MaxZoom = 4.0;
+    private const double MinZoom = 0.20;
+    private const double MaxZoom = 3.0;
+
+    // Space Pan değişkenleri
+    private bool _isSpacePressed;
+    private bool _isPanning;
+    private WpfPoint _panStartMousePoint;
+    private double _panStartHScroll;
+    private double _panStartVScroll;
+
+    // Kırpma (Crop) değişkenleri
+    private bool _isCropping;
+    private Rect? _cropRect;
 
     public ImageEditorWindow(BitmapSource imageSource, string? filePath = null)
     {
@@ -68,6 +81,20 @@ public partial class ImageEditorWindow : Window
         CanvasScaleTransform.ScaleX = _zoomFactor;
         CanvasScaleTransform.ScaleY = _zoomFactor;
         ZoomPercentText.Text = $"{(int)(_zoomFactor * 100)}%";
+        if (ZoomSlider is not null && Math.Abs(ZoomSlider.Value - (_zoomFactor * 100)) > 1)
+        {
+            ZoomSlider.Value = _zoomFactor * 100;
+        }
+    }
+
+    private void ZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (CanvasScaleTransform is null) return;
+        double zoom = e.NewValue / 100.0;
+        if (Math.Abs(_zoomFactor - zoom) > 0.01)
+        {
+            SetZoom(zoom);
+        }
     }
 
     private void ZoomInBtn_Click(object sender, RoutedEventArgs e)
@@ -83,6 +110,28 @@ public partial class ImageEditorWindow : Window
     private void ZoomFitBtn_Click(object sender, RoutedEventArgs e)
     {
         AutoFitImage();
+    }
+
+    private void Window_KeyDown(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Key == Key.Space && !_isSpacePressed)
+        {
+            _isSpacePressed = true;
+            Cursor = WpfCursors.Hand;
+            EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
+        }
+    }
+
+    private void Window_KeyUp(object sender, WpfKeyEventArgs e)
+    {
+        if (e.Key == Key.Space)
+        {
+            _isSpacePressed = false;
+            _isPanning = false;
+            Cursor = WpfCursors.Arrow;
+            if (_currentTool == "Pen")
+                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.Ink;
+        }
     }
 
     private void ImageScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
@@ -112,6 +161,13 @@ public partial class ImageEditorWindow : Window
     {
         if (sender is WpfRadioButton rb)
         {
+            ApplyCropBtn.Visibility = (rb == ToolCropRadio) ? Visibility.Visible : Visibility.Collapsed;
+            if (rb != ToolCropRadio)
+            {
+                CropSelectionBox.Visibility = Visibility.Collapsed;
+                _cropRect = null;
+            }
+
             if (rb == ToolPenRadio)
             {
                 _currentTool = "Pen";
@@ -125,6 +181,11 @@ public partial class ImageEditorWindow : Window
             else if (rb == ToolArrowRadio)
             {
                 _currentTool = "Arrow";
+                EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
+            }
+            else if (rb == ToolCropRadio)
+            {
+                _currentTool = "Crop";
                 EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
             }
         }
@@ -164,9 +225,33 @@ public partial class ImageEditorWindow : Window
     private void EditorInkCanvas_MouseDown(object sender, WpfMouseButtonEventArgs e)
     {
         if (e.LeftButton != MouseButtonState.Pressed) return;
+
+        // Space basılıysa Pan (Kaydırma) başlat
+        if (_isSpacePressed)
+        {
+            _isPanning = true;
+            _panStartMousePoint = e.GetPosition(this);
+            _panStartHScroll = ImageScrollViewer.HorizontalOffset;
+            _panStartVScroll = ImageScrollViewer.VerticalOffset;
+            EditorInkCanvas.CaptureMouse();
+            return;
+        }
+
         if (_currentTool == "Pen") return;
 
         _shapeStartPoint = e.GetPosition(EditorInkCanvas);
+
+        if (_currentTool == "Crop")
+        {
+            _isCropping = true;
+            System.Windows.Controls.Canvas.SetLeft(CropSelectionBox, _shapeStartPoint.X);
+            System.Windows.Controls.Canvas.SetTop(CropSelectionBox, _shapeStartPoint.Y);
+            CropSelectionBox.Width = 0;
+            CropSelectionBox.Height = 0;
+            CropSelectionBox.Visibility = Visibility.Visible;
+            EditorInkCanvas.CaptureMouse();
+            return;
+        }
 
         var pts = new StylusPointCollection { new StylusPoint(_shapeStartPoint.X, _shapeStartPoint.Y) };
         _currentShapeStroke = new Stroke(pts, new DrawingAttributes
@@ -182,6 +267,32 @@ public partial class ImageEditorWindow : Window
 
     private void EditorInkCanvas_MouseMove(object sender, WpfMouseEventArgs e)
     {
+        if (_isPanning)
+        {
+            var cur = e.GetPosition(this);
+            double dx = cur.X - _panStartMousePoint.X;
+            double dy = cur.Y - _panStartMousePoint.Y;
+            ImageScrollViewer.ScrollToHorizontalOffset(_panStartHScroll - dx);
+            ImageScrollViewer.ScrollToVerticalOffset(_panStartVScroll - dy);
+            return;
+        }
+
+        if (_isCropping)
+        {
+            var cur = e.GetPosition(EditorInkCanvas);
+            double x = Math.Min(_shapeStartPoint.X, cur.X);
+            double y = Math.Min(_shapeStartPoint.Y, cur.Y);
+            double w = Math.Abs(cur.X - _shapeStartPoint.X);
+            double h = Math.Abs(cur.Y - _shapeStartPoint.Y);
+
+            System.Windows.Controls.Canvas.SetLeft(CropSelectionBox, x);
+            System.Windows.Controls.Canvas.SetTop(CropSelectionBox, y);
+            CropSelectionBox.Width = w;
+            CropSelectionBox.Height = h;
+            _cropRect = new Rect(x, y, w, h);
+            return;
+        }
+
         if (_currentShapeStroke is null || e.LeftButton != MouseButtonState.Pressed) return;
 
         var currentPoint = e.GetPosition(EditorInkCanvas);
@@ -224,11 +335,58 @@ public partial class ImageEditorWindow : Window
 
     private void EditorInkCanvas_MouseUp(object sender, WpfMouseButtonEventArgs e)
     {
+        if (_isPanning)
+        {
+            _isPanning = false;
+            EditorInkCanvas.ReleaseMouseCapture();
+            return;
+        }
+
+        if (_isCropping)
+        {
+            _isCropping = false;
+            EditorInkCanvas.ReleaseMouseCapture();
+            return;
+        }
+
         if (_currentShapeStroke is not null)
         {
             _currentShapeStroke = null;
             EditorInkCanvas.ReleaseMouseCapture();
         }
+    }
+
+    private void ApplyCropBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_cropRect.HasValue || _cropRect.Value.Width < 10 || _cropRect.Value.Height < 10)
+        {
+            WpfMessageBox.Show("Lütfen önce kırpmak istediğiniz alanı görsel üzerinde sürükleyerek seçin.", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        // Önce mevcut çizimlerle birleşik görseli al
+        var fullBmp = RenderCompositeBitmap();
+
+        int x = (int)Math.Max(0, _cropRect.Value.X);
+        int y = (int)Math.Max(0, _cropRect.Value.Y);
+        int w = (int)Math.Min(fullBmp.PixelWidth - x, _cropRect.Value.Width);
+        int h = (int)Math.Min(fullBmp.PixelHeight - y, _cropRect.Value.Height);
+
+        if (w <= 0 || h <= 0) return;
+
+        var cropped = new CroppedBitmap(fullBmp, new Int32Rect(x, y, w, h));
+        _originalBitmap = cropped;
+        BaseImage.Source = cropped;
+
+        // Çizimleri ve kırpma kutusunu sıfırla
+        EditorInkCanvas.Strokes.Clear();
+        CropSelectionBox.Visibility = Visibility.Collapsed;
+        _cropRect = null;
+
+        DimensionText.Text = $"Ölçü: {w} x {h} px";
+        ToolPenRadio.IsChecked = true;
+        ToolRadio_Click(ToolPenRadio, new RoutedEventArgs());
+        AutoFitImage();
     }
 
     private RenderTargetBitmap RenderCompositeBitmap()
