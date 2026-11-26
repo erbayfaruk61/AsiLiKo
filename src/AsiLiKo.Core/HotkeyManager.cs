@@ -20,7 +20,13 @@ public sealed class HotkeyManager : IDisposable
 
     public void Attach(System.Windows.Window helperWindow)
     {
-        _hwnd = new WindowInteropHelper(helperWindow).Handle;
+        var helper = new WindowInteropHelper(helperWindow);
+        if (helper.Handle == nint.Zero)
+        {
+            helper.EnsureHandle();
+        }
+
+        _hwnd = helper.Handle;
         _hwndSource = HwndSource.FromHwnd(_hwnd);
         _hwndSource?.AddHook(WndProc);
     }
