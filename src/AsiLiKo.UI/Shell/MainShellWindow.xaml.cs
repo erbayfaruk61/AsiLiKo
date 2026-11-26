@@ -132,14 +132,17 @@ public partial class MainShellWindow : Window
 
     private void RefreshModuleCards()
     {
-        var cards = _loader.Modules.Values.Select(m => new ModuleCardVm
-        {
-            Id = m.Id,
-            DisplayName = m.DisplayName,
-            Description = m.Description,
-            IconGlyph = m.IconGlyph,
-            StatusBrush = m.IsRunning ? BrushRunning : BrushStopped
-        }).ToList();
+        var enabledIds = _settings.Global.EnabledModuleIds;
+        var cards = _loader.Modules.Values
+            .Where(m => enabledIds.Contains(m.Id))
+            .Select(m => new ModuleCardVm
+            {
+                Id = m.Id,
+                DisplayName = m.DisplayName,
+                Description = m.Description,
+                IconGlyph = m.IconGlyph,
+                StatusBrush = m.IsRunning ? BrushRunning : BrushStopped
+            }).ToList();
 
         ModuleCardsControl.ItemsSource = cards;
         EmptyStateText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;

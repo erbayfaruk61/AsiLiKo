@@ -1,25 +1,46 @@
 using System.Windows;
 using AsiLiKo.Module.BatteryMonitor.Models;
 using AsiLiKo.Module.BatteryMonitor.Services;
+using WpfBrush = System.Windows.Media.Brush;
+using WpfColor = System.Windows.Media.Color;
+using WpfSolidColorBrush = System.Windows.Media.SolidColorBrush;
 using WpfUserControl = System.Windows.Controls.UserControl;
 
 namespace AsiLiKo.Module.BatteryMonitor.Views;
 
 public sealed class BatteryDeviceCardItem
 {
+    public string Key { get; }
     public string Name { get; }
     public string KindGlyph { get; }
-    public string StatusSummary { get; }
+    public string MetaText { get; }
     public string DisplayPercentText { get; }
+    public double ProgressValue { get; }
+    public WpfBrush AccentBrush { get; }
     public Visibility ChargingVisibility { get; }
+    public string VisibilityGlyph { get; }
+    public string FooterText { get; }
 
-    public BatteryDeviceCardItem(BatteryDeviceInfo device)
+    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, bool isHidden)
     {
+        Key = device.Key;
         Name = device.Name;
         KindGlyph = device.KindGlyph;
-        StatusSummary = device.StatusSummary;
+        MetaText = $"{device.ConnectionVia} · {(device.IsConnected ? "Bağlı" : "Bağlı Değil")}";
         DisplayPercentText = device.DisplayPercentText;
+        ProgressValue = device.Percent ?? 0;
+
+        int pct = device.Percent ?? 0;
+        if (pct <= 10)
+            AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44)); // Kırmızı (Kritik)
+        else if (pct <= lowThreshold)
+            AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B)); // Turuncu / Sarı (Düşük)
+        else
+            AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99)); // Yeşil / Zümrüt
+
         ChargingVisibility = device.IsCharging ? Visibility.Visible : Visibility.Collapsed;
+        VisibilityGlyph = isHidden ? "\uED1A" : "\uE7B3"; // Gizli / Görünür göz ikonu
+        FooterText = $"Son okuma: {device.LastUpdated:HH:mm:ss}";
     }
 }
 
@@ -28,6 +49,7 @@ public partial class BatterySettingsControl : WpfUserControl
     private readonly BatteryMonitorSettings _settings;
     private readonly BatteryMonitorService? _service;
     private bool _isLoading = true;
+    private bool _isSettingsVisible = true;
 
     public BatterySettingsControl(BatteryMonitorSettings settings, BatteryMonitorService? service)
     {
@@ -91,10 +113,17 @@ public partial class BatterySettingsControl : WpfUserControl
             ? devices.ToList()
             : devices.Where(d => d.IsConnected || d.Percent.HasValue).ToList();
 
-        var items = list.Select(d => new BatteryDeviceCardItem(d)).ToList();
+        var items = list.Select(d =>
+        {
+            int thresh = _settings.GetEffectiveLowThreshold(d.Key);
+            bool isHidden = _settings.HiddenDeviceKeys.Contains(d.Key);
+            return new BatteryDeviceCardItem(d, thresh, isHidden);
+        }).ToList();
+
         DeviceCardsControl.ItemsSource = items;
 
-        DeviceCountText.Text = $"{items.Count} bağlı cihaz";
+        int activeCount = list.Count(d => d.IsConnected);
+        DeviceCountText.Text = $"{activeCount} aktif kablosuz cihaz";
         NoDevicesText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -114,10 +143,32 @@ public partial class BatterySettingsControl : WpfUserControl
         }
     }
 
-    private void ToggleViewBtn_Click(object sender, RoutedEventArgs e)
+    private void ToggleSettingsBtn_Click(object sender, RoutedEventArgs e)
     {
-        // Toggle view/options button action
-        RefreshDevices();
+        _isSettingsVisible = !_isSettingsVisible;
+        SettingsCollapsePanel.Visibility = _isSettingsVisible ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void EditDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string key)
+        {
+            // Cihaz özelleştirme
+            RefreshDevices();
+        }
+    }
+
+    private void ToggleDeviceVisibility_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string key)
+        {
+            if (_settings.HiddenDeviceKeys.Contains(key))
+                _settings.HiddenDeviceKeys.Remove(key);
+            else
+                _settings.HiddenDeviceKeys.Add(key);
+
+            RefreshDevices();
+        }
     }
 
     private void PollIntervalSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -135,6 +186,7 @@ public partial class BatterySettingsControl : WpfUserControl
         int val = (int)e.NewValue;
         _settings.LowBatteryThreshold = val;
         LowThresholdLabel.Text = $"Düşük Pil Eşiği: %{val}";
+        UpdateDeviceCards(_service?.CurrentDevices ?? []);
     }
 
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
