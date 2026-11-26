@@ -43,6 +43,39 @@
                     </Button>
                 </Grid>
 
+                <!-- ══ Cihaz Özelleştirme Paneli (Kalem Butonuna Basıldığında Açılır) ══ -->
+                <Border x:Name="DeviceEditBorder"
+                        Background="{DynamicResource BrushBg3}"
+                        BorderBrush="{DynamicResource BrushAccent}"
+                        BorderThickness="1.5"
+                        CornerRadius="{DynamicResource RadiusMD}"
+                        Padding="14"
+                        Margin="0,4,0,14"
+                        Visibility="Collapsed">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,10">
+                            <TextBlock Text="Cihaz Özelleştirme" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="EditTargetDeviceHint" Text="" FontSize="11" Foreground="{DynamicResource BrushText2}" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+
+                        <TextBlock Text="Özel Cihaz Adı" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="EditCustomNameBox" Margin="0,0,0,12"/>
+
+                        <CheckBox x:Name="EditUseCustomThresholdCheck"
+                                  Content="Bu cihaz için özel düşük pil eşiği kullan"
+                                  Margin="0,0,0,8"
+                                  Click="EditUseCustomThresholdCheck_Click"/>
+
+                        <TextBlock x:Name="EditThresholdLabel" Text="Özel Eşik: %15" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                        <Slider x:Name="EditThresholdSlider" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,14" ValueChanged="EditThresholdSlider_ValueChanged"/>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="İptal" Style="{DynamicResource BtnGhost}" Width="80" Margin="0,0,8,0" Click="CancelEditDevice_Click"/>
+                            <Button Content="Kaydet" Style="{DynamicResource BtnAccent}" Width="80" Click="SaveEditDevice_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- ══ Cihaz Kartları Listesi ══ -->
                 <ItemsControl x:Name="DeviceCardsControl" Margin="0,0,0,4">
                     <ItemsControl.ItemTemplate>
@@ -154,36 +187,6 @@
                            HorizontalAlignment="Center"
                            Margin="0,12"
                            Visibility="Collapsed"/>
-
-                <!-- ══ Cihaz Özelleştirme Paneli (Kalem Butonuna Basıldığında Açılır) ══ -->
-                <Border x:Name="DeviceEditBorder"
-                        Background="{DynamicResource BrushBg3}"
-                        BorderBrush="{DynamicResource BrushBorder2}"
-                        BorderThickness="1"
-                        CornerRadius="{DynamicResource RadiusMD}"
-                        Padding="14"
-                        Margin="0,8,0,12"
-                        Visibility="Collapsed">
-                    <StackPanel>
-                        <TextBlock Text="Cihaz Özelleştirme" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" Margin="0,0,0,10"/>
-
-                        <TextBlock Text="Özel Cihaz Adı" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
-                        <TextBox x:Name="EditCustomNameBox" Margin="0,0,0,12"/>
-
-                        <CheckBox x:Name="EditUseCustomThresholdCheck"
-                                  Content="Bu cihaz için özel düşük pil eşiği kullan"
-                                  Margin="0,0,0,8"
-                                  Click="EditUseCustomThresholdCheck_Click"/>
-
-                        <TextBlock x:Name="EditThresholdLabel" Text="Özel Eşik: %15" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
-                        <Slider x:Name="EditThresholdSlider" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,14" ValueChanged="EditThresholdSlider_ValueChanged"/>
-
-                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-                            <Button Content="İptal" Style="{DynamicResource BtnGhost}" Width="80" Margin="0,0,8,0" Click="CancelEditDevice_Click"/>
-                            <Button Content="Kaydet" Style="{DynamicResource BtnAccent}" Width="80" Click="SaveEditDevice_Click"/>
-                        </StackPanel>
-                    </StackPanel>
-                </Border>
 
                 <!-- ══ Kalıcı Ayarlar Bölümü ══ -->
                 <StackPanel Margin="0,6,0,0">

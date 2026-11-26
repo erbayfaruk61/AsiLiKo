@@ -121,7 +121,7 @@ public partial class BatterySettingsControl : WpfUserControl
     {
         var list = _settings.ShowDisconnectedDevices
             ? devices.ToList()
-            : devices.Where(d => d.IsConnected || d.Percent.HasValue).ToList();
+            : devices.Where(d => d.IsConnected).ToList();
 
         var items = list.Select(d =>
         {
@@ -134,7 +134,7 @@ public partial class BatterySettingsControl : WpfUserControl
 
         DeviceCardsControl.ItemsSource = items;
 
-        int activeCount = list.Count(d => d.IsConnected);
+        int activeCount = devices.Count(d => d.IsConnected);
         DeviceCountText.Text = $"{activeCount} aktif kablosuz cihaz";
         NoDevicesText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -163,15 +163,19 @@ public partial class BatterySettingsControl : WpfUserControl
         {
             _editingDeviceKey = key;
             var device = _service?.CurrentDevices.FirstOrDefault(d => d.Key == key);
+            string rawName = device?.Name ?? key;
+            EditTargetDeviceHint.Text = $"Düzenlenen: {rawName}";
             string currentName = _settings.CustomDeviceNames.TryGetValue(key, out var custom) ? custom : (device?.Name ?? string.Empty);
             EditCustomNameBox.Text = currentName;
 
             bool hasCustomThresh = _settings.CustomLowThresholds.TryGetValue(key, out int customThresh);
             EditUseCustomThresholdCheck.IsChecked = hasCustomThresh;
+            EditThresholdSlider.IsEnabled = hasCustomThresh;
             EditThresholdSlider.Value = hasCustomThresh ? customThresh : _settings.LowBatteryThreshold;
             EditThresholdLabel.Text = $"Özel Eşik: %{(int)EditThresholdSlider.Value}";
 
             DeviceEditBorder.Visibility = Visibility.Visible;
+            DeviceEditBorder.BringIntoView();
         }
     }
 
@@ -266,7 +270,7 @@ public partial class BatterySettingsControl : WpfUserControl
         _settings.ShowDisconnectedDevices = ShowDisconnectedCheck.IsChecked == true;
         _settings.RememberLastCharge = RememberChargeCheck.IsChecked == true;
         _onSettingsChanged?.Invoke();
-        RefreshDevices();
+        UpdateDeviceCards(_service?.CurrentDevices ?? []);
     }
 
     private async void ReaderCheck_Changed(object sender, RoutedEventArgs e)
