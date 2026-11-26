@@ -101,7 +101,7 @@ public sealed class ScreenCaptureService
                     : _settings.SaveDirectory;
 
                 Directory.CreateDirectory(targetDir);
-                string fileName = $"Screenshot_{DateTime.Now:yyyyMMdd_HHmmssfff}.png";
+                string fileName = $"Ekran_Goruntusu_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png";
                 savedFilePath = Path.Combine(targetDir, fileName);
                 bmp.Save(savedFilePath, ImageFormat.Png);
             }

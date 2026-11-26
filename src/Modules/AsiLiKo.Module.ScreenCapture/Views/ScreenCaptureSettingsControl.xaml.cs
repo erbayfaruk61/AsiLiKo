@@ -57,6 +57,25 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
         }
     }
 
+    private void OpenFolderBtn_Click(object sender, RoutedEventArgs e)
+    {
+        string defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
+        string targetDir = string.IsNullOrWhiteSpace(_settings.SaveDirectory) ? defaultDir : _settings.SaveDirectory;
+
+        try
+        {
+            if (!Directory.Exists(targetDir))
+                Directory.CreateDirectory(targetDir);
+
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = targetDir,
+                UseShellExecute = true
+            });
+        }
+        catch { }
+    }
+
     private void SoundCheck_Click(object sender, RoutedEventArgs e)
     {
         _settings.PlaySound = SoundCheck.IsChecked == true;

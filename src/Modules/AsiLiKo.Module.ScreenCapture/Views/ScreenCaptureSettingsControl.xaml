@@ -170,6 +170,7 @@
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
+                        <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <TextBox x:Name="SavePathBox"
                              Background="{DynamicResource BrushBg3}"
@@ -185,7 +186,15 @@
                             Style="{DynamicResource BtnGhost}"
                             Padding="12,5"
                             FontSize="11"
+                            Margin="0,0,6,0"
                             Click="BrowseFolderBtn_Click"/>
+                    <Button Grid.Column="2"
+                            Content="Klasöre Git"
+                            Style="{DynamicResource BtnSecondary}"
+                            Padding="12,5"
+                            FontSize="11"
+                            ToolTip="Kaydedilen klasörü Dosya Gezgininde aç"
+                            Click="OpenFolderBtn_Click"/>
                 </Grid>
 
                 <Grid Margin="0,0,0,4">

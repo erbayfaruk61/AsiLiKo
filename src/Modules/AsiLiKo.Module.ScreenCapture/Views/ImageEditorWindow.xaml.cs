@@ -418,7 +418,7 @@ public partial class ImageEditorWindow : Window
         var finalBmp = RenderCompositeBitmap();
         string targetPath = !string.IsNullOrEmpty(_originalFilePath)
             ? _originalFilePath
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), $"AsiLiKo_{DateTime.Now:yyyyMMdd_HHmmss}.png");
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), $"Ekran_Goruntusu_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
 
         SaveToFile(finalBmp, targetPath);
         WpfMessageBox.Show($"Görsel başarıyla kaydedildi:\n{targetPath}", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -431,7 +431,7 @@ public partial class ImageEditorWindow : Window
         {
             Title = "Görseli Farklı Kaydet",
             Filter = "PNG Görüntüsü (*.png)|*.png|JPEG Görüntüsü (*.jpg)|*.jpg",
-            FileName = $"AsiLiKo_{DateTime.Now:yyyyMMdd_HHmmss}.png"
+            FileName = $"Ekran_Goruntusu_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png"
         };
 
         if (dlg.ShowDialog() == true)
