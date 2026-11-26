@@ -36,7 +36,6 @@ public partial class MainShellWindow : Window
         _update = update;
         _settings = settings;
         InitializeComponent();
-        Deactivated += (_, _) => { /* istenirse gizleme eklenebilir */ };
         RefreshAll();
     }
 
@@ -61,7 +60,6 @@ public partial class MainShellWindow : Window
         var view = mod.GetSettingsView();
         if (view is null)
         {
-            // Eğer modülün özel ayar görünümü yoksa genel ayarlar penceresini aç
             OpenSettings(moduleId);
             return;
         }
@@ -130,26 +128,7 @@ public partial class MainShellWindow : Window
 
     private void RefreshAll()
     {
-        RefreshWidgets();
         RefreshModuleCards();
-    }
-
-    private void RefreshWidgets()
-    {
-        WidgetsContainer.Children.Clear();
-        foreach (var mod in _loader.Modules.Values)
-        {
-            if (!mod.IsRunning) continue;
-            var widget = mod.GetPanelWidget();
-            if (widget is not null)
-            {
-                if (widget is FrameworkElement fe)
-                {
-                    fe.Margin = new Thickness(0, 0, 0, 8);
-                }
-                WidgetsContainer.Children.Add(widget);
-            }
-        }
     }
 
     private void RefreshModuleCards()
