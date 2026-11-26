@@ -1,0 +1,105 @@
+using System.Windows;
+using AsiLiKo.Contracts;
+using AsiLiKo.Module.BatteryMonitor.Models;
+using AsiLiKo.Module.BatteryMonitor.Services;
+using AsiLiKo.Module.BatteryMonitor.Views;
+
+namespace AsiLiKo.Module.BatteryMonitor;
+
+/// <summary>
+/// Kablosuz cihaz pil izleme modülü.
+/// IAsilikoModule kontratını implement eder.
+/// </summary>
+public sealed class BatteryMonitorModule : IAsilikoModule
+{
+    public const string ModuleId = "battery-monitor";
+
+    public string Id          => ModuleId;
+    public string DisplayName => "Kablosuz Pil İzleyici";
+    public string Description => "BT/2.4GHz fare, klavye, kulaklık ve gamepad pil takibi";
+    public string Version     => "1.0.0";
+    public string IconGlyph   => "\uEC02"; // Segoe MDL2: Battery
+
+    private BatteryMonitorService? _service;
+    private BatteryMonitorSettings _settings = new();
+    private BatteryFlyoutWindow?   _flyout;
+    private BatteryWidgetControl?  _widget;
+    private INotificationService?  _notifier;
+
+    public bool IsRunning => _service?.IsRunning ?? false;
+
+    public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
+    {
+        _settings = new BatteryMonitorSettings();
+        _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
+        return Task.CompletedTask;
+    }
+
+    public Task StartAsync(CancellationToken ct = default)
+    {
+        _service = new BatteryMonitorService(_settings);
+        _service.DevicesUpdated       += OnDevicesUpdated;
+        _service.LowBatteryDetected   += OnLowBattery;
+        _service.BatteryFullDetected  += OnBatteryFull;
+        _service.Start();
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken ct = default)
+    {
+        _service?.Stop();
+        return Task.CompletedTask;
+    }
+
+    private void OnDevicesUpdated(IReadOnlyList<BatteryDeviceInfo> devices)
+    {
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        {
+            _widget?.UpdateDevices(devices);
+            if (_flyout?.IsVisible == true)
+                _flyout?.UpdateDevices(devices);
+        });
+    }
+
+    private void OnLowBattery(BatteryDeviceInfo device)
+    {
+        _notifier?.ShowWarning(
+            "Düşük Pil Uyarısı",
+            $"{device.Name} cihazının pili %{device.Percent ?? 0} seviyesine indi!");
+    }
+
+    private void OnBatteryFull(BatteryDeviceInfo device)
+    {
+        _notifier?.ShowInfo(
+            "Şarj Tamamlandı",
+            $"{device.Name} cihazının pili %100 seviyesine ulaştı.");
+    }
+
+    public UIElement? GetPanelWidget()
+    {
+        if (_widget is null)
+        {
+            _widget = new BatteryWidgetControl();
+            _widget.OpenFlyoutRequested += () =>
+            {
+                _flyout ??= new BatteryFlyoutWindow(_settings, _service!);
+                _flyout.ToggleOpen();
+            };
+        }
+
+        if (_service is not null)
+            _widget.UpdateDevices(_service.CurrentDevices);
+
+        return _widget;
+    }
+
+    public FrameworkElement? GetSettingsView() => null; // İleride eklenecek
+
+    public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];
+
+    public void Dispose()
+    {
+        _service?.Dispose();
+        _flyout?.Close();
+    }
+}

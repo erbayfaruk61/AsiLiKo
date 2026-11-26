@@ -1,0 +1,22 @@
+namespace AsiLiKo.Contracts;
+
+/// <summary>
+/// GitHub Releases API'den dönen sürüm bilgisi.
+/// </summary>
+public sealed record GitHubReleaseInfo(
+    string TagName,
+    string Name,
+    string Body,
+    string BrowserDownloadUrl,
+    DateTimeOffset PublishedAt);
+
+/// <summary>
+/// Bildirim gönderme servisi kontratı.
+/// </summary>
+public interface INotificationService
+{
+    void ShowInfo(string title, string message, int durationMs = 4000);
+    void ShowWarning(string title, string message, int durationMs = 5000);
+    void ShowError(string title, string message, int durationMs = 6000);
+    void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload);
+}

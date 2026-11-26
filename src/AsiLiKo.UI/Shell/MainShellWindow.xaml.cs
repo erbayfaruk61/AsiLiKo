@@ -1,0 +1,105 @@
+using System.Diagnostics;
+using System.Windows;
+using System.Windows.Input;
+using AsiLiKo.Contracts;
+using AsiLiKo.Core;
+using WpfBrush = System.Windows.Media.Brush;
+using WpfColor = System.Windows.Media.Color;
+using WpfSolidBrush = System.Windows.Media.SolidColorBrush;
+
+namespace AsiLiKo.UI.Shell;
+
+public sealed class ModuleCardVm
+{
+    public required string Id { get; init; }
+    public required string DisplayName { get; init; }
+    public required string Description { get; init; }
+    public required string IconGlyph { get; init; }
+    public required WpfBrush StatusBrush { get; init; }
+}
+
+public partial class MainShellWindow : Window
+{
+    private readonly ModuleLoader _loader;
+    private readonly UpdateService _update;
+    private GitHubReleaseInfo? _pendingRelease;
+
+    private static readonly WpfBrush BrushRunning = new WpfSolidBrush(WpfColor.FromRgb(52, 211, 153));
+    private static readonly WpfBrush BrushStopped = new WpfSolidBrush(WpfColor.FromRgb(90, 90, 114));
+
+    public MainShellWindow(ModuleLoader loader, UpdateService update)
+    {
+        _loader = loader;
+        _update = update;
+        InitializeComponent();
+        Deactivated += (_, _) => { /* paneli kapatmak istersen buraya */ };
+        RefreshModuleCards();
+    }
+
+    public void ToggleOpen()
+    {
+        if (IsVisible) { Hide(); return; }
+        RefreshModuleCards();
+        Show();
+        Activate();
+        PositionNearTaskbar();
+    }
+
+    public void OpenSettings()
+    {
+        // Ayarlar penceresi (ileride eklenir)
+    }
+
+    public void ShowUpdateBanner(GitHubReleaseInfo info)
+    {
+        _pendingRelease = info;
+        UpdateVersionText.Text = $"Yeni sürüm mevcut: {info.TagName}";
+        UpdateDateText.Text = $"{info.PublishedAt.LocalDateTime:dd MMM yyyy} tarihinde yayınlandı";
+        UpdateBanner.Visibility = Visibility.Visible;
+    }
+
+    private void RefreshModuleCards()
+    {
+        var cards = _loader.Modules.Values.Select(m => new ModuleCardVm
+        {
+            Id = m.Id,
+            DisplayName = m.DisplayName,
+            Description = m.Description,
+            IconGlyph = m.IconGlyph,
+            StatusBrush = m.IsRunning ? BrushRunning : BrushStopped
+        }).ToList();
+
+        ModuleCardsControl.ItemsSource = cards;
+        EmptyStateText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        SubtitleText.Text = cards.Count > 0
+            ? $"{cards.Count(c => c.StatusBrush == BrushRunning)} aktif modül"
+            : "Modüler Masaüstü Araçları";
+    }
+
+    private void PositionNearTaskbar()
+    {
+        UpdateLayout();
+        var work = SystemParameters.WorkArea;
+        double h = ActualHeight > 0 ? ActualHeight : 500;
+        Left = work.Right - Width - 16;
+        Top = work.Bottom - h - 12;
+    }
+
+    // ── Event Handlers ───────────────────────────────────────────────────────
+    private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
+    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Hide();
+    private void SettingsBtn_Click(object sender, RoutedEventArgs e) => OpenSettings();
+    private void GitHubBtn_Click(object sender, RoutedEventArgs e)
+        => Process.Start(new ProcessStartInfo("https://github.com/erbayfaruk61/AsiLiKo") { UseShellExecute = true });
+
+    private async void UpdateDownloadBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_pendingRelease is null) return;
+        UpdateDownloadBtn.IsEnabled = false;
+        UpdateDownloadBtn.Content = "İndiriliyor...";
+        await _update.DownloadAndUpdateAsync(_pendingRelease);
+    }
+
+    private void UpdateBannerClose_Click(object sender, RoutedEventArgs e)
+        => UpdateBanner.Visibility = Visibility.Collapsed;
+}
