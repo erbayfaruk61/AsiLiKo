@@ -1,0 +1,138 @@
+<UserControl x:Class="AsiLiKo.Module.ScreenCapture.Views.ScreenCaptureSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource BrushText0}"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/AsiLiKo.UI;component/Styles/Colors.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/AsiLiKo.UI;component/Styles/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel Margin="4">
+        <!-- Kart: Kısayol Tuşları (ShareX Referans Tasarımı) -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Ekran Yakalama Görevleri ve Kısayolları"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Kısayol tuşlarına basarak dilediğiniz modu doğrudan tetikleyebilirsiniz."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText2}"
+                           Margin="0,0,0,16"/>
+
+                <!-- Başlık Satırı -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="220"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="GÖREV" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushText2}"/>
+                    <TextBlock Grid.Column="1" Text="KISAYOL" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource BrushText2}" Margin="6,0,0,0"/>
+                </Grid>
+
+                <!-- 1. Bölge Yakala -->
+                <Border Background="{DynamicResource BrushBg3}" CornerRadius="{DynamicResource RadiusMD}" Padding="12,8" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE7C5;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Bölge yakala" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource BrushBg1}" CornerRadius="{DynamicResource RadiusSM}" Padding="10,6" Margin="6,0,10,0">
+                            <TextBlock Text="Ctrl + Print Screen" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="✔" Foreground="#34D399" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- 2. Tüm Ekranı Yakala -->
+                <Border Background="{DynamicResource BrushBg3}" CornerRadius="{DynamicResource RadiusMD}" Padding="12,8" Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE7F4;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Tüm ekranı yakala" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource BrushBg1}" CornerRadius="{DynamicResource RadiusSM}" Padding="10,6" Margin="6,0,10,0">
+                            <TextBlock Text="Print Screen" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="✔" Foreground="#34D399" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+
+                <!-- 3. Aktif Pencereyi Yakala -->
+                <Border Background="{DynamicResource BrushBg3}" CornerRadius="{DynamicResource RadiusMD}" Padding="12,8" Margin="0,0,0,4">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="200"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="&#xE737;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{DynamicResource BrushAccent}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <TextBlock Text="Aktif pencereyi yakala" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushText0}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <Border Grid.Column="1" Background="{DynamicResource BrushBg1}" CornerRadius="{DynamicResource RadiusSM}" Padding="10,6" Margin="6,0,10,0">
+                            <TextBlock Text="Alt + Print Screen" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" HorizontalAlignment="Center"/>
+                        </Border>
+                        <TextBlock Grid.Column="2" Text="✔" Foreground="#34D399" FontSize="14" FontWeight="Bold" VerticalAlignment="Center"/>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Border>
+
+        <!-- Kart: Seçenekler -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16">
+            <StackPanel>
+                <TextBlock Text="Yakalama Sonrası İşlemler"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,12"/>
+
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Görüntüyü otomatik panoya kopyala" FontSize="12" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"/>
+                    <CheckBox x:Name="ClipboardCheck" Grid.Column="1" IsChecked="True" Click="ClipboardCheck_Click"/>
+                </Grid>
+
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Yakalama bildirim sesi çal" FontSize="12" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"/>
+                    <CheckBox x:Name="SoundCheck" Grid.Column="1" IsChecked="True" Click="SoundCheck_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

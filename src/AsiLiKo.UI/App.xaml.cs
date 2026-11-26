@@ -4,6 +4,7 @@ using AsiLiKo.Contracts;
 using AsiLiKo.Core;
 using AsiLiKo.Module.BatteryMonitor;
 using AsiLiKo.Module.WindowManager;
+using AsiLiKo.Module.ScreenCapture;
 using AsiLiKo.UI.Services;
 using AsiLiKo.UI.Shell;
 using AsiLiKo.UI.Setup;
@@ -87,6 +88,7 @@ public partial class App : System.Windows.Application
         var settings = _services.GetRequiredService<SettingsManager>();
         var loader   = _services.GetRequiredService<ModuleLoader>();
         var update   = _services.GetRequiredService<UpdateService>();
+        var hotkeys  = _services.GetRequiredService<HotkeyManager>();
         _shell       = _services.GetRequiredService<MainShellWindow>();
         _tray        = _services.GetRequiredService<TrayIconManager>();
         Log("Servisler çözümlendi.");
@@ -103,6 +105,12 @@ public partial class App : System.Windows.Application
         loader.Register(windowManagerModule);
         windowManagerModule.InitializeAsync(_services).GetAwaiter().GetResult();
         Log("WindowManagerModule kaydedildi.");
+
+        Log("ScreenCaptureModule kaydediliyor...");
+        var screenCaptureModule = new ScreenCaptureModule();
+        loader.Register(screenCaptureModule);
+        screenCaptureModule.InitializeAsync(_services).GetAwaiter().GetResult();
+        Log("ScreenCaptureModule kaydedildi.");
 
         // ── Güncelleme servisi başlat ──────────────────────────────────────────────
         update.UpdateAvailable += info =>
@@ -124,6 +132,18 @@ public partial class App : System.Windows.Application
         Log("Modüller başlatılıyor...");
         loader.StartEnabledAsync().GetAwaiter().GetResult();
         Log("Modüller başlatıldı.");
+
+        // ── Global Kısayolları Kaydet ──────────────────────────────────────────────
+        Log("Global kısayollar kaydediliyor...");
+        hotkeys.Attach(_shell);
+        foreach (var mod in loader.Modules.Values)
+        {
+            if (settings.Global.EnabledModuleIds.Contains(mod.Id))
+            {
+                hotkeys.RegisterAll(mod.GetHotkeys());
+            }
+        }
+        Log("Global kısayollar kaydedildi.");
 
         // ── İlk çalıştırma sihirbazı veya Ana panel ───────────────────────────────
         Log($"FirstRun: {settings.Global.FirstRun}");
