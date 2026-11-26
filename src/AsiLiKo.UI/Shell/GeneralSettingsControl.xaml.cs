@@ -1,6 +1,6 @@
 using System.Windows;
-using System.Windows.Controls;
 using WpfCheckBox = System.Windows.Controls.CheckBox;
+using WpfUserControl = System.Windows.Controls.UserControl;
 using AsiLiKo.Contracts;
 using AsiLiKo.Core;
 
@@ -15,18 +15,19 @@ public sealed class ModuleToggleVm
     public required bool IsEnabled { get; set; }
 }
 
-public partial class SettingsWindow : Window
+public partial class GeneralSettingsControl : WpfUserControl
 {
     private readonly SettingsManager _settings;
     private readonly ModuleLoader _loader;
+    private readonly Action? _onSettingsChanged;
 
-    public SettingsWindow(SettingsManager settings, ModuleLoader loader)
+    public GeneralSettingsControl(SettingsManager settings, ModuleLoader loader, Action? onSettingsChanged = null)
     {
         _settings = settings;
         _loader = loader;
+        _onSettingsChanged = onSettingsChanged;
         InitializeComponent();
         LoadSettings();
-        LoadModuleTabs();
     }
 
     private void LoadSettings()
@@ -43,42 +44,6 @@ public partial class SettingsWindow : Window
         }).ToList();
 
         ModuleToggleList.ItemsSource = modules;
-    }
-
-    private void LoadModuleTabs()
-    {
-        foreach (var module in _loader.Modules.Values)
-        {
-            var view = module.GetSettingsView();
-            if (view is null) continue;
-
-            var tab = new TabItem
-            {
-                Header = module.DisplayName,
-                Content = new ScrollViewer
-                {
-                    Content = view,
-                    VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                    Margin = new Thickness(0, 12, 0, 0)
-                }
-            };
-            SettingsTabs.Items.Add(tab);
-        }
-    }
-
-    public void SelectModuleTab(string moduleId)
-    {
-        if (_loader.Modules.TryGetValue(moduleId, out var mod))
-        {
-            foreach (TabItem tab in SettingsTabs.Items)
-            {
-                if (tab.Header?.ToString() == mod.DisplayName)
-                {
-                    SettingsTabs.SelectedItem = tab;
-                    break;
-                }
-            }
-        }
     }
 
     private void StartWithWindowsCheck_Click(object sender, RoutedEventArgs e)
@@ -106,8 +71,7 @@ public partial class SettingsWindow : Window
                     await _loader.StopModuleAsync(mod);
             }
             _settings.Save();
+            _onSettingsChanged?.Invoke();
         }
     }
-
-    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 }

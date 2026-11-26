@@ -123,7 +123,11 @@ public partial class App : System.Windows.Application
         // ── Tray ikonu kur ─────────────────────────────────────────────────────────
         Log("TrayIcon kuruluyor...");
         _tray.OpenRequested    += () => Dispatcher.Invoke(() => _shell.ToggleOpen());
-        _tray.SettingsRequested += () => Dispatcher.Invoke(() => _shell.OpenSettings());
+        _tray.SettingsRequested += () => Dispatcher.Invoke(() =>
+        {
+            if (!_shell.IsVisible) _shell.ToggleOpen();
+            _shell.NavigateToGeneralSettings();
+        });
         _tray.ExitRequested    += () => Dispatcher.Invoke(() => ExitApp());
         _tray.Initialize();
         Log("TrayIcon kuruldu.");

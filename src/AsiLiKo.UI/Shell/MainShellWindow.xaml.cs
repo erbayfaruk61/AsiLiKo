@@ -24,7 +24,6 @@ public partial class MainShellWindow : Window
     private readonly UpdateService _update;
     private readonly SettingsManager _settings;
     private GitHubReleaseInfo? _pendingRelease;
-    private SettingsWindow? _settingsWindow;
     private string? _currentActiveModuleId;
 
     private static readonly WpfBrush BrushRunning = new WpfSolidBrush(WpfColor.FromRgb(52, 211, 153));
@@ -50,19 +49,23 @@ public partial class MainShellWindow : Window
     }
 
     /// <summary>
-    /// Modül tıklandığında ayar/yönetim görünümünü doğrudan ana panelin içine gömer (drill-down).
+    /// Modül veya genel ayarlar tıklandığında sayfa görünümünü ana pencere içine gömer (drill-down).
+    /// İkinci bir pencere açılmaz.
     /// </summary>
     public void NavigateToModule(string moduleId)
     {
+        if (moduleId == "general-settings")
+        {
+            NavigateToGeneralSettings();
+            return;
+        }
+
         if (!_loader.Modules.TryGetValue(moduleId, out var mod))
             return;
 
         var view = mod.GetSettingsView();
         if (view is null)
-        {
-            OpenSettings(moduleId);
             return;
-        }
 
         _currentActiveModuleId = moduleId;
         ModuleDetailHost.Content = view;
@@ -76,6 +79,23 @@ public partial class MainShellWindow : Window
         HeaderIconGlyph.Text = mod.IconGlyph;
         HeaderTitleText.Text = mod.DisplayName;
         SubtitleText.Text = mod.Description;
+    }
+
+    /// <summary>
+    /// Sistem başlangıcı ve modül açma/kapama ayarlarını ana ekranda açar.
+    /// </summary>
+    public void NavigateToGeneralSettings()
+    {
+        _currentActiveModuleId = "general-settings";
+        ModuleDetailHost.Content = new GeneralSettingsControl(_settings, _loader, RefreshAll);
+
+        MainListScrollViewer.Visibility = Visibility.Collapsed;
+        ModuleDetailScrollViewer.Visibility = Visibility.Visible;
+
+        BackBtn.Visibility = Visibility.Visible;
+        HeaderIconGlyph.Text = "\uE713";
+        HeaderTitleText.Text = "Genel Ayarlar";
+        SubtitleText.Text = "Sistem başlangıcı ve modül tercihleri";
     }
 
     /// <summary>
@@ -95,27 +115,6 @@ public partial class MainShellWindow : Window
         SubtitleText.Text = "Modüler Masaüstü Araçları";
 
         RefreshAll();
-    }
-
-    public void OpenSettings(string? selectModuleId = null)
-    {
-        if (_settingsWindow is null || !_settingsWindow.IsLoaded)
-        {
-            _settingsWindow = new SettingsWindow(_settings, _loader);
-            _settingsWindow.Closed += (_, _) =>
-            {
-                _settingsWindow = null;
-                RefreshAll();
-            };
-        }
-
-        if (!string.IsNullOrEmpty(selectModuleId))
-        {
-            _settingsWindow.SelectModuleTab(selectModuleId);
-        }
-
-        _settingsWindow.Show();
-        _settingsWindow.Activate();
     }
 
     public void ShowUpdateBanner(GitHubReleaseInfo info)
@@ -157,7 +156,7 @@ public partial class MainShellWindow : Window
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Hide();
     private void BackBtn_Click(object sender, RoutedEventArgs e) => NavigateBackToMain();
     private void UpdateBannerClose_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
-    private void SettingsBtn_Click(object sender, RoutedEventArgs e) => OpenSettings();
+    private void SettingsBtn_Click(object sender, RoutedEventArgs e) => NavigateToGeneralSettings();
 
     private void ModuleCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {

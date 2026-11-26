@@ -1,0 +1,90 @@
+<UserControl x:Class="AsiLiKo.UI.Shell.GeneralSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{StaticResource BrushText0}"
+             Background="Transparent">
+
+    <StackPanel Margin="4">
+        <!-- ══ Sistem Başlangıcı ══ -->
+        <Border Background="{StaticResource BrushBg2}"
+                BorderBrush="{StaticResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Sistem Başlangıcı"
+                           FontSize="{StaticResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Windows açıldığında AsiLiKo'yu sistem tepsisinde otomatik başlat."
+                           FontSize="{StaticResource FontSizeXS}"
+                           Foreground="{StaticResource BrushText2}"
+                           Margin="0,0,0,12"/>
+                <CheckBox x:Name="StartWithWindowsCheck"
+                          Content="Windows ile birlikte başlat"
+                          Foreground="{StaticResource BrushText0}"
+                          Click="StartWithWindowsCheck_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Etkin Modüller ══ -->
+        <Border Background="{StaticResource BrushBg2}"
+                BorderBrush="{StaticResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Etkin Modüller"
+                           FontSize="{StaticResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Kullanmak istediğiniz modülleri açıp kapatabilirsiniz."
+                           FontSize="{StaticResource FontSizeXS}"
+                           Foreground="{StaticResource BrushText2}"
+                           Margin="0,0,0,12"/>
+
+                <ItemsControl x:Name="ModuleToggleList">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{StaticResource BrushBg3}"
+                                    CornerRadius="{StaticResource RadiusMD}"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding IconGlyph}"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="16"
+                                               Foreground="{StaticResource BrushAccent}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,12,0"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="13"
+                                                   Foreground="{StaticResource BrushText0}"/>
+                                        <TextBlock Text="{Binding Description}"
+                                                   FontSize="11"
+                                                   Foreground="{StaticResource BrushText2}"/>
+                                    </StackPanel>
+                                    <CheckBox Grid.Column="2"
+                                              IsChecked="{Binding IsEnabled}"
+                                              VerticalAlignment="Center"
+                                              Click="ModuleToggle_Click"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>
