@@ -16,7 +16,10 @@ public sealed class ModernNetworkAdapterItemVm
     public required string Name { get; init; }
     public required string StatusIndicator { get; init; }
     public required WpfBrush StatusBrush { get; init; }
-    public required string SpeedText { get; init; }
+    public required string DownloadSpeedText { get; init; }
+    public required string UploadSpeedText { get; init; }
+    public required Visibility UploadVisibility { get; init; }
+    public string SpeedText => $"{DownloadSpeedText} {UploadSpeedText}";
 }
 
 public partial class SystemWidgetWindow : Window
@@ -149,16 +152,17 @@ public partial class SystemWidgetWindow : Window
             foreach (var selName in selectedNames)
             {
                 var match = metrics.Adapters.FirstOrDefault(a => string.Equals(a.Name, selName, StringComparison.OrdinalIgnoreCase));
-                string speedText = settings.ShowUploadSpeed
-                    ? (match?.DualSpeedText ?? "↓0 B/s ↑0 B/s")
-                    : (match != null ? $"↓{match.DownloadSpeedText}" : "↓0 B/s");
+                string downText = match != null ? $"↓{match.DownloadSpeedText}" : "↓0 B/s";
+                string upText = match != null ? $"↑{match.UploadSpeedText}" : "↑0 B/s";
 
                 adapterVms.Add(new ModernNetworkAdapterItemVm
                 {
                     Name = selName,
                     StatusIndicator = match?.IsUp == true ? "●" : "○",
                     StatusBrush = match?.IsUp == true ? _colorUp : _colorDown,
-                    SpeedText = speedText
+                    DownloadSpeedText = downText,
+                    UploadSpeedText = upText,
+                    UploadVisibility = settings.ShowUploadSpeed ? Visibility.Visible : Visibility.Collapsed
                 });
             }
             NetworkItemsControl.ItemsSource = adapterVms;
@@ -170,9 +174,9 @@ public partial class SystemWidgetWindow : Window
 
             double totalRx = metrics.Adapters.Sum(a => a.DownloadBytesPerSec);
             double totalTx = metrics.Adapters.Sum(a => a.UploadBytesPerSec);
-            NetSpeedText.Text = settings.ShowUploadSpeed
-                ? $"↓{FormatSpeed(totalRx)} ↑{FormatSpeed(totalTx)}"
-                : $"↓{FormatSpeed(totalRx)}";
+            GenericDownloadText.Text = $"↓{FormatSpeed(totalRx)}";
+            GenericUploadText.Text = $"↑{FormatSpeed(totalTx)}";
+            GenericUploadBorder.Visibility = settings.ShowUploadSpeed ? Visibility.Visible : Visibility.Collapsed;
         }
 
         RootBorder.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
