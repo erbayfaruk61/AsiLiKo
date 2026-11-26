@@ -132,25 +132,8 @@ public sealed class WindowHookService : IDisposable
 
             if (modifierActive)
             {
-                // 1. Sol Tık: AltSnap Yerel Taşıma Başlat (WM_SYSCOMMAND SC_MOVE)
-                if (_settings.EnableMove && msg == WindowManagerConstants.WmLButtonDown)
-                {
-                    if (TryCaptureTargetWindow(mouse.pt))
-                    {
-                        NativeMethods.ReleaseCapture();
-                        // Alt tuşu basılıyken sistem menüsünün açılmasını önlemek için tuşu serbest bırakmış gibi davranıp SC_MOVE yolluyoruz
-                        NativeMethods.PostMessage(
-                            _targetHwnd,
-                            WindowManagerConstants.WmSysCommand,
-                            (nint)WindowManagerConstants.ScMoveDrag,
-                            0);
-
-                        return (nint)1; // Tıklamayı yut, pencere içine iletme
-                    }
-                }
-
-                // 2. Sağ Tık: AltSnap Yerel Boyutlandırma Başlat (WM_SYSCOMMAND SC_SIZE)
-                if (_settings.EnableResize && msg == WindowManagerConstants.WmRButtonDown)
+                // 1. Sol Tık: Boyutlandırma Başlat (Kullanıcı Talebi: Tuşlar Değiştirildi)
+                if (_settings.EnableResize && msg == WindowManagerConstants.WmLButtonDown)
                 {
                     if (TryCaptureTargetWindow(mouse.pt))
                     {
@@ -158,11 +141,31 @@ public sealed class WindowHookService : IDisposable
                         int scSizeCmd = DetermineScSizeCommand(rect, mouse.pt);
 
                         NativeMethods.ReleaseCapture();
+                        nint lParamCoord = (nint)((mouse.pt.Y << 16) | (mouse.pt.X & 0xFFFF));
                         NativeMethods.PostMessage(
                             _targetHwnd,
                             WindowManagerConstants.WmSysCommand,
                             (nint)scSizeCmd,
-                            0);
+                            lParamCoord);
+
+                        return (nint)1;
+                    }
+                }
+
+                // 2. Sağ Tık: Taşıma Başlat (Kullanıcı Talebi: Tuşlar Değiştirildi)
+                if (_settings.EnableMove && msg == WindowManagerConstants.WmRButtonDown)
+                {
+                    if (TryCaptureTargetWindow(mouse.pt))
+                    {
+                        NativeMethods.ReleaseCapture();
+                        nint lParamCoord = (nint)((mouse.pt.Y << 16) | (mouse.pt.X & 0xFFFF));
+
+                        // WM_NCLBUTTONDOWN + HTCAPTION Windows'ta en güvenilir ve evrensel taşıma tetikleyicisidir
+                        NativeMethods.PostMessage(
+                            _targetHwnd,
+                            WindowManagerConstants.WmNcLButtonDown,
+                            (nint)WindowManagerConstants.HtCaption,
+                            lParamCoord);
 
                         return (nint)1;
                     }
