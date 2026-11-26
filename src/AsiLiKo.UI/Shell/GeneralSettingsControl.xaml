@@ -29,6 +29,30 @@
             </StackPanel>
         </Border>
 
+        <!-- ══ Pencere Davranışı ══ -->
+        <Border Background="{StaticResource BrushBg2}"
+                BorderBrush="{StaticResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Pencere Davranışı"
+                           FontSize="{StaticResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Ana panelin diğer tüm pencerelerin üzerinde kalmasını sağlayın."
+                           FontSize="{StaticResource FontSizeXS}"
+                           Foreground="{StaticResource BrushText2}"
+                           Margin="0,0,0,12"/>
+                <CheckBox x:Name="AlwaysOnTopCheck"
+                          Content="Ana pencereyi her zaman üstte tut"
+                          Foreground="{StaticResource BrushText0}"
+                          Click="AlwaysOnTopCheck_Click"/>
+            </StackPanel>
+        </Border>
+
         <!-- ══ Etkin Modüller ══ -->
         <Border Background="{StaticResource BrushBg2}"
                 BorderBrush="{StaticResource BrushBorder1}"

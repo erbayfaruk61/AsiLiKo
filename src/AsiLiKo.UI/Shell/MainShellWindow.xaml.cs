@@ -15,6 +15,8 @@ public sealed class ModuleCardVm
     public required string DisplayName { get; init; }
     public required string Description { get; init; }
     public required string IconGlyph { get; init; }
+    public required WpfBrush IconBrush { get; init; }
+    public required WpfBrush IconBgBrush { get; init; }
     public required WpfBrush StatusBrush { get; init; }
 }
 
@@ -23,19 +25,30 @@ public partial class MainShellWindow : Window
     private readonly ModuleLoader _loader;
     private readonly UpdateService _update;
     private readonly SettingsManager _settings;
+    private readonly TrayIconManager? _tray;
     private GitHubReleaseInfo? _pendingRelease;
     private string? _currentActiveModuleId;
 
     private static readonly WpfBrush BrushRunning = new WpfSolidBrush(WpfColor.FromRgb(52, 211, 153));
     private static readonly WpfBrush BrushStopped = new WpfSolidBrush(WpfColor.FromRgb(90, 90, 114));
 
-    public MainShellWindow(ModuleLoader loader, UpdateService update, SettingsManager settings)
+    public MainShellWindow(ModuleLoader loader, UpdateService update, SettingsManager settings, TrayIconManager? tray = null)
     {
         _loader = loader;
         _update = update;
         _settings = settings;
+        _tray = tray;
         InitializeComponent();
+        Topmost = _settings.Global.AlwaysOnTop;
         RefreshAll();
+    }
+
+    public void SetAlwaysOnTop(bool alwaysOnTop)
+    {
+        Topmost = alwaysOnTop;
+        _settings.Global.AlwaysOnTop = alwaysOnTop;
+        _settings.Save();
+        _tray?.SetAlwaysOnTopState(alwaysOnTop);
     }
 
     public void ToggleOpen()
@@ -143,13 +156,19 @@ public partial class MainShellWindow : Window
         var enabledIds = _settings.Global.EnabledModuleIds;
         var cards = _loader.Modules.Values
             .Where(m => enabledIds.Contains(m.Id))
-            .Select(m => new ModuleCardVm
+            .Select(m =>
             {
-                Id = m.Id,
-                DisplayName = m.DisplayName,
-                Description = m.Description,
-                IconGlyph = m.IconGlyph,
-                StatusBrush = m.IsRunning ? BrushRunning : BrushStopped
+                var (iconBrush, bgBrush) = GetModuleIconBrushes(m.Id);
+                return new ModuleCardVm
+                {
+                    Id = m.Id,
+                    DisplayName = m.DisplayName,
+                    Description = m.Description,
+                    IconGlyph = m.IconGlyph,
+                    IconBrush = iconBrush,
+                    IconBgBrush = bgBrush,
+                    StatusBrush = m.IsRunning ? BrushRunning : BrushStopped
+                };
             }).ToList();
 
         ModuleCardsControl.ItemsSource = cards;
@@ -160,6 +179,33 @@ public partial class MainShellWindow : Window
                 ? $"{cards.Count(c => c.StatusBrush == BrushRunning)} aktif modül"
                 : "Modüler Masaüstü Araçları";
         }
+    }
+
+    private static (WpfBrush IconBrush, WpfBrush BgBrush) GetModuleIconBrushes(string moduleId)
+    {
+        return moduleId switch
+        {
+            "battery-monitor" => (
+                new WpfSolidBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99)), // Zümrüt Yeşil
+                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x34, 0xD3, 0x99))
+            ),
+            "system-monitor" => (
+                new WpfSolidBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8)), // Canlı Cyan / Mavi
+                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x38, 0xBD, 0xF8))
+            ),
+            "screen-capture" => (
+                new WpfSolidBrush(WpfColor.FromRgb(0xFB, 0xBF, 0x24)), // Sıcak Kehribar Sarı
+                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0xFB, 0xBF, 0x24))
+            ),
+            "window-manager" => (
+                new WpfSolidBrush(WpfColor.FromRgb(0x81, 0x8C, 0xF8)), // İndigo / Mor
+                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x81, 0x8C, 0xF8))
+            ),
+            _ => (
+                new WpfSolidBrush(WpfColor.FromRgb(0x5E, 0x6A, 0xD2)),
+                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x5E, 0x6A, 0xD2))
+            )
+        };
     }
 
     // ── Event Handlers ───────────────────────────────────────────────────────

@@ -4,7 +4,6 @@
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"
-        Topmost="True"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen"
         Width="480"
@@ -203,14 +202,14 @@
                                             </Grid.ColumnDefinitions>
 
                                             <!-- İkon -->
-                                            <Border Width="40" Height="40"
+                                            <Border Width="42" Height="42"
                                                     CornerRadius="{StaticResource RadiusMD}"
-                                                    Background="{StaticResource BrushAccentGlow}"
+                                                    Background="{Binding IconBgBrush}"
                                                     Margin="0,0,14,0">
                                                 <TextBlock Text="{Binding IconGlyph}"
                                                            FontFamily="Segoe MDL2 Assets"
-                                                           FontSize="18"
-                                                           Foreground="{StaticResource BrushAccent}"
+                                                           FontSize="20"
+                                                           Foreground="{Binding IconBrush}"
                                                            HorizontalAlignment="Center"
                                                            VerticalAlignment="Center"/>
                                             </Border>

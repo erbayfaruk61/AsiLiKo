@@ -19,6 +19,7 @@ public partial class App : System.Windows.Application
     private ServiceProvider? _services;
     private MainShellWindow? _shell;
     private TrayIconManager? _tray;
+    private bool _isPaused;
 
     public static void Log(string msg)
     {
@@ -145,8 +146,27 @@ public partial class App : System.Windows.Application
             if (!_shell.IsVisible) _shell.ToggleOpen();
             _shell.NavigateToGeneralSettings();
         });
+        _tray.AlwaysOnTopToggled += isTop => Dispatcher.Invoke(() => _shell.SetAlwaysOnTop(isTop));
+        _tray.PauseToggled += () => Dispatcher.Invoke(async () =>
+        {
+            _isPaused = !_isPaused;
+            _tray.SetPauseState(_isPaused);
+            hotkeys.IsPaused = _isPaused;
+
+            if (_isPaused)
+            {
+                await loader.StopAllAsync();
+                _tray.ShowNotification("AsiLiKo Duraklatıldı", "Tüm modüller ve kısayollar geçici olarak durduruldu.");
+            }
+            else
+            {
+                await loader.StartEnabledAsync();
+                _tray.ShowNotification("AsiLiKo Aktif", "Modüller ve kısayollar yeniden çalışmaya başladı.");
+            }
+        });
         _tray.ExitRequested    += () => Dispatcher.Invoke(() => ExitApp());
         _tray.Initialize();
+        _tray.SetAlwaysOnTopState(settings.Global.AlwaysOnTop);
         Log("TrayIcon kuruldu.");
 
         // ── Modülleri başlat ───────────────────────────────────────────────────────

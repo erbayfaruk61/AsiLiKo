@@ -17,11 +17,15 @@ public sealed class TrayIconManager : IDisposable
 
     private WinForms.NotifyIcon? _notifyIcon;
     private WinForms.ContextMenuStrip? _menu;
+    private WinForms.ToolStripMenuItem? _alwaysOnTopItem;
+    private WinForms.ToolStripMenuItem? _pauseItem;
     private System.Drawing.Icon? _icon;
 
     public event Action? OpenRequested;
     public event Action? SettingsRequested;
     public event Action? ExitRequested;
+    public event Action<bool>? AlwaysOnTopToggled;
+    public event Action? PauseToggled;
 
     public void Initialize()
     {
@@ -31,6 +35,23 @@ public sealed class TrayIconManager : IDisposable
         _menu.Renderer = new DarkMenuRenderer();
 
         _menu.Items.Add("AsiLiKo'yu Aç", null, (_, _) => OpenRequested?.Invoke());
+        _menu.Items.Add(new WinForms.ToolStripSeparator());
+
+        _alwaysOnTopItem = new WinForms.ToolStripMenuItem("Her Zaman Üstte")
+        {
+            CheckOnClick = true
+        };
+        _alwaysOnTopItem.Click += (_, _) =>
+        {
+            if (_alwaysOnTopItem is not null)
+                AlwaysOnTopToggled?.Invoke(_alwaysOnTopItem.Checked);
+        };
+        _menu.Items.Add(_alwaysOnTopItem);
+
+        _pauseItem = new WinForms.ToolStripMenuItem("⏸ Programı Duraklat");
+        _pauseItem.Click += (_, _) => PauseToggled?.Invoke();
+        _menu.Items.Add(_pauseItem);
+
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         _menu.Items.Add("Ayarlar", null, (_, _) => SettingsRequested?.Invoke());
         _menu.Items.Add(new WinForms.ToolStripSeparator());
@@ -49,6 +70,26 @@ public sealed class TrayIconManager : IDisposable
         {
             if (e.Button == WinForms.MouseButtons.Left) OpenRequested?.Invoke();
         };
+    }
+
+    public void SetAlwaysOnTopState(bool isAlwaysOnTop)
+    {
+        if (_alwaysOnTopItem is not null)
+        {
+            _alwaysOnTopItem.Checked = isAlwaysOnTop;
+        }
+    }
+
+    public void SetPauseState(bool isPaused)
+    {
+        if (_pauseItem is not null)
+        {
+            _pauseItem.Text = isPaused ? "▶ Programı Sürdür" : "⏸ Programı Duraklat";
+        }
+        if (_notifyIcon is not null)
+        {
+            _notifyIcon.Text = isPaused ? "AsiLiKo (Duraklatıldı)" : "AsiLiKo";
+        }
     }
 
     public void ShowNotification(string title, string message, WinForms.ToolTipIcon icon = WinForms.ToolTipIcon.Info, int durationMs = 4000)

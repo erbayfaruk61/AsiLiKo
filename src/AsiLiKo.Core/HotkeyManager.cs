@@ -18,6 +18,11 @@ public sealed class HotkeyManager : IDisposable
     private readonly Dictionary<int, Action> _callbacks = new();
     private int _nextId = 9000;
 
+    /// <summary>
+    /// Duraklatıldığında global kısayolların tetiklenmesini engeller.
+    /// </summary>
+    public bool IsPaused { get; set; } = false;
+
     public void Attach(System.Windows.Window helperWindow)
     {
         var helper = new WindowInteropHelper(helperWindow);
@@ -54,6 +59,7 @@ public sealed class HotkeyManager : IDisposable
 
     private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
     {
+        if (IsPaused) return nint.Zero;
         if (msg == WmHotkey && _callbacks.TryGetValue((int)wParam, out var cb))
         {
             cb();

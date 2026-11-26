@@ -33,6 +33,7 @@ public partial class GeneralSettingsControl : WpfUserControl
     private void LoadSettings()
     {
         StartWithWindowsCheck.IsChecked = _settings.Global.StartWithWindows;
+        AlwaysOnTopCheck.IsChecked = _settings.Global.AlwaysOnTop;
 
         var modules = _loader.Modules.Values.Select(m => new ModuleToggleVm
         {
@@ -50,6 +51,18 @@ public partial class GeneralSettingsControl : WpfUserControl
     {
         _settings.Global.StartWithWindows = StartWithWindowsCheck.IsChecked == true;
         _settings.Save();
+    }
+
+    private void AlwaysOnTopCheck_Click(object sender, RoutedEventArgs e)
+    {
+        bool isTop = AlwaysOnTopCheck.IsChecked == true;
+        _settings.Global.AlwaysOnTop = isTop;
+        _settings.Save();
+
+        if (System.Windows.Application.Current.MainWindow is MainShellWindow shell)
+        {
+            shell.SetAlwaysOnTop(isTop);
+        }
     }
 
     private async void ModuleToggle_Click(object sender, RoutedEventArgs e)

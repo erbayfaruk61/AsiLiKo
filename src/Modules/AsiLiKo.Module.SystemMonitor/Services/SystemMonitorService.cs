@@ -80,7 +80,7 @@ public sealed class SystemMonitorService : IDisposable
         }
     }
 
-    public async Task PollAsync()
+    public Task PollAsync()
     {
         ReadCpu();
         ReadMemory();
@@ -93,6 +93,7 @@ public sealed class SystemMonitorService : IDisposable
         }
 
         MetricsUpdated?.Invoke(Current);
+        return Task.CompletedTask;
     }
 
     private void ReadCpu()
@@ -161,7 +162,33 @@ public sealed class SystemMonitorService : IDisposable
 
             foreach (var iface in interfaces)
             {
-                if (iface.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                // Sadece gerçek Ethernet, Wi-Fi ve Gigabit bağdaştırıcıları al
+                if (iface.NetworkInterfaceType != NetworkInterfaceType.Ethernet &&
+                    iface.NetworkInterfaceType != NetworkInterfaceType.Wireless80211 &&
+                    iface.NetworkInterfaceType != NetworkInterfaceType.GigabitEthernet &&
+                    iface.NetworkInterfaceType != NetworkInterfaceType.FastEthernetFx &&
+                    iface.NetworkInterfaceType != NetworkInterfaceType.FastEthernetT)
+                {
+                    continue;
+                }
+
+                string desc = iface.Description ?? string.Empty;
+                string name = iface.Name ?? string.Empty;
+
+                // Sanal filtre, WAN Miniport, sanal köprü ve loopback gibi hayali bağdaştırıcıları filtrele
+                if (desc.Contains("Filter", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Scheduler", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("LightWeight", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("Virtual", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("PspKernel", StringComparison.OrdinalIgnoreCase) ||
+                    desc.Contains("WAN Miniport", StringComparison.OrdinalIgnoreCase) ||
+                    name.Contains("Filter", StringComparison.OrdinalIgnoreCase) ||
+                    name.StartsWith("Yerel Ağ Bağlantısı*", StringComparison.OrdinalIgnoreCase) ||
+                    name.StartsWith("Local Area Connection*", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
                 if (iface.OperationalStatus != OperationalStatus.Up && iface.OperationalStatus != OperationalStatus.Down) continue;
 
                 var stats = iface.GetIPStatistics();
@@ -174,7 +201,7 @@ public sealed class SystemMonitorService : IDisposable
                 if (_prevNetStats.TryGetValue(iface.Id, out var prev))
                 {
                     double elapsed = (now - prev.Timestamp).TotalSeconds;
-                    if (elapsed > 0)
+                    if (elapsed > 0.1)
                     {
                         rxBps = Math.Max(0, (curRecv - prev.BytesRecv) / elapsed);
                         txBps = Math.Max(0, (curSent - prev.BytesSent) / elapsed);
@@ -189,8 +216,8 @@ public sealed class SystemMonitorService : IDisposable
                     existing = new NetworkAdapterStatus
                     {
                         Id = iface.Id,
-                        Name = iface.Name,
-                        Description = iface.Description
+                        Name = iface.Name ?? string.Empty,
+                        Description = iface.Description ?? string.Empty
                     };
                     Current.Adapters.Add(existing);
                 }

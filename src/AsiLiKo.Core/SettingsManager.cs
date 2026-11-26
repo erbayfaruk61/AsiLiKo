@@ -6,10 +6,11 @@ namespace AsiLiKo.Core;
 
 public sealed class GlobalSettings
 {
-    public List<string> EnabledModuleIds { get; set; } = ["battery-monitor", "window-manager", "screen-capture"];
+    public List<string> EnabledModuleIds { get; set; } = ["battery-monitor", "system-monitor", "window-manager", "screen-capture"];
     public string Theme { get; set; } = "Dark";
     public string Language { get; set; } = "tr-TR";
     public bool StartWithWindows { get; set; } = false;
+    public bool AlwaysOnTop { get; set; } = false;
     public bool FirstRun { get; set; } = true;
     public int UpdateCheckIntervalHours { get; set; } = 24;
     public DateTimeOffset LastUpdateCheck { get; set; } = DateTimeOffset.MinValue;
