@@ -507,4 +507,30 @@
         </Setter>
     </Style>
 
+    <!-- ── Genel Koyu Tema ToolTip Stili ─────────────────────────────────── -->
+    <Style TargetType="ToolTip">
+        <Setter Property="Background" Value="#1E1E28"/>
+        <Setter Property="Foreground" Value="#EEEEF5"/>
+        <Setter Property="BorderBrush" Value="#35354A"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="FontFamily" Value="{StaticResource FontPrimary}"/>
+        <Setter Property="FontSize" Value="11.5"/>
+        <Setter Property="Padding" Value="8,5"/>
+        <Setter Property="HasDropShadow" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="5"
+                            Padding="{TemplateBinding Padding}"
+                            SnapsToDevicePixels="True">
+                        <ContentPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>

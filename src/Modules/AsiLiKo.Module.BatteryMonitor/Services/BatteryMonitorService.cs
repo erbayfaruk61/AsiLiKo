@@ -208,7 +208,7 @@ public sealed class BatteryMonitorService : IDisposable
                 if (current.IsCharging || (current.Percent.HasValue && current.Percent.Value > criticalThreshold + 5))
                     _notifiedCriticalKeys.Remove(key);
 
-                if (_settings.NotifyBatteryFull && current.IsConnected && current.Percent == 100)
+                if (_settings.NotifyBatteryFull && !isSuppressed && current.IsConnected && current.Percent == 100)
                 {
                     if (_notifiedFullKeys.Add(key))
                         BatteryFullDetected?.Invoke(current);
