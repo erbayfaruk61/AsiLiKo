@@ -19,7 +19,7 @@ public sealed class WindowManagerSettings
     public bool EnableOpacityScroll { get; set; } = false;
 
     /// <summary>Alt + Orta Tık aksiyonu</summary>
-    public MiddleClickAction MiddleClickAction { get; set; } = MiddleClickAction.ToggleAlwaysOnTop;
+    public MiddleClickAction MiddleClickAction { get; set; } = MiddleClickAction.None;
 
     /// <summary>Always on Top kısayolu aktif mi?</summary>
     public bool EnableAlwaysOnTopHotkey { get; set; } = true;

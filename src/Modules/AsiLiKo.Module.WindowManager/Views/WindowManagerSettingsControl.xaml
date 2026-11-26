@@ -111,8 +111,8 @@
                               Grid.Column="1"
                               Width="180"
                               SelectionChanged="MiddleClickCombo_SelectionChanged">
-                        <ComboBoxItem Content="En Üste Sabitle (Always on Top)" Tag="ToggleAlwaysOnTop" IsSelected="True"/>
-                        <ComboBoxItem Content="İşlem Yapma" Tag="None"/>
+                        <ComboBoxItem Content="En Üste Sabitle (Always on Top)" Tag="ToggleAlwaysOnTop"/>
+                        <ComboBoxItem Content="İşlem Yapma" Tag="None" IsSelected="True"/>
                     </ComboBox>
                 </Grid>
             </StackPanel>
