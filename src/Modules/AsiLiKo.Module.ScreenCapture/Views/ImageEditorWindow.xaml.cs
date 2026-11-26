@@ -29,6 +29,10 @@ public partial class ImageEditorWindow : Window
     private WpfPoint _shapeStartPoint;
     private Stroke? _currentShapeStroke;
 
+    private double _zoomFactor = 1.0;
+    private const double MinZoom = 0.15;
+    private const double MaxZoom = 4.0;
+
     public ImageEditorWindow(BitmapSource imageSource, string? filePath = null)
     {
         _originalBitmap = imageSource;
@@ -40,6 +44,55 @@ public partial class ImageEditorWindow : Window
         PathText.Text = !string.IsNullOrEmpty(filePath) ? filePath : "Geçici Görüntü (Kaydedilmedi)";
 
         UpdateDrawingAttributes();
+        Loaded += (_, _) => AutoFitImage();
+    }
+
+    private void AutoFitImage()
+    {
+        if (ImageScrollViewer.ActualWidth <= 40 || ImageScrollViewer.ActualHeight <= 40) return;
+
+        double availableWidth = ImageScrollViewer.ActualWidth - 60;
+        double availableHeight = ImageScrollViewer.ActualHeight - 60;
+
+        double scaleX = availableWidth / _originalBitmap.PixelWidth;
+        double scaleY = availableHeight / _originalBitmap.PixelHeight;
+        double fitScale = Math.Min(scaleX, scaleY);
+
+        // Eğer görsel pencereden büyükse veya sığdırılması gerekiyorsa ölçekle, max 1.0
+        SetZoom(fitScale < 1.0 ? fitScale : 1.0);
+    }
+
+    private void SetZoom(double zoom)
+    {
+        _zoomFactor = Math.Clamp(zoom, MinZoom, MaxZoom);
+        CanvasScaleTransform.ScaleX = _zoomFactor;
+        CanvasScaleTransform.ScaleY = _zoomFactor;
+        ZoomPercentText.Text = $"{(int)(_zoomFactor * 100)}%";
+    }
+
+    private void ZoomInBtn_Click(object sender, RoutedEventArgs e)
+    {
+        SetZoom(_zoomFactor + 0.15);
+    }
+
+    private void ZoomOutBtn_Click(object sender, RoutedEventArgs e)
+    {
+        SetZoom(_zoomFactor - 0.15);
+    }
+
+    private void ZoomFitBtn_Click(object sender, RoutedEventArgs e)
+    {
+        AutoFitImage();
+    }
+
+    private void ImageScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    {
+        if (Keyboard.Modifiers == ModifierKeys.Control)
+        {
+            e.Handled = true;
+            double delta = e.Delta > 0 ? 0.15 : -0.15;
+            SetZoom(_zoomFactor + delta);
+        }
     }
 
     private void UpdateDrawingAttributes()

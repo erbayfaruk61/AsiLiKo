@@ -53,8 +53,18 @@
                     </ComboBox>
                 </StackPanel>
 
-                <!-- Sağ Eylemler: Geri Al, Panoya Kopyala, Kaydet -->
+                <!-- Sağ Eylemler: Yakınlaştır/Uzaklaştır, Geri Al, Panoya Kopyala, Kaydet -->
                 <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Zoom Kontrolleri -->
+                    <Border Background="#1F1F2A" BorderBrush="#2E2E3E" BorderThickness="1" CornerRadius="6" Padding="4,2" Margin="0,0,10,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="➖" Width="26" Height="26" Style="{DynamicResource ActionBtnStyle}" Padding="0" Margin="0" ToolTip="Uzaklaştır" Click="ZoomOutBtn_Click"/>
+                            <TextBlock x:Name="ZoomPercentText" Text="100%" Width="44" TextAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#EEEEF5" VerticalAlignment="Center"/>
+                            <Button Content="➕" Width="26" Height="26" Style="{DynamicResource ActionBtnStyle}" Padding="0" Margin="0" ToolTip="Yakınlaştır" Click="ZoomInBtn_Click"/>
+                            <Button Content="⛶ Sığdır" Style="{DynamicResource ActionBtnStyle}" Padding="6,2" Margin="4,0,0,0" ToolTip="Ekrana Tam Sığdır" Click="ZoomFitBtn_Click"/>
+                        </StackPanel>
+                    </Border>
+
                     <Button Content="↩️ Geri Al" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,8,0" Click="UndoBtn_Click"/>
                     <Button Content="📋 Kopyala" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,8,0" Click="CopyBtn_Click"/>
                     <Button Content="💾 Farklı Kaydet" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,8,0" Click="SaveAsBtn_Click"/>
@@ -64,8 +74,16 @@
         </Border>
 
         <!-- ══ Çizim ve Görsel Alanı ══ -->
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Background="#0A0A0F">
-            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+        <ScrollViewer x:Name="ImageScrollViewer"
+                      Grid.Row="1"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      Background="#0A0A0F"
+                      PreviewMouseWheel="ImageScrollViewer_PreviewMouseWheel">
+            <Grid x:Name="CanvasContainer" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                <Grid.LayoutTransform>
+                    <ScaleTransform x:Name="CanvasScaleTransform" ScaleX="1.0" ScaleY="1.0"/>
+                </Grid.LayoutTransform>
                 <Image x:Name="BaseImage" Stretch="None"/>
                 <InkCanvas x:Name="EditorInkCanvas"
                            Background="Transparent"
