@@ -97,7 +97,7 @@ public sealed class ScreenCaptureService
             try
             {
                 string targetDir = string.IsNullOrWhiteSpace(_settings.SaveDirectory)
-                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "AsiLiKo_Screenshots")
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots")
                     : _settings.SaveDirectory;
 
                 Directory.CreateDirectory(targetDir);

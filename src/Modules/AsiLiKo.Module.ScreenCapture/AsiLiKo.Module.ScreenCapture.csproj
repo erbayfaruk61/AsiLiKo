@@ -11,5 +11,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\AsiLiKo.Contracts\AsiLiKo.Contracts.csproj" />
+    <ProjectReference Include="..\..\AsiLiKo.Core\AsiLiKo.Core.csproj" />
   </ItemGroup>
 </Project>

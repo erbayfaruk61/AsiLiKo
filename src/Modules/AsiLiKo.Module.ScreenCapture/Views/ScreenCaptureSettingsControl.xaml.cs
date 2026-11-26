@@ -25,7 +25,7 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
         SaveToFileCheck.IsChecked = _settings.SaveToFile;
         SoundCheck.IsChecked = _settings.PlaySound;
 
-        string defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "AsiLiKo_Screenshots");
+        string defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
         SavePathBox.Text = string.IsNullOrWhiteSpace(_settings.SaveDirectory) ? defaultDir : _settings.SaveDirectory;
         FolderPanel.Visibility = _settings.SaveToFile ? Visibility.Visible : Visibility.Collapsed;
     }

@@ -3,6 +3,7 @@ using System.Drawing.Imaging;
 using System.Windows;
 using System.Windows.Media.Imaging;
 using AsiLiKo.Contracts;
+using AsiLiKo.Core;
 using AsiLiKo.Module.ScreenCapture.Constants;
 using AsiLiKo.Module.ScreenCapture.Models;
 using AsiLiKo.Module.ScreenCapture.Services;
@@ -20,6 +21,7 @@ public sealed class ScreenCaptureModule : IAsilikoModule
 
     private ScreenCaptureService? _service;
     private ScreenCaptureSettings _settings = new();
+    private SettingsManager? _settingsManager;
     private INotificationService? _notifier;
     private bool _isRunning;
 
@@ -27,7 +29,8 @@ public sealed class ScreenCaptureModule : IAsilikoModule
 
     public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
-        _settings = new ScreenCaptureSettings();
+        _settingsManager = (SettingsManager?)services.GetService(typeof(SettingsManager));
+        _settings = _settingsManager?.LoadModuleSettings<ScreenCaptureSettings>(Id) ?? new ScreenCaptureSettings();
         _service  = new ScreenCaptureService(_settings);
         _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
 
@@ -70,7 +73,10 @@ public sealed class ScreenCaptureModule : IAsilikoModule
 
     public FrameworkElement? GetSettingsView()
     {
-        return new ScreenCaptureSettingsControl(_settings);
+        return new ScreenCaptureSettingsControl(_settings, () =>
+        {
+            _settingsManager?.SaveModuleSettings(Id, _settings);
+        });
     }
 
     public IEnumerable<HotkeyDescriptor> GetHotkeys()

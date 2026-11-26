@@ -1,3 +1,4 @@
+using System.IO;
 using AsiLiKo.Module.ScreenCapture.Constants;
 
 namespace AsiLiKo.Module.ScreenCapture.Models;
@@ -19,10 +20,10 @@ public sealed class ScreenCaptureSettings
     public bool CopyToClipboard { get; set; } = true;
 
     /// <summary>Çekilen görüntüyü otomatik klasöre kaydet</summary>
-    public bool SaveToFile { get; set; } = false;
+    public bool SaveToFile { get; set; } = true;
 
     /// <summary>Kayıt klasörü</summary>
-    public string SaveDirectory { get; set; } = string.Empty;
+    public string SaveDirectory { get; set; } = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
 
     /// <summary>Deklaşör sesi çal</summary>
     public bool PlaySound { get; set; } = true;

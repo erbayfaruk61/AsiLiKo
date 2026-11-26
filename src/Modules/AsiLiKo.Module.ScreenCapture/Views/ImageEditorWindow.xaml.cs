@@ -44,6 +44,8 @@ public partial class ImageEditorWindow : Window
 
     private void UpdateDrawingAttributes()
     {
+        if (EditorInkCanvas is null) return;
+
         EditorInkCanvas.DefaultDrawingAttributes = new DrawingAttributes
         {
             Color = _selectedColor,
