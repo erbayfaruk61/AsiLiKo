@@ -10,7 +10,12 @@
     <AssemblyName>AsiLiKo</AssemblyName>
     <RootNamespace>AsiLiKo.UI</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AsiLiKo.Contracts\AsiLiKo.Contracts.csproj" />
     <ProjectReference Include="..\AsiLiKo.Core\AsiLiKo.Core.csproj" />

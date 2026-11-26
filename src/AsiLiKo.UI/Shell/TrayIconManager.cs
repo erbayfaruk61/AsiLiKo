@@ -58,6 +58,29 @@ public sealed class TrayIconManager : IDisposable
 
     private static System.Drawing.Icon CreateIcon()
     {
+        try
+        {
+            var uri = new Uri("pack://application:,,,/AsiLiKo;component/Assets/app.ico");
+            var streamInfo = System.Windows.Application.GetResourceStream(uri);
+            if (streamInfo?.Stream is not null)
+            {
+                return new System.Drawing.Icon(streamInfo.Stream, 32, 32);
+            }
+        }
+        catch { }
+
+        // Fallback: Doğrudan Assets klasöründen oku
+        try
+        {
+            string localIco = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
+            if (System.IO.File.Exists(localIco))
+            {
+                return new System.Drawing.Icon(localIco, 32, 32);
+            }
+        }
+        catch { }
+
+        // Minimal fallback çizim
         using var bmp = new Bitmap(32, 32);
         using var g = Graphics.FromImage(bmp);
         g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -65,13 +88,6 @@ public sealed class TrayIconManager : IDisposable
 
         using var bgBrush = new SolidBrush(Color.FromArgb(94, 106, 210));
         g.FillEllipse(bgBrush, 2, 2, 28, 28);
-
-        using var pen = new System.Drawing.Pen(Color.White, 2.5f);
-        pen.StartCap = LineCap.Round;
-        pen.EndCap = LineCap.Round;
-        pen.LineJoin = LineJoin.Round;
-        var points = new System.Drawing.PointF[] { new(18, 5), new(13, 16), new(17, 16), new(12, 27) };
-        g.DrawLines(pen, points);
 
         nint hIcon = bmp.GetHicon();
         try

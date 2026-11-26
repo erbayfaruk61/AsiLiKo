@@ -76,6 +76,9 @@ public partial class MainShellWindow : Window
 
         // Header durumunu detay sayfasına uyarla
         BackBtn.Visibility = Visibility.Visible;
+        HeaderLogoImage.Visibility = Visibility.Collapsed;
+        HeaderIconBorder.Background = (WpfBrush)FindResource("BrushAccentGlow");
+        HeaderIconGlyph.Visibility = Visibility.Visible;
         HeaderIconGlyph.Text = mod.IconGlyph;
         HeaderTitleText.Text = mod.DisplayName;
         SubtitleText.Text = mod.Description;
@@ -93,6 +96,9 @@ public partial class MainShellWindow : Window
         ModuleDetailScrollViewer.Visibility = Visibility.Visible;
 
         BackBtn.Visibility = Visibility.Visible;
+        HeaderLogoImage.Visibility = Visibility.Collapsed;
+        HeaderIconBorder.Background = (WpfBrush)FindResource("BrushAccentGlow");
+        HeaderIconGlyph.Visibility = Visibility.Visible;
         HeaderIconGlyph.Text = "\uE713";
         HeaderTitleText.Text = "Genel Ayarlar";
         SubtitleText.Text = "Sistem başlangıcı ve modül tercihleri";
@@ -110,7 +116,9 @@ public partial class MainShellWindow : Window
         MainListScrollViewer.Visibility = Visibility.Visible;
 
         BackBtn.Visibility = Visibility.Collapsed;
-        HeaderIconGlyph.Text = "⚡";
+        HeaderIconGlyph.Visibility = Visibility.Collapsed;
+        HeaderIconBorder.Background = System.Windows.Media.Brushes.Transparent;
+        HeaderLogoImage.Visibility = Visibility.Visible;
         HeaderTitleText.Text = "AsiLiKo";
         SubtitleText.Text = "Modüler Masaüstü Araçları";
 
