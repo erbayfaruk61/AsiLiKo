@@ -15,6 +15,17 @@ public sealed class TrayIconManager : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(nint hIcon);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetForegroundWindow(nint hWnd);
+
+    private void SetForegroundWindow()
+    {
+        if (_menu != null && _menu.Handle != nint.Zero)
+        {
+            SetForegroundWindow(_menu.Handle);
+        }
+    }
+
     private WinForms.NotifyIcon? _notifyIcon;
     private WinForms.ContextMenuStrip? _menu;
     private WinForms.ToolStripMenuItem? _alwaysOnTopItem;
@@ -32,6 +43,7 @@ public sealed class TrayIconManager : IDisposable
     public void Initialize()
     {
         _menu = new WinForms.ContextMenuStrip();
+        _menu.ShowImageMargin = false;
         _menu.BackColor = Color.FromArgb(17, 17, 24);
         _menu.ForeColor = Color.FromArgb(238, 238, 245);
         _menu.Renderer = new DarkMenuRenderer();
@@ -74,7 +86,15 @@ public sealed class TrayIconManager : IDisposable
 
         _notifyIcon.MouseClick += (_, e) =>
         {
-            if (e.Button == WinForms.MouseButtons.Left) OpenRequested?.Invoke();
+            if (e.Button == WinForms.MouseButtons.Left)
+            {
+                OpenRequested?.Invoke();
+            }
+            else if (e.Button == WinForms.MouseButtons.Right)
+            {
+                // Sağ tık menüsünün diğer pencerelerin arkasında kalmasını önlemek için foreground pencere yap
+                SetForegroundWindow();
+            }
         };
     }
 
@@ -99,7 +119,7 @@ public sealed class TrayIconManager : IDisposable
         }
     }
 
-    public void ShowNotification(string title, string message, WinForms.ToolTipIcon icon = WinForms.ToolTipIcon.Info, int durationMs = 4000)
+    public void ShowNotification(string title, string message, WinForms.ToolTipIcon icon = WinForms.ToolTipIcon.None, int durationMs = 4000)
     {
         _notifyIcon?.ShowBalloonTip(durationMs, title, message, icon);
     }

@@ -18,17 +18,17 @@ public sealed class TrayNotificationService : INotificationService
 
     public void ShowInfo(string title, string message, int durationMs = 4000)
     {
-        _tray.ShowNotification(title, message, WinForms.ToolTipIcon.Info, durationMs);
+        _tray.ShowNotification(title, message, WinForms.ToolTipIcon.None, durationMs);
     }
 
     public void ShowWarning(string title, string message, int durationMs = 5000)
     {
-        _tray.ShowNotification(title, message, WinForms.ToolTipIcon.Warning, durationMs);
+        _tray.ShowNotification(title, message, WinForms.ToolTipIcon.None, durationMs);
     }
 
     public void ShowError(string title, string message, int durationMs = 6000)
     {
-        _tray.ShowNotification(title, message, WinForms.ToolTipIcon.Error, durationMs);
+        _tray.ShowNotification(title, message, WinForms.ToolTipIcon.None, durationMs);
     }
 
     public void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload)
@@ -36,7 +36,7 @@ public sealed class TrayNotificationService : INotificationService
         _tray.ShowNotification(
             "AsiLiKo Güncellemesi Mevcut",
             $"{release.TagName} sürümü indirilebilir.",
-            WinForms.ToolTipIcon.Info,
+            WinForms.ToolTipIcon.None,
             6000);
     }
 }
