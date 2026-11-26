@@ -5,6 +5,7 @@ using AsiLiKo.Core;
 using AsiLiKo.Module.BatteryMonitor;
 using AsiLiKo.Module.WindowManager;
 using AsiLiKo.Module.ScreenCapture;
+using AsiLiKo.Module.SystemMonitor;
 using AsiLiKo.UI.Services;
 using AsiLiKo.UI.Shell;
 using AsiLiKo.UI.Setup;
@@ -111,6 +112,12 @@ public partial class App : System.Windows.Application
         loader.Register(screenCaptureModule);
         screenCaptureModule.InitializeAsync(_services).GetAwaiter().GetResult();
         Log("ScreenCaptureModule kaydedildi.");
+
+        Log("SystemMonitorModule kaydediliyor...");
+        var systemMonitorModule = new SystemMonitorModule();
+        loader.Register(systemMonitorModule);
+        systemMonitorModule.InitializeAsync(_services).GetAwaiter().GetResult();
+        Log("SystemMonitorModule kaydedildi.");
 
         // ── Güncelleme servisi başlat ──────────────────────────────────────────────
         update.UpdateAvailable += info =>

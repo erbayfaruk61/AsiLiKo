@@ -1,0 +1,76 @@
+<UserControl x:Class="AsiLiKo.Module.SystemMonitor.Views.SystemSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource BrushText0}"
+             Background="Transparent">
+
+    <StackPanel Margin="4">
+        <!-- ══ Canlı Metrikler Kartı ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Sistem Kaynak Kullanımı"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,12"/>
+
+                <!-- CPU -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="CPU Kullanımı" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                    <TextBlock x:Name="CpuText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#34D399"/>
+                </Grid>
+                <ProgressBar x:Name="CpuBar" Height="5" Maximum="100" Value="0" Foreground="#34D399" Background="#1FFFFFFF" Margin="0,0,0,12"/>
+
+                <!-- RAM -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="RAM Kullanımı" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                    <TextBlock x:Name="RamText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#60A5FA"/>
+                </Grid>
+                <ProgressBar x:Name="RamBar" Height="5" Maximum="100" Value="0" Foreground="#60A5FA" Background="#1FFFFFFF" Margin="0,0,0,12"/>
+
+                <!-- SWAP / Disk Belleği -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="SWAP / Sanal Bellek" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                    <TextBlock x:Name="SwapText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#F59E0B"/>
+                </Grid>
+                <ProgressBar x:Name="SwapBar" Height="5" Maximum="100" Value="0" Foreground="#F59E0B" Background="#1FFFFFFF"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Ayarlar Kartı ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16">
+            <StackPanel>
+                <TextBlock Text="Görev Çubuğu ve Bildirim Seçenekleri"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,12"/>
+
+                <CheckBox x:Name="ShowWidgetCheck" Content="Görev çubuğunda CPU/RAM/Ağ widget'ını göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowPingCheck" Content="Google DNS ping gecikmesini göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,6" Click="SettingCheck_Changed"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

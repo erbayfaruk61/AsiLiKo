@@ -1,0 +1,103 @@
+using System.Windows;
+using AsiLiKo.Contracts;
+using AsiLiKo.Module.SystemMonitor.Models;
+using AsiLiKo.Module.SystemMonitor.Services;
+using AsiLiKo.Module.SystemMonitor.Views;
+
+namespace AsiLiKo.Module.SystemMonitor;
+
+public sealed class SystemMonitorModule : IAsilikoModule
+{
+    public const string ModuleId = "system-monitor";
+
+    public string Id          => ModuleId;
+    public string DisplayName => "Sistem İzleyici";
+    public string Description => "Görev çubuğunda canlı CPU, RAM, Ağ ve Ping göstergesi";
+    public string Version     => "1.0.0";
+    public string IconGlyph   => "\uE9D9"; // Segoe MDL2: Diagnostic / Speed
+
+    private SystemMonitorService? _service;
+    private SystemMonitorSettings _settings = new();
+    private SystemWidgetWindow?   _widget;
+    private INotificationService? _notifier;
+    private bool _isRunning;
+
+    public bool IsRunning => _isRunning;
+
+    public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
+    {
+        _settings = new SystemMonitorSettings();
+        _service  = new SystemMonitorService(_settings);
+        _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
+
+        _service.HighCpuDetected += (pct) =>
+        {
+            _notifier?.ShowWarning("Yüksek CPU Uyarısı", $"İşlemci kullanımı %{pct} seviyesine çıktı!");
+        };
+
+        return Task.CompletedTask;
+    }
+
+    public Task StartAsync(CancellationToken ct = default)
+    {
+        _isRunning = true;
+        _service?.Start();
+
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        {
+            if (_settings.ShowTaskbarWidget)
+            {
+                _widget ??= new SystemWidgetWindow();
+                _widget.Show();
+                _widget.PositionNearStartButton();
+            }
+        });
+
+        if (_service is not null)
+        {
+            _service.MetricsUpdated += OnMetricsUpdated;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private void OnMetricsUpdated(SystemMetrics metrics)
+    {
+        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        {
+            if (_settings.ShowTaskbarWidget)
+            {
+                _widget ??= new SystemWidgetWindow();
+                if (!_widget.IsVisible) _widget.Show();
+                _widget.UpdateMetrics(metrics);
+            }
+            else
+            {
+                _widget?.Hide();
+            }
+        });
+    }
+
+    public Task StopAsync(CancellationToken ct = default)
+    {
+        _isRunning = false;
+        _service?.Stop();
+        System.Windows.Application.Current?.Dispatcher.Invoke(() => _widget?.Hide());
+        return Task.CompletedTask;
+    }
+
+    public UIElement? GetPanelWidget() => null;
+
+    public FrameworkElement? GetSettingsView()
+    {
+        return new SystemSettingsControl(_settings, _service);
+    }
+
+    public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];
+
+    public void Dispose()
+    {
+        _service?.Dispose();
+        _widget?.Close();
+    }
+}

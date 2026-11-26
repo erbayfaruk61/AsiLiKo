@@ -17,6 +17,7 @@
     <ProjectReference Include="..\Modules\AsiLiKo.Module.BatteryMonitor\AsiLiKo.Module.BatteryMonitor.csproj" />
     <ProjectReference Include="..\Modules\AsiLiKo.Module.WindowManager\AsiLiKo.Module.WindowManager.csproj" />
     <ProjectReference Include="..\Modules\AsiLiKo.Module.ScreenCapture\AsiLiKo.Module.ScreenCapture.csproj" />
+    <ProjectReference Include="..\Modules\AsiLiKo.Module.SystemMonitor\AsiLiKo.Module.SystemMonitor.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.0" />

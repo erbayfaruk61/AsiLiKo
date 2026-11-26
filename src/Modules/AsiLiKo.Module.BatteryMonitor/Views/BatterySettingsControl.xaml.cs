@@ -21,10 +21,10 @@ public sealed class BatteryDeviceCardItem
     public string VisibilityGlyph { get; set; } = string.Empty;
     public string FooterText { get; set; } = string.Empty;
 
-    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, bool isHidden)
+    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, bool isHidden, string displayName)
     {
         Key = device.Key;
-        Name = device.Name;
+        Name = displayName;
         KindGlyph = device.KindGlyph;
         MetaText = $"{device.ConnectionVia} · {(device.IsConnected ? "Bağlı" : "Bağlı Değil")}";
         DisplayPercentText = device.DisplayPercentText;
@@ -50,6 +50,7 @@ public partial class BatterySettingsControl : WpfUserControl
     private readonly BatteryMonitorService? _service;
     private bool _isLoading = true;
     private bool _isSettingsVisible = true;
+    private string? _editingDeviceKey;
 
     public BatterySettingsControl(BatteryMonitorSettings settings, BatteryMonitorService? service)
     {
@@ -73,6 +74,8 @@ public partial class BatterySettingsControl : WpfUserControl
     private void LoadSettings()
     {
         _isLoading = true;
+
+        TaskbarWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
 
         PollIntervalSlider.Value = _settings.PollIntervalSeconds;
         PollIntervalLabel.Text = $"Yenileme Sıklığı: {_settings.PollIntervalSeconds} sn";
@@ -117,7 +120,8 @@ public partial class BatterySettingsControl : WpfUserControl
         {
             int thresh = _settings.GetEffectiveLowThreshold(d.Key);
             bool isHidden = _settings.HiddenDeviceKeys.Contains(d.Key);
-            return new BatteryDeviceCardItem(d, thresh, isHidden);
+            string name = _settings.GetEffectiveName(d.Key, d.Name);
+            return new BatteryDeviceCardItem(d, thresh, isHidden, name);
         }).ToList();
 
         DeviceCardsControl.ItemsSource = items;
@@ -153,9 +157,55 @@ public partial class BatterySettingsControl : WpfUserControl
     {
         if (sender is FrameworkElement fe && fe.Tag is string key)
         {
-            // Cihaz özelleştirme
-            RefreshDevices();
+            _editingDeviceKey = key;
+            var device = _service?.CurrentDevices.FirstOrDefault(d => d.Key == key);
+            string currentName = _settings.CustomDeviceNames.TryGetValue(key, out var custom) ? custom : (device?.Name ?? string.Empty);
+            EditCustomNameBox.Text = currentName;
+
+            bool hasCustomThresh = _settings.CustomLowThresholds.TryGetValue(key, out int customThresh);
+            EditUseCustomThresholdCheck.IsChecked = hasCustomThresh;
+            EditThresholdSlider.Value = hasCustomThresh ? customThresh : _settings.LowBatteryThreshold;
+            EditThresholdLabel.Text = $"Özel Eşik: %{(int)EditThresholdSlider.Value}";
+
+            DeviceEditBorder.Visibility = Visibility.Visible;
         }
+    }
+
+    private void EditUseCustomThresholdCheck_Click(object sender, RoutedEventArgs e)
+    {
+        EditThresholdSlider.IsEnabled = EditUseCustomThresholdCheck.IsChecked == true;
+    }
+
+    private void EditThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (EditThresholdLabel is not null)
+            EditThresholdLabel.Text = $"Özel Eşik: %{(int)e.NewValue}";
+    }
+
+    private void CancelEditDevice_Click(object sender, RoutedEventArgs e)
+    {
+        _editingDeviceKey = null;
+        DeviceEditBorder.Visibility = Visibility.Collapsed;
+    }
+
+    private void SaveEditDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrEmpty(_editingDeviceKey)) return;
+
+        string customName = EditCustomNameBox.Text.Trim();
+        if (!string.IsNullOrEmpty(customName))
+            _settings.CustomDeviceNames[_editingDeviceKey] = customName;
+        else
+            _settings.CustomDeviceNames.Remove(_editingDeviceKey);
+
+        if (EditUseCustomThresholdCheck.IsChecked == true)
+            _settings.CustomLowThresholds[_editingDeviceKey] = (int)EditThresholdSlider.Value;
+        else
+            _settings.CustomLowThresholds.Remove(_editingDeviceKey);
+
+        _editingDeviceKey = null;
+        DeviceEditBorder.Visibility = Visibility.Collapsed;
+        RefreshDevices();
     }
 
     private void ToggleDeviceVisibility_Click(object sender, RoutedEventArgs e)
@@ -192,6 +242,7 @@ public partial class BatterySettingsControl : WpfUserControl
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (_isLoading) return;
+        _settings.ShowTaskbarWidget = TaskbarWidgetCheck.IsChecked == true;
         _settings.EnableLowBatteryNotifications = NotificationsCheck.IsChecked == true;
         _settings.NotifyBatteryFull = BatteryFullNotifyCheck.IsChecked == true;
         _settings.ShowDisconnectedDevices = ShowDisconnectedCheck.IsChecked == true;

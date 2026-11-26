@@ -24,6 +24,7 @@ public sealed class BatteryMonitorModule : IAsilikoModule
     private BatteryMonitorSettings _settings = new();
     private BatteryFlyoutWindow?   _flyout;
     private BatteryWidgetControl?  _widget;
+    private TaskbarWidgetManager?  _taskbarWidget;
     private INotificationService?  _notifier;
 
     public bool IsRunning => _service?.IsRunning ?? false;
@@ -38,6 +39,13 @@ public sealed class BatteryMonitorModule : IAsilikoModule
     public Task StartAsync(CancellationToken ct = default)
     {
         _service = new BatteryMonitorService(_settings);
+        _taskbarWidget = new TaskbarWidgetManager();
+        _taskbarWidget.LeftClicked += () =>
+        {
+            _flyout ??= new BatteryFlyoutWindow(_settings, _service!);
+            _flyout.ToggleOpen();
+        };
+
         _service.DevicesUpdated       += OnDevicesUpdated;
         _service.LowBatteryDetected   += OnLowBattery;
         _service.BatteryFullDetected  += OnBatteryFull;
@@ -48,6 +56,7 @@ public sealed class BatteryMonitorModule : IAsilikoModule
     public Task StopAsync(CancellationToken ct = default)
     {
         _service?.Stop();
+        _taskbarWidget?.HideAll();
         return Task.CompletedTask;
     }
 
@@ -56,6 +65,7 @@ public sealed class BatteryMonitorModule : IAsilikoModule
         System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
             _widget?.UpdateDevices(devices);
+            _taskbarWidget?.Sync(devices, _settings);
             if (_flyout?.IsVisible == true)
                 _flyout?.UpdateDevices(devices);
         });
@@ -103,6 +113,7 @@ public sealed class BatteryMonitorModule : IAsilikoModule
     public void Dispose()
     {
         _service?.Dispose();
+        _taskbarWidget?.Dispose();
         _flyout?.Close();
     }
 }

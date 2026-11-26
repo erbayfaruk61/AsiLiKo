@@ -31,7 +31,7 @@
                                    Margin="0,2,0,0"/>
                     </StackPanel>
 
-                    <!-- Sağ Üst Buton Grubu (Görseldeki İki Buton) -->
+                    <!-- Sağ Üst Buton Grubu -->
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <Button x:Name="RefreshBtn"
                                 Style="{DynamicResource BtnSecondary}"
@@ -53,7 +53,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- ══ Cihaz Kartları Listesi (Görseldeki İlerleme Çubuklu ve Rozetli Tasarım) ══ -->
+                <!-- ══ Cihaz Kartları Listesi ══ -->
                 <ItemsControl x:Name="DeviceCardsControl" Margin="0,0,0,4">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
@@ -64,7 +64,7 @@
                                     Padding="14,12"
                                     Margin="0,0,0,10">
                                 <StackPanel>
-                                    <!-- Üst Satır: İkon Kutusu | Ad & Durum | Yüzde | Düzenle & Göz Butonları -->
+                                    <!-- Üst Satır -->
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
@@ -74,7 +74,7 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
 
-                                        <!-- Sol İkon Kutusu (Kare Yuvarlatılmış Arka Plan) -->
+                                        <!-- Sol İkon Kutusu -->
                                         <Border Width="38" Height="38"
                                                 CornerRadius="{DynamicResource RadiusMD}"
                                                 Background="#14FFFFFF"
@@ -131,13 +131,13 @@
                                                 Tag="{Binding Key}"
                                                 Style="{DynamicResource BtnIcon}"
                                                 Width="28" Height="28"
-                                                ToolTip="Görev çubuğunda gizle / göster"
+                                                ToolTip="Görev çubuğu widgetında gizle / göster"
                                                 Click="ToggleDeviceVisibility_Click">
                                             <TextBlock Text="{Binding VisibilityGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource BrushText2}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Button>
                                     </Grid>
 
-                                    <!-- İlerleme Çubuğu (Pil Seviyesine Göre Renkli) -->
+                                    <!-- İlerleme Çubuğu -->
                                     <Border Height="5" Background="#1FFFFFFF" CornerRadius="2.5" Margin="0,0,0,8">
                                         <ProgressBar Value="{Binding ProgressValue, Mode=OneWay}"
                                                      Maximum="100"
@@ -147,7 +147,7 @@
                                                      BorderThickness="0"/>
                                     </Border>
 
-                                    <!-- Alt Bilgi: Son Okuma / Kalan Süre -->
+                                    <!-- Alt Bilgi -->
                                     <TextBlock Text="{Binding FooterText}"
                                                FontSize="11"
                                                Foreground="{DynamicResource BrushText2}"/>
@@ -165,6 +165,36 @@
                            Margin="0,12"
                            Visibility="Collapsed"/>
 
+                <!-- ══ Cihaz Özelleştirme Paneli (Kalem Butonuna Basıldığında Açılır) ══ -->
+                <Border x:Name="DeviceEditBorder"
+                        Background="{DynamicResource BrushBg3}"
+                        BorderBrush="{DynamicResource BrushBorder2}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource RadiusMD}"
+                        Padding="14"
+                        Margin="0,8,0,12"
+                        Visibility="Collapsed">
+                    <StackPanel>
+                        <TextBlock Text="Cihaz Özelleştirme" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" Margin="0,0,0,10"/>
+
+                        <TextBlock Text="Özel Cihaz Adı" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                        <TextBox x:Name="EditCustomNameBox" Margin="0,0,0,12"/>
+
+                        <CheckBox x:Name="EditUseCustomThresholdCheck"
+                                  Content="Bu cihaz için özel düşük pil eşiği kullan"
+                                  Margin="0,0,0,8"
+                                  Click="EditUseCustomThresholdCheck_Click"/>
+
+                        <TextBlock x:Name="EditThresholdLabel" Text="Özel Eşik: %15" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                        <Slider x:Name="EditThresholdSlider" Minimum="5" Maximum="50" TickFrequency="5" IsSnapToTickEnabled="True" Margin="0,0,0,14" ValueChanged="EditThresholdSlider_ValueChanged"/>
+
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="İptal" Style="{DynamicResource BtnGhost}" Width="80" Margin="0,0,8,0" Click="CancelEditDevice_Click"/>
+                            <Button Content="Kaydet" Style="{DynamicResource BtnAccent}" Width="80" Click="SaveEditDevice_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
                 <!-- ══ Ayarlar Paneli (Dişli Butonuna Basıldığında Açılır/Kapanır) ══ -->
                 <StackPanel x:Name="SettingsCollapsePanel" Visibility="Visible" Margin="0,6,0,0">
                     <Separator Background="{DynamicResource BrushBorder0}" Margin="0,8,0,14"/>
@@ -174,6 +204,12 @@
                                FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushText0}"
                                Margin="0,0,0,12"/>
+
+                    <!-- Görev Çubuğu Widget Gösterimi -->
+                    <CheckBox x:Name="TaskbarWidgetCheck"
+                              Content="Görev çubuğu pil widget'ını göster"
+                              Margin="0,0,0,10"
+                              Click="SettingCheck_Changed"/>
 
                     <!-- Yenileme Sıklığı -->
                     <TextBlock x:Name="PollIntervalLabel"

@@ -15,15 +15,23 @@ public sealed class BatteryMonitorSettings
     public bool NotifyBatteryFull { get; set; } = true;
     public bool ShowDisconnectedDevices { get; set; } = false;
     public bool RememberLastCharge { get; set; } = true;
+    public bool ShowTaskbarWidget { get; set; } = true;
+    public bool ShowOnAllMonitors { get; set; } = true;
 
     public EnabledReaderFlags EnabledReaders { get; set; } = new();
 
+    public Dictionary<string, string> CustomDeviceNames { get; set; } = [];
     public Dictionary<string, int> CustomLowThresholds { get; set; } = [];
     public HashSet<string> HiddenDeviceKeys { get; set; } = [];
     public Dictionary<string, CachedDeviceState> CachedDevices { get; set; } = [];
 
     public int GetEffectiveLowThreshold(string deviceKey)
         => CustomLowThresholds.TryGetValue(deviceKey, out int t) ? t : LowBatteryThreshold;
+
+    public string GetEffectiveName(string deviceKey, string rawName)
+        => CustomDeviceNames.TryGetValue(deviceKey, out var custom) && !string.IsNullOrWhiteSpace(custom)
+            ? custom
+            : rawName;
 }
 
 /// <summary>

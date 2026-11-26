@@ -19,6 +19,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.WindowManage
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.ScreenCapture", "src\Modules\AsiLiKo.Module.ScreenCapture\AsiLiKo.Module.ScreenCapture.csproj", "{6BA2B43B-EA72-479B-A2C6-6BECBA55EE00}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.SystemMonitor", "src\Modules\AsiLiKo.Module.SystemMonitor\AsiLiKo.Module.SystemMonitor.csproj", "{C1BE1556-907F-4876-B7AB-6DAC2145B055}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -101,6 +103,18 @@ Global
 		{6BA2B43B-EA72-479B-A2C6-6BECBA55EE00}.Release|x64.Build.0 = Release|Any CPU
 		{6BA2B43B-EA72-479B-A2C6-6BECBA55EE00}.Release|x86.ActiveCfg = Release|Any CPU
 		{6BA2B43B-EA72-479B-A2C6-6BECBA55EE00}.Release|x86.Build.0 = Release|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Debug|x64.Build.0 = Debug|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Debug|x86.Build.0 = Debug|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Release|x64.ActiveCfg = Release|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Release|x64.Build.0 = Release|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Release|x86.ActiveCfg = Release|Any CPU
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -113,5 +127,6 @@ Global
 		{62A530ED-47E0-4C61-95E9-6FAADA839C24} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
 		{878EA457-0104-44B2-B9A9-EB6AD807E2E3} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
 		{6BA2B43B-EA72-479B-A2C6-6BECBA55EE00} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
+		{C1BE1556-907F-4876-B7AB-6DAC2145B055} = {EC447DCF-ABFA-6E24-52A5-D7FD48A5C558}
 	EndGlobalSection
 EndGlobal
