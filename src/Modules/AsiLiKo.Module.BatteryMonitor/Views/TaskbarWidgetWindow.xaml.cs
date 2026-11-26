@@ -132,7 +132,10 @@ public partial class TaskbarWidgetWindow : Window
         if (!IsVisible)
             Show();
 
-        // Öğe sayısı değiştikçe pencere ölçüsünün hemen anlık güncellenmesi için layout ölçümünü zorla
+        // Öğe sayısı veya içeriği değiştikçe pencere genişliğini anında doğru hesaplamak için layout ölçümünü zorla
+        RootBorder.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        Width = double.NaN;
+        Height = double.NaN;
         UpdateLayout();
         PositionForAssignedTaskbar();
     }
@@ -168,8 +171,8 @@ public partial class TaskbarWidgetWindow : Window
             trayLeft = taskbarRight - 150;
         }
 
-        double widgetWidth = ActualWidth > 0 ? ActualWidth : (RootBorder.ActualWidth > 0 ? RootBorder.ActualWidth : 80);
-        double widgetHeight = ActualHeight > 0 ? ActualHeight : (RootBorder.ActualHeight > 0 ? RootBorder.ActualHeight : 28);
+        double widgetWidth = (ActualWidth > 0 && !double.IsNaN(ActualWidth)) ? ActualWidth : (RootBorder.DesiredSize.Width > 0 ? RootBorder.DesiredSize.Width : 80);
+        double widgetHeight = (ActualHeight > 0 && !double.IsNaN(ActualHeight)) ? ActualHeight : (RootBorder.DesiredSize.Height > 0 ? RootBorder.DesiredSize.Height : 28);
 
         Left = trayLeft - widgetWidth - 8;
         Top = taskbarBottom - ((taskbarHeight + widgetHeight) / 2);
