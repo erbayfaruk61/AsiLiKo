@@ -43,13 +43,13 @@ public partial class App : System.Windows.Application
         };
         DispatcherUnhandledException += (s, args) =>
         {
-            System.Windows.MessageBox.Show($"WPF Hatası: {args.Exception.Message}\n\n{args.Exception.StackTrace}", "AsiLiKo Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            Log($"DispatcherUnhandledException: {args.Exception.Message}\n{args.Exception.StackTrace}");
             args.Handled = true;
         };
         AppDomain.CurrentDomain.UnhandledException += (s, args) =>
         {
             if (args.ExceptionObject is Exception ex)
-                System.Windows.MessageBox.Show($"Kritik Hata: {ex.Message}\n\n{ex.StackTrace}", "AsiLiKo Kritik Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                Log($"UnhandledException: {ex.Message}\n{ex.StackTrace}");
         };
 
         // ── Tek örnek ──────────────────────────────────────────────────────────────

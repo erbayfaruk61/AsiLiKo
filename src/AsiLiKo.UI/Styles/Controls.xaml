@@ -204,39 +204,21 @@
     <!-- ── Slider Stili ───────────────────────────────────────────────── -->
     <Style TargetType="Slider">
         <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Height" Value="24"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">
                     <Grid VerticalAlignment="Center">
+                        <Border Height="4" Background="{StaticResource BrushBg4}" CornerRadius="2"/>
                         <Track x:Name="PART_Track">
-                            <Track.DecreaseRepeatButton>
-                                <RepeatButton Command="Slider.DecreaseLarge">
-                                    <RepeatButton.Template>
-                                        <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4" Background="{StaticResource BrushAccent}" CornerRadius="2"/>
-                                        </ControlTemplate>
-                                    </RepeatButton.Template>
-                                </RepeatButton>
-                            </Track.DecreaseRepeatButton>
-                            <Track.IncreaseRepeatButton>
-                                <RepeatButton Command="Slider.IncreaseLarge">
-                                    <RepeatButton.Template>
-                                        <ControlTemplate TargetType="RepeatButton">
-                                            <Border Height="4" Background="{StaticResource BrushBg4}" CornerRadius="2"/>
-                                        </ControlTemplate>
-                                    </RepeatButton.Template>
-                                </RepeatButton>
-                            </Track.IncreaseRepeatButton>
                             <Track.Thumb>
-                                <Thumb>
+                                <Thumb Width="16" Height="16" Cursor="Hand">
                                     <Thumb.Template>
                                         <ControlTemplate TargetType="Thumb">
-                                            <Border Width="16" Height="16"
-                                                    Background="{StaticResource BrushText0}"
+                                            <Border Background="{StaticResource BrushText0}"
                                                     BorderBrush="{StaticResource BrushAccent}"
                                                     BorderThickness="2"
-                                                    CornerRadius="8"
-                                                    Cursor="Hand"/>
+                                                    CornerRadius="8"/>
                                         </ControlTemplate>
                                     </Thumb.Template>
                                 </Thumb>
