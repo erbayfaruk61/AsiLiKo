@@ -9,22 +9,24 @@ namespace AsiLiKo.Module.ScreenCapture.Views;
 
 public partial class CapturePreviewToastWindow : Window
 {
+    private readonly BitmapSource _imageSource;
     private readonly string? _savedFilePath;
     private DispatcherTimer? _closeTimer;
 
     public CapturePreviewToastWindow(BitmapSource imageSource, string? savedFilePath = null)
     {
+        _imageSource = imageSource;
         _savedFilePath = savedFilePath;
         InitializeComponent();
         PreviewImage.Source = imageSource;
 
         if (!string.IsNullOrEmpty(savedFilePath))
         {
-            StatusText.Text = "Panoya kopyalandı ve kaydedildi (Açmak için tıkla)";
+            StatusText.Text = "Sol tık: Düzenle  ·  Sağ tık: Klasörde Göster";
         }
         else
         {
-            StatusText.Text = "Panoya kopyalandı";
+            StatusText.Text = "Panoya kopyalandı (Düzenlemek için tıkla)";
         }
 
         PositionBottomRight();
@@ -33,6 +35,8 @@ public partial class CapturePreviewToastWindow : Window
 
     private void PositionBottomRight()
     {
+        // Görev çubuğunun üstünde kalması için SystemParameters.WorkArea kullan
+        // ve ilave güvenli ofset (16px sağ, 16px alt) uygula
         var work = SystemParameters.WorkArea;
         Left = work.Right - Width - 16;
         Top = work.Bottom - Height - 16;
@@ -42,7 +46,7 @@ public partial class CapturePreviewToastWindow : Window
     {
         _closeTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromSeconds(4)
+            Interval = TimeSpan.FromSeconds(5)
         };
         _closeTimer.Tick += (_, _) =>
         {
@@ -54,6 +58,21 @@ public partial class CapturePreviewToastWindow : Window
 
     private void Border_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
     {
+        _closeTimer?.Stop();
+        Close();
+
+        // Sol tık: Basit fotoğraf düzenleyiciyi aç
+        var editor = new ImageEditorWindow(_imageSource, _savedFilePath);
+        editor.Show();
+        editor.Activate();
+    }
+
+    private void Border_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        _closeTimer?.Stop();
+        Close();
+
+        // Sağ tık: Dosyanın diskteki konumunu aç ve seçili göster
         if (!string.IsNullOrEmpty(_savedFilePath) && File.Exists(_savedFilePath))
         {
             try
@@ -67,7 +86,6 @@ public partial class CapturePreviewToastWindow : Window
             }
             catch { }
         }
-        Close();
     }
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
