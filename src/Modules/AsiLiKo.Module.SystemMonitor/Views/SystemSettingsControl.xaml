@@ -59,9 +59,10 @@
                 BorderBrush="{DynamicResource BrushBorder1}"
                 BorderThickness="1"
                 CornerRadius="{DynamicResource RadiusLG}"
-                Padding="16">
+                Padding="16"
+                Margin="0,0,0,12">
             <StackPanel>
-                <TextBlock Text="Görev Çubuğu ve Bildirim Seçenekleri"
+                <TextBlock Text="Görev Çubuğu ve Widget Seçenekleri"
                            FontSize="{DynamicResource FontSizeMD}"
                            FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushText0}"
@@ -69,7 +70,43 @@
 
                 <CheckBox x:Name="ShowWidgetCheck" Content="Görev çubuğunda CPU/RAM/Ağ widget'ını göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowPingCheck" Content="Google DNS ping gecikmesini göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,6" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowUploadSpeedCheck" Content="Yükleme (Upload) hızını da göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+
+                <!-- Sol Kenar Boşluğu Slider -->
+                <TextBlock x:Name="OffsetLabel" Text="Sol Kenar Boşluğu: 12 px" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                <Slider x:Name="OffsetSlider" Minimum="0" Maximum="200" TickFrequency="4" IsSnapToTickEnabled="True" Margin="0,0,0,12" ValueChanged="OffsetSlider_ValueChanged"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Ağ Bağdaştırıcıları Seçimi Kartı ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16">
+            <StackPanel>
+                <TextBlock Text="Gösterilecek Ağ Bağdaştırıcıları"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,4,6"/>
+                <TextBlock Text="İşaretlenmezse tüm bağdaştırıcıların toplam indirme/yükleme hızı gösterilir."
+                           FontSize="11.5"
+                           Foreground="{DynamicResource BrushText2}"
+                           Margin="0,0,0,10"/>
+
+                <ItemsControl x:Name="AdaptersItemsControl">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding Name}"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                      Tag="{Binding Name}"
+                                      Margin="0,0,0,6"
+                                      Click="AdapterCheck_Click"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
     </StackPanel>

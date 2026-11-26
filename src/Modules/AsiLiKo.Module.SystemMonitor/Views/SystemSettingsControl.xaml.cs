@@ -2,14 +2,22 @@ using System.Windows;
 using AsiLiKo.Module.SystemMonitor.Models;
 using AsiLiKo.Module.SystemMonitor.Services;
 using WpfUserControl = System.Windows.Controls.UserControl;
+using WpfCheckBox = System.Windows.Controls.CheckBox;
 
 namespace AsiLiKo.Module.SystemMonitor.Views;
+
+public sealed class SelectableAdapterItem
+{
+    public required string Name { get; init; }
+    public bool IsSelected { get; set; }
+}
 
 public partial class SystemSettingsControl : WpfUserControl
 {
     private readonly SystemMonitorSettings _settings;
     private readonly SystemMonitorService? _service;
     private readonly Action? _onSettingsChanged;
+    private bool _isLoading;
 
     public SystemSettingsControl(SystemMonitorSettings settings, SystemMonitorService? service, Action? onSettingsChanged = null)
     {
@@ -18,9 +26,17 @@ public partial class SystemSettingsControl : WpfUserControl
         _onSettingsChanged = onSettingsChanged;
         InitializeComponent();
 
+        _isLoading = true;
         ShowWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
         ShowPingCheck.IsChecked = _settings.ShowPing;
+        ShowUploadSpeedCheck.IsChecked = _settings.ShowUploadSpeed;
         HighCpuNotifyCheck.IsChecked = _settings.NotifyHighCpu;
+
+        OffsetSlider.Value = _settings.OffsetLeftPx;
+        OffsetLabel.Text = $"Sol Kenar Boşluğu: {_settings.OffsetLeftPx} px";
+
+        RefreshAdaptersList();
+        _isLoading = false;
 
         if (_service is not null)
         {
@@ -29,9 +45,29 @@ public partial class SystemSettingsControl : WpfUserControl
         }
     }
 
+    private void RefreshAdaptersList()
+    {
+        if (_service is null) return;
+        var selected = _settings.SelectedNetworkAdapters.ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var currentNics = _service.Current.Adapters.Select(a => a.Name).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+
+        AdaptersItemsControl.ItemsSource = currentNics.Select(name => new SelectableAdapterItem
+        {
+            Name = name,
+            IsSelected = selected.Contains(name)
+        }).ToList();
+    }
+
     private void OnMetricsUpdated(SystemMetrics metrics)
     {
-        Dispatcher.Invoke(() => UpdateUi(metrics));
+        Dispatcher.Invoke(() =>
+        {
+            UpdateUi(metrics);
+            if (AdaptersItemsControl.ItemsSource is null || ((System.Collections.IEnumerable)AdaptersItemsControl.ItemsSource).Cast<object>().Count() == 0)
+            {
+                RefreshAdaptersList();
+            }
+        });
     }
 
     private void UpdateUi(SystemMetrics m)
@@ -48,9 +84,38 @@ public partial class SystemSettingsControl : WpfUserControl
 
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
     {
+        if (_isLoading) return;
         _settings.ShowTaskbarWidget = ShowWidgetCheck.IsChecked == true;
         _settings.ShowPing = ShowPingCheck.IsChecked == true;
+        _settings.ShowUploadSpeed = ShowUploadSpeedCheck.IsChecked == true;
         _settings.NotifyHighCpu = HighCpuNotifyCheck.IsChecked == true;
         _onSettingsChanged?.Invoke();
+    }
+
+    private void OffsetSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isLoading) return;
+        int val = (int)e.NewValue;
+        OffsetLabel.Text = $"Sol Kenar Boşluğu: {val} px";
+        _settings.OffsetLeftPx = val;
+        _onSettingsChanged?.Invoke();
+    }
+
+    private void AdapterCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (_isLoading) return;
+        if (sender is WpfCheckBox { Tag: string name } cb)
+        {
+            if (cb.IsChecked == true)
+            {
+                if (!_settings.SelectedNetworkAdapters.Contains(name, StringComparer.OrdinalIgnoreCase))
+                    _settings.SelectedNetworkAdapters.Add(name);
+            }
+            else
+            {
+                _settings.SelectedNetworkAdapters.RemoveAll(x => string.Equals(x, name, StringComparison.OrdinalIgnoreCase));
+            }
+            _onSettingsChanged?.Invoke();
+        }
     }
 }

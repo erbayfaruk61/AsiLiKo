@@ -26,6 +26,8 @@ public sealed class SystemMonitorModule : IAsilikoModule
 
     public bool IsRunning => _isRunning;
 
+    public event Action? OpenModuleRequested;
+
     public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
         _settingsManager = (SettingsManager?)services.GetService(typeof(SettingsManager));
@@ -50,9 +52,9 @@ public sealed class SystemMonitorModule : IAsilikoModule
         {
             if (_settings.ShowTaskbarWidget)
             {
-                _widget ??= new SystemWidgetWindow();
-                _widget.Show();
-                _widget.PositionNearStartButton();
+                EnsureWidgetCreated();
+                _widget?.Show();
+                _widget?.PositionNearStartButton();
             }
         });
 
@@ -64,15 +66,22 @@ public sealed class SystemMonitorModule : IAsilikoModule
         return Task.CompletedTask;
     }
 
+    private void EnsureWidgetCreated()
+    {
+        if (_widget is not null) return;
+        _widget = new SystemWidgetWindow();
+        _widget.LeftClicked += () => OpenModuleRequested?.Invoke();
+    }
+
     private void OnMetricsUpdated(SystemMetrics metrics)
     {
         System.Windows.Application.Current?.Dispatcher.Invoke(() =>
         {
             if (_settings.ShowTaskbarWidget)
             {
-                _widget ??= new SystemWidgetWindow();
-                if (!_widget.IsVisible) _widget.Show();
-                _widget.UpdateMetrics(metrics);
+                EnsureWidgetCreated();
+                if (_widget?.IsVisible != true) _widget?.Show();
+                _widget?.UpdateMetrics(metrics, _settings);
             }
             else
             {
@@ -100,9 +109,9 @@ public sealed class SystemMonitorModule : IAsilikoModule
             {
                 if (_settings.ShowTaskbarWidget)
                 {
-                    _widget ??= new SystemWidgetWindow();
-                    if (!_widget.IsVisible) _widget.Show();
-                    _widget.PositionNearStartButton();
+                    EnsureWidgetCreated();
+                    if (_widget?.IsVisible != true) _widget?.Show();
+                    _widget?.PositionNearStartButton();
                 }
                 else
                 {

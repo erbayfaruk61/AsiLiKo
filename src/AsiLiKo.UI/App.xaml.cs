@@ -120,6 +120,11 @@ public partial class App : System.Windows.Application
 
         Log("SystemMonitorModule kaydediliyor...");
         var systemMonitorModule = new SystemMonitorModule();
+        systemMonitorModule.OpenModuleRequested += () => Dispatcher.Invoke(() =>
+        {
+            if (!_shell.IsVisible) _shell.ToggleOpen();
+            _shell.NavigateToModule(systemMonitorModule.Id);
+        });
         loader.Register(systemMonitorModule);
         systemMonitorModule.InitializeAsync(_services).GetAwaiter().GetResult();
         Log("SystemMonitorModule kaydedildi.");

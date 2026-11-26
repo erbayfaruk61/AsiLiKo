@@ -1,12 +1,23 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using AsiLiKo.Module.SystemMonitor.Models;
+using WpfBrush = System.Windows.Media.Brush;
 using WpfColor = System.Windows.Media.Color;
 using WpfSolidColorBrush = System.Windows.Media.SolidColorBrush;
 
 namespace AsiLiKo.Module.SystemMonitor.Views;
+
+public sealed class ModernNetworkAdapterItemVm
+{
+    public required string Name { get; init; }
+    public required string StatusIndicator { get; init; }
+    public required WpfBrush StatusBrush { get; init; }
+    public required string SpeedText { get; init; }
+}
 
 public partial class SystemWidgetWindow : Window
 {
@@ -45,6 +56,11 @@ public partial class SystemWidgetWindow : Window
     private const uint SwpShowWindow = 0x0040;
 
     private nint _hwnd;
+    private int _offsetLeftPx = 12;
+    private readonly WpfBrush _colorUp = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99));
+    private readonly WpfBrush _colorDown = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
+
+    public event Action? LeftClicked;
 
     public SystemWidgetWindow()
     {
@@ -66,31 +82,81 @@ public partial class SystemWidgetWindow : Window
         SetWindowPos(_hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
     }
 
-    public void UpdateMetrics(SystemMetrics metrics)
+    public void UpdateMetrics(SystemMetrics metrics, SystemMonitorSettings settings)
     {
+        _offsetLeftPx = settings.OffsetLeftPx;
+
         CpuText.Text = $"%{metrics.CpuUsagePercent}";
         RamText.Text = $"%{metrics.RamUsagePercent}";
 
-        if (metrics.CpuUsagePercent > 80)
+        // CPU dinamik renklendirme
+        if (metrics.CpuUsagePercent > 85)
             CpuText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
         else if (metrics.CpuUsagePercent > 50)
             CpuText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B));
         else
             CpuText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99));
 
-        if (metrics.PingMs >= 0)
+        // RAM dinamik renklendirme
+        if (metrics.RamUsagePercent > 85)
+            RamText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
+        else if (metrics.RamUsagePercent > 70)
+            RamText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B));
+        else
+            RamText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0x60, 0xA5, 0xFA));
+
+        // Ping paneli
+        if (settings.ShowPing && metrics.PingMs >= 0)
         {
-            PingText.Visibility = Visibility.Visible;
-            PingText.Text = $"📶 {metrics.PingMs} ms";
+            PingPanel.Visibility = Visibility.Visible;
+            PingText.Text = $"{metrics.PingMs} ms";
         }
         else
         {
-            PingText.Visibility = Visibility.Collapsed;
+            PingPanel.Visibility = Visibility.Collapsed;
         }
 
-        double totalRx = metrics.Adapters.Sum(a => a.DownloadBytesPerSec);
-        NetSpeedText.Text = $"↓{FormatSpeed(totalRx)}";
+        // Ağ adaptörleri listesi
+        var selectedNames = settings.SelectedNetworkAdapters;
+        if (selectedNames.Count > 0)
+        {
+            GenericNetPanel.Visibility = Visibility.Collapsed;
+            NetworkItemsControl.Visibility = Visibility.Visible;
 
+            var adapterVms = new List<ModernNetworkAdapterItemVm>();
+            foreach (var selName in selectedNames)
+            {
+                var match = metrics.Adapters.FirstOrDefault(a => string.Equals(a.Name, selName, StringComparison.OrdinalIgnoreCase));
+                string speedText = settings.ShowUploadSpeed
+                    ? (match?.DualSpeedText ?? "↓0 B/s ↑0 B/s")
+                    : (match != null ? $"↓{match.DownloadSpeedText}" : "↓0 B/s");
+
+                adapterVms.Add(new ModernNetworkAdapterItemVm
+                {
+                    Name = selName,
+                    StatusIndicator = match?.IsUp == true ? "●" : "○",
+                    StatusBrush = match?.IsUp == true ? _colorUp : _colorDown,
+                    SpeedText = speedText
+                });
+            }
+            NetworkItemsControl.ItemsSource = adapterVms;
+        }
+        else
+        {
+            NetworkItemsControl.Visibility = Visibility.Collapsed;
+            GenericNetPanel.Visibility = Visibility.Visible;
+
+            double totalRx = metrics.Adapters.Sum(a => a.DownloadBytesPerSec);
+            double totalTx = metrics.Adapters.Sum(a => a.UploadBytesPerSec);
+            NetSpeedText.Text = settings.ShowUploadSpeed
+                ? $"↓{FormatSpeed(totalRx)} ↑{FormatSpeed(totalTx)}"
+                : $"↓{FormatSpeed(totalRx)}";
+        }
+
+        RootBorder.Measure(new System.Windows.Size(double.PositiveInfinity, double.PositiveInfinity));
+        Width = double.NaN;
+        Height = double.NaN;
+        UpdateLayout();
         PositionNearStartButton();
     }
 
@@ -103,16 +169,38 @@ public partial class SystemWidgetWindow : Window
 
     public void PositionNearStartButton()
     {
-        nint taskbarHwnd = FindWindow("Shell_TrayWnd", null);
-        if (taskbarHwnd == nint.Zero || !GetWindowRect(taskbarHwnd, out var rect)) return;
+        try
+        {
+            nint taskbarHwnd = FindWindow("Shell_TrayWnd", null);
+            if (taskbarHwnd == nint.Zero || !GetWindowRect(taskbarHwnd, out var rect)) return;
 
-        double dpiScale = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        double taskbarHeight = (rect.Bottom - rect.Top) / dpiScale;
-        double taskbarBottom = rect.Bottom / dpiScale;
+            var source = PresentationSource.FromVisual(this);
+            double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
 
-        double widgetHeight = ActualHeight > 0 ? ActualHeight : 28;
+            double taskbarLeft = rect.Left / dpiX;
+            double taskbarTop = rect.Top / dpiY;
+            double taskbarHeight = (rect.Bottom - rect.Top) / dpiY;
 
-        Left = (rect.Left / dpiScale) + 60; // Başlat butonu yanına konumlandır
-        Top = taskbarBottom - ((taskbarHeight + widgetHeight) / 2);
+            double widgetHeight = (ActualHeight > 0 && !double.IsNaN(ActualHeight)) ? ActualHeight : (RootBorder.DesiredSize.Height > 0 ? RootBorder.DesiredSize.Height : 28);
+
+            Left = taskbarLeft + _offsetLeftPx;
+            Top = taskbarTop + (taskbarHeight - widgetHeight) / 2.0;
+        }
+        catch { }
+    }
+
+    private void Window_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        LeftClicked?.Invoke();
+    }
+
+    private void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });
+        }
+        catch { }
     }
 }
