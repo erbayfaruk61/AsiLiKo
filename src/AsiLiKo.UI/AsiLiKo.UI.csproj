@@ -14,7 +14,9 @@
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\logo_paused.png" />
     <Resource Include="Assets\app.ico" />
+    <Resource Include="Assets\app_paused.ico" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\AsiLiKo.Contracts\AsiLiKo.Contracts.csproj" />

@@ -19,7 +19,8 @@ public sealed class TrayIconManager : IDisposable
     private WinForms.ContextMenuStrip? _menu;
     private WinForms.ToolStripMenuItem? _alwaysOnTopItem;
     private WinForms.ToolStripMenuItem? _pauseItem;
-    private System.Drawing.Icon? _icon;
+    private System.Drawing.Icon? _activeIcon;
+    private System.Drawing.Icon? _pausedIcon;
 
     public event Action? OpenRequested;
     public event Action? OpenScreenshotsFolderRequested;
@@ -60,10 +61,12 @@ public sealed class TrayIconManager : IDisposable
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         _menu.Items.Add("Çıkış", null, (_, _) => ExitRequested?.Invoke());
 
-        _icon = CreateIcon();
+        _activeIcon = LoadIcon("app.ico");
+        _pausedIcon = LoadIcon("app_paused.ico");
+
         _notifyIcon = new WinForms.NotifyIcon
         {
-            Icon = _icon,
+            Icon = _activeIcon,
             Text = "AsiLiKo",
             Visible = true,
             ContextMenuStrip = _menu
@@ -92,6 +95,7 @@ public sealed class TrayIconManager : IDisposable
         if (_notifyIcon is not null)
         {
             _notifyIcon.Text = isPaused ? "AsiLiKo (Duraklatıldı)" : "AsiLiKo";
+            _notifyIcon.Icon = isPaused ? (_pausedIcon ?? _activeIcon) : _activeIcon;
         }
     }
 
@@ -100,11 +104,11 @@ public sealed class TrayIconManager : IDisposable
         _notifyIcon?.ShowBalloonTip(durationMs, title, message, icon);
     }
 
-    private static System.Drawing.Icon CreateIcon()
+    private static System.Drawing.Icon LoadIcon(string fileName)
     {
         try
         {
-            var uri = new Uri("pack://application:,,,/AsiLiKo;component/Assets/app.ico");
+            var uri = new Uri($"pack://application:,,,/AsiLiKo;component/Assets/{fileName}");
             var streamInfo = System.Windows.Application.GetResourceStream(uri);
             if (streamInfo?.Stream is not null)
             {
@@ -113,10 +117,9 @@ public sealed class TrayIconManager : IDisposable
         }
         catch { }
 
-        // Fallback: Doğrudan Assets klasöründen oku
         try
         {
-            string localIco = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app.ico");
+            string localIco = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", fileName);
             if (System.IO.File.Exists(localIco))
             {
                 return new System.Drawing.Icon(localIco, 32, 32);
@@ -124,13 +127,12 @@ public sealed class TrayIconManager : IDisposable
         }
         catch { }
 
-        // Minimal fallback çizim
         using var bmp = new Bitmap(32, 32);
         using var g = Graphics.FromImage(bmp);
         g.SmoothingMode = SmoothingMode.AntiAlias;
         g.Clear(Color.Transparent);
 
-        using var bgBrush = new SolidBrush(Color.FromArgb(94, 106, 210));
+        using var bgBrush = new SolidBrush(fileName.Contains("pause") ? Color.FromArgb(120, 120, 130) : Color.FromArgb(94, 106, 210));
         g.FillEllipse(bgBrush, 2, 2, 28, 28);
 
         nint hIcon = bmp.GetHicon();
@@ -153,7 +155,8 @@ public sealed class TrayIconManager : IDisposable
             _notifyIcon.Dispose();
         }
         _menu?.Dispose();
-        _icon?.Dispose();
+        _activeIcon?.Dispose();
+        _pausedIcon?.Dispose();
     }
 
     private sealed class DarkMenuRenderer : WinForms.ToolStripProfessionalRenderer
