@@ -10,16 +10,16 @@ namespace AsiLiKo.Module.BatteryMonitor.Views;
 
 public sealed class BatteryDeviceCardItem
 {
-    public string Key { get; }
-    public string Name { get; }
-    public string KindGlyph { get; }
-    public string MetaText { get; }
-    public string DisplayPercentText { get; }
-    public double ProgressValue { get; }
-    public WpfBrush AccentBrush { get; }
-    public Visibility ChargingVisibility { get; }
-    public string VisibilityGlyph { get; }
-    public string FooterText { get; }
+    public string Key { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string KindGlyph { get; set; } = string.Empty;
+    public string MetaText { get; set; } = string.Empty;
+    public string DisplayPercentText { get; set; } = string.Empty;
+    public double ProgressValue { get; set; }
+    public WpfBrush AccentBrush { get; set; } = System.Windows.Media.Brushes.Gray;
+    public Visibility ChargingVisibility { get; set; } = Visibility.Collapsed;
+    public string VisibilityGlyph { get; set; } = string.Empty;
+    public string FooterText { get; set; } = string.Empty;
 
     public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, bool isHidden)
     {
