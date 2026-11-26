@@ -132,7 +132,7 @@ public sealed class WindowHookService : IDisposable
 
             if (modifierActive)
             {
-                // 1. Sol Tık: Boyutlandırma Başlat (Kullanıcı Talebi: Tuşlar Değiştirildi)
+                // 1. Sol Tık: Boyutlandırma Başlat (AltSnap SC_SIZE)
                 if (_settings.EnableResize && msg == WindowManagerConstants.WmLButtonDown)
                 {
                     if (TryCaptureTargetWindow(mouse.pt))
@@ -152,26 +152,7 @@ public sealed class WindowHookService : IDisposable
                     }
                 }
 
-                // 2. Sağ Tık: Taşıma Başlat (Kullanıcı Talebi: Tuşlar Değiştirildi)
-                if (_settings.EnableMove && msg == WindowManagerConstants.WmRButtonDown)
-                {
-                    if (TryCaptureTargetWindow(mouse.pt))
-                    {
-                        NativeMethods.ReleaseCapture();
-                        nint lParamCoord = (nint)((mouse.pt.Y << 16) | (mouse.pt.X & 0xFFFF));
-
-                        // WM_NCLBUTTONDOWN + HTCAPTION Windows'ta en güvenilir ve evrensel taşıma tetikleyicisidir
-                        NativeMethods.PostMessage(
-                            _targetHwnd,
-                            WindowManagerConstants.WmNcLButtonDown,
-                            (nint)WindowManagerConstants.HtCaption,
-                            lParamCoord);
-
-                        return (nint)1;
-                    }
-                }
-
-                // 3. Orta Tık: Always on Top veya aksiyon
+                // 2. Orta Tık: Always on Top veya aksiyon
                 if (msg == WindowManagerConstants.WmMButtonDown)
                 {
                     if (TryCaptureTargetWindow(mouse.pt))

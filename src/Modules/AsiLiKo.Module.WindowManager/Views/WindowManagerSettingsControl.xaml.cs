@@ -21,7 +21,6 @@ public partial class WindowManagerSettingsControl : WpfUserControl
 
     private void LoadValues()
     {
-        MoveCheck.IsChecked = _settings.EnableMove;
         ResizeCheck.IsChecked = _settings.EnableResize;
         OpacityScrollCheck.IsChecked = _settings.EnableOpacityScroll;
 
@@ -54,12 +53,6 @@ public partial class WindowManagerSettingsControl : WpfUserControl
             _settings.ModifierKey = choice;
             _onSettingsChanged?.Invoke();
         }
-    }
-
-    private void MoveCheck_Click(object sender, RoutedEventArgs e)
-    {
-        _settings.EnableMove = MoveCheck.IsChecked == true;
-        _onSettingsChanged?.Invoke();
     }
 
     private void ResizeCheck_Click(object sender, RoutedEventArgs e)

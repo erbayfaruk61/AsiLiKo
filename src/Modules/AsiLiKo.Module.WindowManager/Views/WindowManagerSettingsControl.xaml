@@ -59,27 +59,6 @@
 
                 <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,14"/>
 
-                <!-- Taşıma Özelliği -->
-                <Grid Margin="0,0,0,12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Pencere Taşıma"
-                                   FontSize="{DynamicResource FontSizeSM}"
-                                   FontWeight="Medium"
-                                   Foreground="{DynamicResource BrushText0}"/>
-                        <TextBlock Text="Tetikleyici tuş + Sağ Tık ile herhangi bir noktadan taşı"
-                                   FontSize="{DynamicResource FontSizeXS}"
-                                   Foreground="{DynamicResource BrushText2}"/>
-                    </StackPanel>
-                    <CheckBox x:Name="MoveCheck"
-                              Grid.Column="1"
-                              IsChecked="True"
-                              Click="MoveCheck_Click"/>
-                </Grid>
-
                 <!-- Boyutlandırma Özelliği -->
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
@@ -160,10 +139,6 @@
                            FontSize="{DynamicResource FontSizeSM}"
                            Foreground="{DynamicResource BrushAccent}"
                            Margin="0,0,0,6"/>
-                <TextBlock Text="• Alt + Sağ Tık: Pencerenin gövdesinden tutarak taşıyın."
-                           FontSize="{DynamicResource FontSizeXS}"
-                           Foreground="{DynamicResource BrushText1}"
-                           Margin="0,0,0,3"/>
                 <TextBlock Text="• Alt + Sol Tık: En yakın köşeden çekerek boyutlandırın."
                            FontSize="{DynamicResource FontSizeXS}"
                            Foreground="{DynamicResource BrushText1}"

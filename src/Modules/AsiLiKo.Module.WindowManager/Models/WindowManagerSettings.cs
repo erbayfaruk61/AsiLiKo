@@ -12,10 +12,7 @@ public sealed class WindowManagerSettings
     /// <summary>Pencere manipülasyonu için tetikleyici tuş (Varsayılan Alt)</summary>
     public ModifierKeyChoice ModifierKey { get; set; } = ModifierKeyChoice.Alt;
 
-    /// <summary>Alt + Sol Tık ile pencere taşıma aktif mi?</summary>
-    public bool EnableMove { get; set; } = true;
-
-    /// <summary>Alt + Sağ Tık ile pencere boyutlandırma aktif mi?</summary>
+    /// <summary>Alt + Sol Tık ile pencere boyutlandırma aktif mi?</summary>
     public bool EnableResize { get; set; } = true;
 
     /// <summary>Alt + Fare Tekerleği ile şeffaflık ayarı aktif mi?</summary>
