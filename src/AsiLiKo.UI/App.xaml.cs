@@ -97,6 +97,11 @@ public partial class App : System.Windows.Application
         // ── Modülleri kaydet ───────────────────────────────────────────────────────
         Log("BatteryModule kaydediliyor...");
         var batteryModule = new BatteryMonitorModule();
+        batteryModule.OpenModuleRequested += () => Dispatcher.Invoke(() =>
+        {
+            if (!_shell.IsVisible) _shell.ToggleOpen();
+            _shell.NavigateToModule(batteryModule.Id);
+        });
         loader.Register(batteryModule);
         batteryModule.InitializeAsync(_services).GetAwaiter().GetResult();
         Log("BatteryModule kaydedildi.");

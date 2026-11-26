@@ -58,6 +58,45 @@ public sealed class BatteryDeviceInfo
             ? string.Empty
             : string.Join(" · ", SubBatteries.Select(b => $"{b.Label}: %{b.Percent}{(b.IsCharging ? "⚡" : string.Empty)}"));
 
+    /// <summary>
+    /// Geçmiş ölçümlerden saatlik deşarj/şarj hızına göre tahmini kalan süre metni üretir.
+    /// </summary>
+    public string? EstimatedRemainingText
+    {
+        get
+        {
+            if (!IsConnected || !Percent.HasValue || History.Count < 2) return null;
+            var first = History[0];
+            var last = History[^1];
+            var hours = (last.Timestamp - first.Timestamp).TotalHours;
+            if (hours < 0.05) return null;
+
+            var delta = last.Percent - first.Percent;
+            if (IsCharging && delta > 0)
+            {
+                var ratePerHour = delta / hours;
+                var hoursLeft = (100 - last.Percent) / ratePerHour;
+                if (hoursLeft is > 0 and < 24)
+                    return $"~{FormatDuration(TimeSpan.FromHours(hoursLeft))} sonra tam dolu";
+            }
+            else if (!IsCharging && delta < 0)
+            {
+                var drainPerHour = Math.Abs(delta) / hours;
+                var hoursLeft = last.Percent / drainPerHour;
+                if (hoursLeft is > 0 and < 200)
+                    return $"~{FormatDuration(TimeSpan.FromHours(hoursLeft))} kaldı (-{drainPerHour:F1}%/sa)";
+            }
+            return null;
+        }
+    }
+
+    private static string FormatDuration(TimeSpan ts)
+    {
+        if (ts.TotalHours >= 1)
+            return $"{(int)ts.TotalHours} sa {ts.Minutes} dk";
+        return $"{Math.Max(1, ts.Minutes)} dk";
+    }
+
     public string KindGlyph => Kind switch
     {
         DeviceKind.Mouse    => "\uE962",

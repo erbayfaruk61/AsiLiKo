@@ -21,7 +21,7 @@ public sealed class BatteryDeviceCardItem
     public string VisibilityGlyph { get; set; } = string.Empty;
     public string FooterText { get; set; } = string.Empty;
 
-    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, bool isHidden, string displayName)
+    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, int criticalThreshold, bool isHidden, string displayName)
     {
         Key = device.Key;
         Name = displayName;
@@ -31,7 +31,7 @@ public sealed class BatteryDeviceCardItem
         ProgressValue = device.Percent ?? 0;
 
         int pct = device.Percent ?? 0;
-        if (pct <= 10)
+        if (pct <= criticalThreshold)
             AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44)); // Kırmızı (Kritik)
         else if (pct <= lowThreshold)
             AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B)); // Turuncu / Sarı (Düşük)
@@ -40,7 +40,9 @@ public sealed class BatteryDeviceCardItem
 
         ChargingVisibility = device.IsCharging ? Visibility.Visible : Visibility.Collapsed;
         VisibilityGlyph = isHidden ? "\uED1A" : "\uE7B3"; // Gizli / Görünür göz ikonu
-        FooterText = $"Son okuma: {device.LastUpdated:HH:mm:ss}";
+        FooterText = !string.IsNullOrWhiteSpace(device.EstimatedRemainingText) 
+            ? device.EstimatedRemainingText 
+            : $"Son okuma: {device.LastUpdated:HH:mm:ss}";
     }
 }
 
@@ -48,14 +50,16 @@ public partial class BatterySettingsControl : WpfUserControl
 {
     private readonly BatteryMonitorSettings _settings;
     private readonly BatteryMonitorService? _service;
+    private readonly Action? _onSettingsChanged;
     private bool _isLoading = true;
-    private bool _isSettingsVisible = true;
+
     private string? _editingDeviceKey;
 
-    public BatterySettingsControl(BatteryMonitorSettings settings, BatteryMonitorService? service)
+    public BatterySettingsControl(BatteryMonitorSettings settings, BatteryMonitorService? service, Action? onSettingsChanged = null)
     {
         _settings = settings;
         _service = service;
+        _onSettingsChanged = onSettingsChanged;
         InitializeComponent();
         LoadSettings();
         RefreshDevices();
@@ -81,7 +85,10 @@ public partial class BatterySettingsControl : WpfUserControl
         PollIntervalLabel.Text = $"Yenileme Sıklığı: {_settings.PollIntervalSeconds} sn";
 
         LowThresholdSlider.Value = _settings.LowBatteryThreshold;
-        LowThresholdLabel.Text = $"Düşük Pil Eşiği: %{_settings.LowBatteryThreshold}";
+        LowThresholdLabel.Text = $"Düşük Pil Eşiği: %{_settings.LowBatteryThreshold} (Turuncu İkaz)";
+
+        CriticalThresholdSlider.Value = _settings.CriticalBatteryThreshold;
+        CriticalThresholdLabel.Text = $"Kritik Pil Eşiği: %{_settings.CriticalBatteryThreshold} (Kırmızı Alarm)";
 
         NotificationsCheck.IsChecked = _settings.EnableLowBatteryNotifications;
         BatteryFullNotifyCheck.IsChecked = _settings.NotifyBatteryFull;
@@ -119,9 +126,10 @@ public partial class BatterySettingsControl : WpfUserControl
         var items = list.Select(d =>
         {
             int thresh = _settings.GetEffectiveLowThreshold(d.Key);
+            int critThresh = _settings.CriticalBatteryThreshold;
             bool isHidden = _settings.HiddenDeviceKeys.Contains(d.Key);
             string name = _settings.GetEffectiveName(d.Key, d.Name);
-            return new BatteryDeviceCardItem(d, thresh, isHidden, name);
+            return new BatteryDeviceCardItem(d, thresh, critThresh, isHidden, name);
         }).ToList();
 
         DeviceCardsControl.ItemsSource = items;
@@ -147,11 +155,7 @@ public partial class BatterySettingsControl : WpfUserControl
         }
     }
 
-    private void ToggleSettingsBtn_Click(object sender, RoutedEventArgs e)
-    {
-        _isSettingsVisible = !_isSettingsVisible;
-        SettingsCollapsePanel.Visibility = _isSettingsVisible ? Visibility.Visible : Visibility.Collapsed;
-    }
+
 
     private void EditDevice_Click(object sender, RoutedEventArgs e)
     {
@@ -205,6 +209,7 @@ public partial class BatterySettingsControl : WpfUserControl
 
         _editingDeviceKey = null;
         DeviceEditBorder.Visibility = Visibility.Collapsed;
+        _onSettingsChanged?.Invoke();
         RefreshDevices();
     }
 
@@ -217,6 +222,7 @@ public partial class BatterySettingsControl : WpfUserControl
             else
                 _settings.HiddenDeviceKeys.Add(key);
 
+            _onSettingsChanged?.Invoke();
             RefreshDevices();
         }
     }
@@ -228,6 +234,7 @@ public partial class BatterySettingsControl : WpfUserControl
         _settings.PollIntervalSeconds = val;
         PollIntervalLabel.Text = $"Yenileme Sıklığı: {val} sn";
         _service?.RestartTimer();
+        _onSettingsChanged?.Invoke();
     }
 
     private void LowThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -235,8 +242,19 @@ public partial class BatterySettingsControl : WpfUserControl
         if (_isLoading) return;
         int val = (int)e.NewValue;
         _settings.LowBatteryThreshold = val;
-        LowThresholdLabel.Text = $"Düşük Pil Eşiği: %{val}";
+        LowThresholdLabel.Text = $"Düşük Pil Eşiği: %{val} (Turuncu İkaz)";
         UpdateDeviceCards(_service?.CurrentDevices ?? []);
+        _onSettingsChanged?.Invoke();
+    }
+
+    private void CriticalThresholdSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isLoading) return;
+        int val = (int)e.NewValue;
+        _settings.CriticalBatteryThreshold = val;
+        CriticalThresholdLabel.Text = $"Kritik Pil Eşiği: %{val} (Kırmızı Alarm)";
+        UpdateDeviceCards(_service?.CurrentDevices ?? []);
+        _onSettingsChanged?.Invoke();
     }
 
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
@@ -247,6 +265,7 @@ public partial class BatterySettingsControl : WpfUserControl
         _settings.NotifyBatteryFull = BatteryFullNotifyCheck.IsChecked == true;
         _settings.ShowDisconnectedDevices = ShowDisconnectedCheck.IsChecked == true;
         _settings.RememberLastCharge = RememberChargeCheck.IsChecked == true;
+        _onSettingsChanged?.Invoke();
         RefreshDevices();
     }
 
@@ -263,6 +282,7 @@ public partial class BatterySettingsControl : WpfUserControl
         r.HyperX = ReaderHyperXCheck.IsChecked == true;
         r.Xbox = ReaderXboxCheck.IsChecked == true;
         r.PlayStation = ReaderPlayStationCheck.IsChecked == true;
+        _onSettingsChanged?.Invoke();
 
         if (_service is not null)
         {

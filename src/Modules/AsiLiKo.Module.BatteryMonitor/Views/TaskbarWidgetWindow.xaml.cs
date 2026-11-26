@@ -110,10 +110,11 @@ public partial class TaskbarWidgetWindow : Window
         DevicesItemsControl.ItemsSource = visible.Select(d =>
         {
             int lowThreshold = settings.GetEffectiveLowThreshold(d.Key);
+            int criticalThreshold = settings.CriticalBatteryThreshold;
             string displayName = settings.GetEffectiveName(d.Key, d.Name);
-            var color = GetStatusColor(d, lowThreshold);
+            var color = GetStatusColor(d, lowThreshold, criticalThreshold);
             var accentBrush = new WpfSolidColorBrush(color);
-            bool isCritical = (d.Percent ?? 100) <= 10;
+            bool isCritical = (d.Percent ?? 100) <= criticalThreshold;
 
             return new TaskbarDeviceItemVm
             {
@@ -133,10 +134,10 @@ public partial class TaskbarWidgetWindow : Window
         PositionForAssignedTaskbar();
     }
 
-    private static WpfColor GetStatusColor(BatteryDeviceInfo device, int lowThreshold)
+    private static WpfColor GetStatusColor(BatteryDeviceInfo device, int lowThreshold, int criticalThreshold)
     {
         int percent = device.Percent ?? 100;
-        if (percent <= 10) return WpfColor.FromRgb(0xEF, 0x44, 0x44);
+        if (percent <= criticalThreshold) return WpfColor.FromRgb(0xEF, 0x44, 0x44);
         if (percent <= lowThreshold) return WpfColor.FromRgb(0xF5, 0x9E, 0x0B);
         return WpfColor.FromRgb(0x34, 0xD3, 0x99);
     }

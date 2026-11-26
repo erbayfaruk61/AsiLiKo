@@ -1,5 +1,6 @@
 using System.Windows;
 using AsiLiKo.Contracts;
+using AsiLiKo.Core;
 using AsiLiKo.Module.BatteryMonitor.Models;
 using AsiLiKo.Module.BatteryMonitor.Services;
 using AsiLiKo.Module.BatteryMonitor.Views;
@@ -27,11 +28,16 @@ public sealed class BatteryMonitorModule : IAsilikoModule
     private TaskbarWidgetManager?  _taskbarWidget;
     private INotificationService?  _notifier;
 
+    private SettingsManager?       _settingsManager;
+
     public bool IsRunning => _service?.IsRunning ?? false;
+
+    public event Action? OpenModuleRequested;
 
     public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
-        _settings = new BatteryMonitorSettings();
+        _settingsManager = (SettingsManager?)services.GetService(typeof(SettingsManager));
+        _settings = _settingsManager?.LoadModuleSettings<BatteryMonitorSettings>(ModuleId) ?? new BatteryMonitorSettings();
         _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
         return Task.CompletedTask;
     }
@@ -42,8 +48,8 @@ public sealed class BatteryMonitorModule : IAsilikoModule
         _taskbarWidget = new TaskbarWidgetManager();
         _taskbarWidget.LeftClicked += () =>
         {
-            _flyout ??= new BatteryFlyoutWindow(_settings, _service!);
-            _flyout.ToggleOpen();
+            // Sağ alttaki popup yerine doğrudan ana AsiLiKo panelinde pil izleyici sekmesini aç
+            OpenModuleRequested?.Invoke();
         };
 
         _service.DevicesUpdated       += OnDevicesUpdated;
@@ -105,7 +111,11 @@ public sealed class BatteryMonitorModule : IAsilikoModule
 
     public FrameworkElement? GetSettingsView()
     {
-        return new BatterySettingsControl(_settings, _service);
+        return new BatterySettingsControl(_settings, _service, () =>
+        {
+            _settingsManager?.SaveModuleSettings(ModuleId, _settings);
+            _taskbarWidget?.Sync(_service?.CurrentDevices ?? [], _settings);
+        });
     }
 
     public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];

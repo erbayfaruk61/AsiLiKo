@@ -125,11 +125,30 @@ public sealed class BatteryMonitorService : IDisposable
             // Bluetooth + BLE GATT tekilleştirme
             foreach (var btDevice in liveByKey.Values.Where(d => d.SourceReader == _bluetooth.Name).ToList())
             {
-                if (bleByName.TryGetValue(btDevice.Name, out var bleMatch) && bleMatch.SubBatteries.Count > 0)
+                if (bleByName.TryGetValue(btDevice.Name, out var bleMatch))
+                {
+                    if (bleMatch.SubBatteries.Count > 0 && btDevice.SubBatteries.Count == 0)
+                        btDevice.SubBatteries.AddRange(bleMatch.SubBatteries);
                     liveByKey.Remove(bleMatch.Key);
+                }
             }
 
             var now = DateTime.Now;
+
+            // Eski/çevrimdışı önbellekte kalmış aynı isimli kopya cihazları temizle (uyku modu tekilleştirme)
+            foreach (var (liveKey, liveDev) in liveByKey)
+            {
+                foreach (var staleKey in _trackedDevices
+                             .Where(kv => kv.Key != liveKey &&
+                                          !liveByKey.ContainsKey(kv.Key) &&
+                                          string.Equals(kv.Value.Name, liveDev.Name, StringComparison.OrdinalIgnoreCase))
+                             .Select(kv => kv.Key)
+                             .ToList())
+                {
+                    _trackedDevices.Remove(staleKey);
+                    _settings.CachedDevices.Remove(staleKey);
+                }
+            }
             foreach (var (key, live) in liveByKey)
             {
                 if (_trackedDevices.TryGetValue(key, out var existing))

@@ -13,7 +13,7 @@
                 Padding="16"
                 Margin="0,0,0,12">
             <StackPanel>
-                <!-- Üst Başlık Satırı: Başlık, Durum ve Yenileme/Ayar Butonları -->
+                <!-- Üst Başlık Satırı: Başlık, Durum ve Yenileme Butonu (Çark kaldırıldı) -->
                 <Grid Margin="0,0,0,14">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
@@ -31,26 +31,16 @@
                                    Margin="0,2,0,0"/>
                     </StackPanel>
 
-                    <!-- Sağ Üst Buton Grubu -->
-                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button x:Name="RefreshBtn"
-                                Style="{DynamicResource BtnSecondary}"
-                                Width="34" Height="32"
-                                Padding="0"
-                                Margin="0,0,6,0"
-                                ToolTip="Şimdi Yenile"
-                                Click="RefreshBtn_Click">
-                            <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Button>
-                        <Button x:Name="ToggleSettingsBtn"
-                                Style="{DynamicResource BtnSecondary}"
-                                Width="34" Height="32"
-                                Padding="0"
-                                ToolTip="Ayarları Göster / Gizle"
-                                Click="ToggleSettingsBtn_Click">
-                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Button>
-                    </StackPanel>
+                    <!-- Sağ Üst Buton Grubu: Sadece Yenileme Butonu -->
+                    <Button Grid.Column="1"
+                            x:Name="RefreshBtn"
+                            Style="{DynamicResource BtnSecondary}"
+                            Width="34" Height="32"
+                            Padding="0"
+                            ToolTip="Şimdi Yenile"
+                            Click="RefreshBtn_Click">
+                        <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Button>
                 </Grid>
 
                 <!-- ══ Cihaz Kartları Listesi ══ -->
@@ -147,7 +137,7 @@
                                                      BorderThickness="0"/>
                                     </Border>
 
-                                    <!-- Alt Bilgi -->
+                                    <!-- Alt Bilgi: Tahmini Kalan Süre / Son Okuma -->
                                     <TextBlock Text="{Binding FooterText}"
                                                FontSize="11"
                                                Foreground="{DynamicResource BrushText2}"/>
@@ -195,8 +185,8 @@
                     </StackPanel>
                 </Border>
 
-                <!-- ══ Ayarlar Paneli (Dişli Butonuna Basıldığında Açılır/Kapanır) ══ -->
-                <StackPanel x:Name="SettingsCollapsePanel" Visibility="Visible" Margin="0,6,0,0">
+                <!-- ══ Kalıcı Ayarlar Bölümü ══ -->
+                <StackPanel Margin="0,6,0,0">
                     <Separator Background="{DynamicResource BrushBorder0}" Margin="0,8,0,14"/>
 
                     <TextBlock Text="Ayarlar"
@@ -224,18 +214,31 @@
                             Margin="0,0,0,14"
                             ValueChanged="PollIntervalSlider_ValueChanged"/>
 
-                    <!-- Düşük Pil Eşiği -->
+                    <!-- Düşük Pil Eşiği (Sarı / Turuncu) -->
                     <TextBlock x:Name="LowThresholdLabel"
-                               Text="Düşük Pil Eşiği: %15"
+                               Text="Düşük Pil Eşiği: %15 (Turuncu İkaz)"
                                FontSize="{DynamicResource FontSizeSM}"
                                Foreground="{DynamicResource BrushText1}"
                                Margin="0,0,0,4"/>
                     <Slider x:Name="LowThresholdSlider"
-                            Minimum="5" Maximum="50"
+                            Minimum="10" Maximum="50"
                             TickFrequency="5"
                             IsSnapToTickEnabled="True"
                             Margin="0,0,0,14"
                             ValueChanged="LowThresholdSlider_ValueChanged"/>
+
+                    <!-- Kritik Pil Eşiği (Kırmızı) -->
+                    <TextBlock x:Name="CriticalThresholdLabel"
+                               Text="Kritik Pil Eşiği: %5 (Kırmızı Alarm)"
+                               FontSize="{DynamicResource FontSizeSM}"
+                               Foreground="{DynamicResource BrushText1}"
+                               Margin="0,0,0,4"/>
+                    <Slider x:Name="CriticalThresholdSlider"
+                            Minimum="2" Maximum="20"
+                            TickFrequency="1"
+                            IsSnapToTickEnabled="True"
+                            Margin="0,0,0,14"
+                            ValueChanged="CriticalThresholdSlider_ValueChanged"/>
 
                     <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
 
