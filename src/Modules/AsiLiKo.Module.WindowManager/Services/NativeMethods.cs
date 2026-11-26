@@ -102,5 +102,16 @@ public static class NativeMethods
     public static extern bool IsWindow(nint hWnd);
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ShowWindow(nint hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool IsZoomed(nint hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern nint GetShellWindow();
+
+    [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int vKey);
 }

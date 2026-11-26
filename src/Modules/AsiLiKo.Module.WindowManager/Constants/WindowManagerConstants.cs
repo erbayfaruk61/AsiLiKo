@@ -37,10 +37,15 @@ public static class WindowManagerConstants
     public const int VkShift   = 0x10; // Shift
 
     // Pencere Stilleri (Extended Styles)
+    public const int GwlStyle       = -16;
     public const int GwlExStyle     = -20;
     public const int WsExLayered    = 0x00080000;
     public const int WsExTopmost    = 0x00000008;
+    public const int WsMaximize     = 0x01000000;
     public const int LwaAlpha       = 0x00000002;
+
+    // ShowWindow Commands
+    public const int SwRestore      = 9;
 
     // SetWindowPos Bayrakları
     public const uint SwpNoSize     = 0x0001;
@@ -48,6 +53,7 @@ public static class WindowManagerConstants
     public const uint SwpNoZOrder   = 0x0004;
     public const uint SwpNoActivate = 0x0010;
     public const uint SwpShowWindow = 0x0040;
+    public const uint SwpAsyncWindowPos = 0x4000;
 
     // Özel Pencere Handle Değerleri
     public static readonly nint HwndTopmost   = -1;

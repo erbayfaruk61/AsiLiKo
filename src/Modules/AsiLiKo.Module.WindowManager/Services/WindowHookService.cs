@@ -229,7 +229,7 @@ public sealed class WindowHookService : IDisposable
                         _startWindowRect.Top + dy,
                         0,
                         0,
-                        WindowManagerConstants.SwpNoSize | WindowManagerConstants.SwpNoZOrder | WindowManagerConstants.SwpNoActivate);
+                        WindowManagerConstants.SwpNoSize | WindowManagerConstants.SwpNoZOrder | WindowManagerConstants.SwpNoActivate | WindowManagerConstants.SwpAsyncWindowPos);
                     return (nint)1;
                 }
 
@@ -254,7 +254,20 @@ public sealed class WindowHookService : IDisposable
         nint rootHwnd = NativeMethods.GetAncestor(rawHwnd, NativeMethods.GaRoot);
         _targetHwnd = rootHwnd != nint.Zero ? rootHwnd : rawHwnd;
 
-        return NativeMethods.IsWindow(_targetHwnd);
+        if (!NativeMethods.IsWindow(_targetHwnd)) return false;
+
+        // Masaüstü veya Görev Çubuğunu hareket ettirmeyi engelle
+        nint shellHwnd = NativeMethods.GetShellWindow();
+        if (_targetHwnd == shellHwnd) return false;
+
+        // Eğer pencere Tam Ekran / Ekranı Kapla (Maximized) durumundaysa önce Restore et
+        if (NativeMethods.IsZoomed(_targetHwnd))
+        {
+            NativeMethods.ShowWindow(_targetHwnd, WindowManagerConstants.SwRestore);
+        }
+
+        NativeMethods.SetForegroundWindow(_targetHwnd);
+        return true;
     }
 
     private static ResizeDirection DetermineResizeDirection(RECT rect, POINT pt)
@@ -336,7 +349,7 @@ public sealed class WindowHookService : IDisposable
             newTop,
             newWidth,
             newHeight,
-            WindowManagerConstants.SwpNoZOrder | WindowManagerConstants.SwpNoActivate);
+            WindowManagerConstants.SwpNoZOrder | WindowManagerConstants.SwpNoActivate | WindowManagerConstants.SwpAsyncWindowPos);
     }
 
     private void ExecuteMiddleClickAction(nint hwnd)
