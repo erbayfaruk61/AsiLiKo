@@ -16,7 +16,7 @@ public sealed class WindowManagerSettings
     public bool EnableResize { get; set; } = true;
 
     /// <summary>Alt + Fare Tekerleği ile şeffaflık ayarı aktif mi?</summary>
-    public bool EnableOpacityScroll { get; set; } = true;
+    public bool EnableOpacityScroll { get; set; } = false;
 
     /// <summary>Alt + Orta Tık aksiyonu</summary>
     public MiddleClickAction MiddleClickAction { get; set; } = MiddleClickAction.ToggleAlwaysOnTop;

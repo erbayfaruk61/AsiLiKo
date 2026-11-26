@@ -88,7 +88,7 @@
                     </StackPanel>
                     <CheckBox x:Name="OpacityScrollCheck"
                               Grid.Column="1"
-                              IsChecked="True"
+                              IsChecked="False"
                               Click="OpacityScrollCheck_Click"/>
                 </Grid>
 
