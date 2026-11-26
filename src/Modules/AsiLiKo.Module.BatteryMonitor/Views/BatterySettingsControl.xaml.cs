@@ -19,27 +19,75 @@ public sealed class BatteryDeviceCardItem
     public WpfBrush AccentBrush { get; set; } = System.Windows.Media.Brushes.Gray;
     public Visibility ChargingVisibility { get; set; } = Visibility.Collapsed;
     public string VisibilityGlyph { get; set; } = string.Empty;
+    public WpfBrush VisibilityBrush { get; set; } = System.Windows.Media.Brushes.Gray;
+    public string VisibilityTooltip { get; set; } = string.Empty;
+    public string UntrackGlyph { get; set; } = "\uE894"; // Pin / Unpin veya Remove
+    public WpfBrush UntrackBrush { get; set; } = System.Windows.Media.Brushes.Gray;
+    public string UntrackTooltip { get; set; } = string.Empty;
+    public double CardOpacity { get; set; } = 1.0;
     public string FooterText { get; set; } = string.Empty;
 
-    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, int criticalThreshold, bool isHidden, string displayName)
+    public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, int criticalThreshold, bool isHidden, bool isUntracked, string displayName)
     {
         Key = device.Key;
         Name = displayName;
         KindGlyph = device.KindGlyph;
-        MetaText = $"{device.ConnectionVia} · {(device.IsConnected ? "Bağlı" : "Bağlı Değil")}";
+        MetaText = $"{device.ConnectionVia} · {(device.IsConnected ? "Bağlı" : "Bağlı Değil")}{(isUntracked ? " · (Takip Dışı)" : "")}";
         DisplayPercentText = device.DisplayPercentText;
         ProgressValue = device.Percent ?? 0;
 
         int pct = device.Percent ?? 0;
-        if (pct <= criticalThreshold)
+        if (!device.IsConnected || isUntracked)
+        {
+            AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x8A, 0x8A, 0x9E)); // Pasif / Gri
+            CardOpacity = isUntracked ? 0.45 : 0.65;
+        }
+        else if (pct <= criticalThreshold)
+        {
             AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44)); // Kırmızı (Kritik)
+            CardOpacity = 1.0;
+        }
         else if (pct <= lowThreshold)
+        {
             AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B)); // Turuncu / Sarı (Düşük)
+            CardOpacity = 1.0;
+        }
         else
+        {
             AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99)); // Yeşil / Zümrüt
+            CardOpacity = 1.0;
+        }
 
         ChargingVisibility = device.IsCharging ? Visibility.Visible : Visibility.Collapsed;
-        VisibilityGlyph = isHidden ? "\uED1A" : "\uE7B3"; // Gizli / Görünür göz ikonu
+
+        // Göz ikonu ve rengi
+        if (isHidden)
+        {
+            VisibilityGlyph = "\uED1A"; // Üstü çizili göz
+            VisibilityBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44)); // Kırmızı belirgin
+            VisibilityTooltip = "Görev çubuğu widgetında gizlendi (Göster)";
+        }
+        else
+        {
+            VisibilityGlyph = "\uE7B3"; // Açık göz
+            VisibilityBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8)); // Canlı mavi/cyan
+            VisibilityTooltip = "Görev çubuğu widgetında görünür (Gizle)";
+        }
+
+        // Takip ikonu ve rengi
+        if (isUntracked)
+        {
+            UntrackGlyph = "\uE895"; // Pin/Takip et
+            UntrackBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x9E, 0x9E, 0xB0));
+            UntrackTooltip = "Bu cihazı tekrar takibe al";
+        }
+        else
+        {
+            UntrackGlyph = "\uE74D"; // Çöp kutusu / Takibi Bırak
+            UntrackBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xF8, 0x71, 0x71)); // Tatlı kırmızı
+            UntrackTooltip = "Bu cihazın takibini bırak (En alta taşı)";
+        }
+
         FooterText = !string.IsNullOrWhiteSpace(device.EstimatedRemainingText) 
             ? device.EstimatedRemainingText 
             : $"Son okuma: {device.LastUpdated:HH:mm:ss}";
@@ -123,18 +171,26 @@ public partial class BatterySettingsControl : WpfUserControl
             ? devices.ToList()
             : devices.Where(d => d.IsConnected).ToList();
 
-        var items = list.Select(d =>
+        // Takibi bırakılmış cihazları en alta sırala, ardından bağlılık durumuna göre sırala
+        var sortedList = list
+            .OrderBy(d => _settings.UntrackedDeviceKeys.Contains(d.Key) ? 1 : 0)
+            .ThenByDescending(d => d.IsConnected)
+            .ThenBy(d => _settings.GetEffectiveName(d.Key, d.Name))
+            .ToList();
+
+        var items = sortedList.Select(d =>
         {
             int thresh = _settings.GetEffectiveLowThreshold(d.Key);
             int critThresh = _settings.CriticalBatteryThreshold;
             bool isHidden = _settings.HiddenDeviceKeys.Contains(d.Key);
+            bool isUntracked = _settings.UntrackedDeviceKeys.Contains(d.Key);
             string name = _settings.GetEffectiveName(d.Key, d.Name);
-            return new BatteryDeviceCardItem(d, thresh, critThresh, isHidden, name);
+            return new BatteryDeviceCardItem(d, thresh, critThresh, isHidden, isUntracked, name);
         }).ToList();
 
         DeviceCardsControl.ItemsSource = items;
 
-        int activeCount = devices.Count(d => d.IsConnected);
+        int activeCount = devices.Count(d => d.IsConnected && !_settings.UntrackedDeviceKeys.Contains(d.Key));
         DeviceCountText.Text = $"{activeCount} aktif kablosuz cihaz";
         NoDevicesText.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -227,7 +283,21 @@ public partial class BatterySettingsControl : WpfUserControl
                 _settings.HiddenDeviceKeys.Add(key);
 
             _onSettingsChanged?.Invoke();
-            RefreshDevices();
+            UpdateDeviceCards(_service?.CurrentDevices ?? []);
+        }
+    }
+
+    private void ToggleDeviceTracking_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.Tag is string key)
+        {
+            if (_settings.UntrackedDeviceKeys.Contains(key))
+                _settings.UntrackedDeviceKeys.Remove(key);
+            else
+                _settings.UntrackedDeviceKeys.Add(key);
+
+            _onSettingsChanged?.Invoke();
+            UpdateDeviceCards(_service?.CurrentDevices ?? []);
         }
     }
 

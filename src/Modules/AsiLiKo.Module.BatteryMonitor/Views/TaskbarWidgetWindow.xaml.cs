@@ -98,6 +98,7 @@ public partial class TaskbarWidgetWindow : Window
     {
         var visible = devices
             .Where(d => !settings.HiddenDeviceKeys.Contains(d.Key) &&
+                        !settings.UntrackedDeviceKeys.Contains(d.Key) &&
                         (settings.ShowDisconnectedDevices || d.IsConnected))
             .ToList();
 
@@ -131,6 +132,8 @@ public partial class TaskbarWidgetWindow : Window
         if (!IsVisible)
             Show();
 
+        // Öğe sayısı değiştikçe pencere ölçüsünün hemen anlık güncellenmesi için layout ölçümünü zorla
+        UpdateLayout();
         PositionForAssignedTaskbar();
     }
 
@@ -165,8 +168,8 @@ public partial class TaskbarWidgetWindow : Window
             trayLeft = taskbarRight - 150;
         }
 
-        double widgetWidth = ActualWidth > 0 ? ActualWidth : 80;
-        double widgetHeight = ActualHeight > 0 ? ActualHeight : 28;
+        double widgetWidth = ActualWidth > 0 ? ActualWidth : (RootBorder.ActualWidth > 0 ? RootBorder.ActualWidth : 80);
+        double widgetHeight = ActualHeight > 0 ? ActualHeight : (RootBorder.ActualHeight > 0 ? RootBorder.ActualHeight : 28);
 
         Left = trayLeft - widgetWidth - 8;
         Top = taskbarBottom - ((taskbarHeight + widgetHeight) / 2);

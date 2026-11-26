@@ -23,6 +23,7 @@ public sealed class BatteryMonitorSettings
     public Dictionary<string, string> CustomDeviceNames { get; set; } = [];
     public Dictionary<string, int> CustomLowThresholds { get; set; } = [];
     public HashSet<string> HiddenDeviceKeys { get; set; } = [];
+    public HashSet<string> UntrackedDeviceKeys { get; set; } = [];
     public Dictionary<string, CachedDeviceState> CachedDevices { get; set; } = [];
 
     public int GetEffectiveLowThreshold(string deviceKey)

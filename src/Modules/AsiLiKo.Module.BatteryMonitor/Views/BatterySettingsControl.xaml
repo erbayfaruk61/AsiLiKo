@@ -85,13 +85,15 @@
                                     BorderThickness="1"
                                     CornerRadius="{DynamicResource RadiusMD}"
                                     Padding="14,12"
-                                    Margin="0,0,0,10">
+                                    Margin="0,0,0,10"
+                                    Opacity="{Binding CardOpacity}">
                                 <StackPanel>
                                     <!-- Üst Satır -->
                                     <Grid Margin="0,0,0,10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
                                             <ColumnDefinition Width="Auto"/>
@@ -139,14 +141,14 @@
                                                        VerticalAlignment="Center"/>
                                         </StackPanel>
 
-                                        <!-- Düzenle Butonu (Kalem) -->
+                                        <!-- Düzenle Butonu (Kalem) - Canlı Turuncu/Sarı -->
                                         <Button Grid.Column="3"
                                                 Tag="{Binding Key}"
                                                 Style="{DynamicResource BtnIcon}"
                                                 Width="28" Height="28"
                                                 ToolTip="Cihaz Adı / Eşik Özelleştir"
                                                 Click="EditDevice_Click">
-                                            <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource BrushText2}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="#FBBF24" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Button>
 
                                         <!-- Görev Çubuğunda Gizle / Göster (Göz) -->
@@ -154,9 +156,19 @@
                                                 Tag="{Binding Key}"
                                                 Style="{DynamicResource BtnIcon}"
                                                 Width="28" Height="28"
-                                                ToolTip="Görev çubuğu widgetında gizle / göster"
+                                                ToolTip="{Binding VisibilityTooltip}"
                                                 Click="ToggleDeviceVisibility_Click">
-                                            <TextBlock Text="{Binding VisibilityGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{DynamicResource BrushText2}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                            <TextBlock Text="{Binding VisibilityGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="{Binding VisibilityBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Button>
+
+                                        <!-- Takibi Bırak / Tekrar Takip Et (Çöp Kutusu / İğne) -->
+                                        <Button Grid.Column="5"
+                                                Tag="{Binding Key}"
+                                                Style="{DynamicResource BtnIcon}"
+                                                Width="28" Height="28"
+                                                ToolTip="{Binding UntrackTooltip}"
+                                                Click="ToggleDeviceTracking_Click">
+                                            <TextBlock Text="{Binding UntrackGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="12.5" Foreground="{Binding UntrackBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Button>
                                     </Grid>
 

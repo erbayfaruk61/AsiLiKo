@@ -182,11 +182,12 @@ public sealed class BatteryMonitorService : IDisposable
                     LastUpdated = current.LastUpdated
                 };
 
-                // Bildirim mantığı
+                // Bildirim mantığı: Gözü kapalı veya takibi bırakılmış cihazlar için bildirim gönderme
                 int threshold = _settings.GetEffectiveLowThreshold(key);
                 int criticalThreshold = _settings.CriticalBatteryThreshold;
+                bool isSuppressed = _settings.HiddenDeviceKeys.Contains(key) || _settings.UntrackedDeviceKeys.Contains(key);
 
-                if (_settings.EnableLowBatteryNotifications &&
+                if (_settings.EnableLowBatteryNotifications && !isSuppressed &&
                     current.IsConnected && !current.IsCharging && current.Percent.HasValue)
                 {
                     int pct = current.Percent.Value;
