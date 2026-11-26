@@ -1,0 +1,191 @@
+<UserControl x:Class="AsiLiKo.Module.BatteryMonitor.Views.BatterySettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource BrushText0}"
+             Background="Transparent">
+
+    <StackPanel Margin="4">
+        <!-- ══ Cihazlar ve Hızlı Yenileme Grubu ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <!-- Üst Başlık Satırı: Başlık, Durum ve Yenileme/Ayar Butonları Aynı Grupta -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Kablosuz Pil İzleyici"
+                                   FontSize="{DynamicResource FontSizeMD}"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock x:Name="DeviceCountText"
+                                   Text="Bağlı cihazlar taranıyor..."
+                                   FontSize="{DynamicResource FontSizeXS}"
+                                   Foreground="{DynamicResource BrushText2}"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+
+                    <!-- Sağ Üst Buton Grubu (Görseldeki Gibi İki Buton) -->
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button x:Name="RefreshBtn"
+                                Style="{DynamicResource BtnSecondary}"
+                                Width="34" Height="32"
+                                Padding="0"
+                                Margin="0,0,6,0"
+                                ToolTip="Şimdi Yenile"
+                                Click="RefreshBtn_Click">
+                            <TextBlock Text="&#xE72C;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+                        <Button x:Name="ToggleViewBtn"
+                                Style="{DynamicResource BtnSecondary}"
+                                Width="34" Height="32"
+                                Padding="0"
+                                ToolTip="Görünüm Seçenekleri"
+                                Click="ToggleViewBtn_Click">
+                            <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="13" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Cihaz Kartları Listesi -->
+                <ItemsControl x:Name="DeviceCardsControl" Margin="0,0,0,8">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border Background="{DynamicResource BrushBg3}"
+                                    CornerRadius="{DynamicResource RadiusMD}"
+                                    Padding="12,10"
+                                    Margin="0,0,0,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="{Binding KindGlyph}"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="20"
+                                               Foreground="{DynamicResource BrushAccent}"
+                                               VerticalAlignment="Center"
+                                               Margin="0,0,12,0"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}"
+                                                   FontWeight="SemiBold"
+                                                   FontSize="13"
+                                                   Foreground="{DynamicResource BrushText0}"/>
+                                        <TextBlock Text="{Binding StatusSummary}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource BrushText2}"
+                                                   Margin="0,2,0,0"/>
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="&#xE945;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14"
+                                                   Foreground="#60D0FF"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,6,0"
+                                                   Visibility="{Binding ChargingVisibility}"/>
+                                        <TextBlock Text="{Binding DisplayPercentText}"
+                                                   FontWeight="Bold"
+                                                   FontSize="16"
+                                                   Foreground="{DynamicResource BrushText0}"
+                                                   VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock x:Name="NoDevicesText"
+                           Text="Aktif veya bağlı kablosuz cihaz bulunamadı."
+                           FontSize="12"
+                           Foreground="{DynamicResource BrushText2}"
+                           HorizontalAlignment="Center"
+                           Margin="0,8"
+                           Visibility="Collapsed"/>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,8,0,14"/>
+
+                <!-- ══ Ayarlar Başlığı ══ -->
+                <TextBlock Text="Ayarlar"
+                           FontSize="14"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,12"/>
+
+                <!-- Yenileme Sıklığı -->
+                <TextBlock x:Name="PollIntervalLabel"
+                           Text="Yenileme Sıklığı: 5 sn"
+                           FontSize="{DynamicResource FontSizeSM}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,4"/>
+                <Slider x:Name="PollIntervalSlider"
+                        Minimum="5" Maximum="120"
+                        TickFrequency="5"
+                        IsSnapToTickEnabled="True"
+                        Margin="0,0,0,14"
+                        ValueChanged="PollIntervalSlider_ValueChanged"/>
+
+                <!-- Düşük Pil Eşiği -->
+                <TextBlock x:Name="LowThresholdLabel"
+                           Text="Düşük Pil Eşiği: %5"
+                           FontSize="{DynamicResource FontSizeSM}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,4"/>
+                <Slider x:Name="LowThresholdSlider"
+                        Minimum="5" Maximum="50"
+                        TickFrequency="5"
+                        IsSnapToTickEnabled="True"
+                        Margin="0,0,0,14"
+                        ValueChanged="LowThresholdSlider_ValueChanged"/>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
+
+                <!-- Onay Kutuları (Bildirimler ve Gösterim) -->
+                <CheckBox x:Name="NotificationsCheck"
+                          Content="Düşük pil bildirimleri"
+                          Margin="0,0,0,8"
+                          Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="BatteryFullNotifyCheck"
+                          Content="Tam şarj bildirimi"
+                          Margin="0,0,0,8"
+                          Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowDisconnectedCheck"
+                          Content="Bağlı olmayan cihazları göster"
+                          Margin="0,0,0,8"
+                          Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="RememberChargeCheck"
+                          Content="Son şarjı hatırla"
+                          Margin="0,0,0,14"
+                          Click="SettingCheck_Changed"/>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
+
+                <!-- Aktif Okuyucular -->
+                <TextBlock Text="Aktif Okuyucular"
+                           FontSize="{DynamicResource FontSizeSM}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,8"/>
+                <WrapPanel>
+                    <CheckBox x:Name="ReaderBluetoothCheck" Content="Bluetooth" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderBleGattCheck" Content="BLE GATT" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderLogitechCheck" Content="Logitech" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderCorsairCheck" Content="Corsair" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderRazerCheck" Content="Razer" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderSteelSeriesCheck" Content="SteelSeries" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderHyperXCheck" Content="HyperX" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderXboxCheck" Content="Xbox" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderPlayStationCheck" Content="PlayStation" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -93,7 +93,10 @@ public sealed class BatteryMonitorModule : IAsilikoModule
         return _widget;
     }
 
-    public FrameworkElement? GetSettingsView() => null; // İleride eklenecek
+    public FrameworkElement? GetSettingsView()
+    {
+        return new BatterySettingsControl(_settings, _service);
+    }
 
     public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];
 
