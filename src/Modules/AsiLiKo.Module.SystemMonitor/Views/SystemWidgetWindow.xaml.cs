@@ -59,6 +59,7 @@ public partial class SystemWidgetWindow : Window
     private int _offsetLeftPx = 12;
     private readonly WpfBrush _colorUp = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99));
     private readonly WpfBrush _colorDown = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
+    private readonly System.Windows.Threading.DispatcherTimer _keepAliveTimer;
 
     public event Action? LeftClicked;
 
@@ -73,7 +74,28 @@ public partial class SystemWidgetWindow : Window
             PositionNearStartButton();
             EnsureTopmostZOrder();
         };
+
         SizeChanged += (_, _) => PositionNearStartButton();
+        Loaded += (_, _) =>
+        {
+            PositionNearStartButton();
+            EnsureTopmostZOrder();
+        };
+        Deactivated += (_, _) => EnsureTopmostZOrder();
+
+        _keepAliveTimer = new System.Windows.Threading.DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1.5)
+        };
+        _keepAliveTimer.Tick += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                PositionNearStartButton();
+                EnsureTopmostZOrder();
+            }
+        };
+        _keepAliveTimer.Start();
     }
 
     public void EnsureTopmostZOrder()

@@ -46,22 +46,27 @@ public sealed class SystemMonitorModule : IAsilikoModule
     public Task StartAsync(CancellationToken ct = default)
     {
         _isRunning = true;
+        if (_service is not null)
+        {
+            _service.MetricsUpdated += OnMetricsUpdated;
+        }
         _service?.Start();
 
-        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        System.Windows.Application.Current?.Dispatcher.Invoke(async () =>
         {
             if (_settings.ShowTaskbarWidget)
             {
                 EnsureWidgetCreated();
                 _widget?.Show();
+                if (_service is not null)
+                {
+                    await _service.PollAsync();
+                    _widget?.UpdateMetrics(_service.Current, _settings);
+                }
                 _widget?.PositionNearStartButton();
+                _widget?.EnsureTopmostZOrder();
             }
         });
-
-        if (_service is not null)
-        {
-            _service.MetricsUpdated += OnMetricsUpdated;
-        }
 
         return Task.CompletedTask;
     }

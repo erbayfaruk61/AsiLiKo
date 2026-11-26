@@ -70,6 +70,7 @@ public partial class TaskbarWidgetWindow : Window
         InitializeComponent();
         SourceInitialized += OnSourceInitialized;
         SizeChanged += (_, _) => PositionForAssignedTaskbar();
+        RootBorder.SizeChanged += (_, _) => PositionForAssignedTaskbar();
     }
 
     private void OnSourceInitialized(object? sender, EventArgs e)
@@ -138,6 +139,16 @@ public partial class TaskbarWidgetWindow : Window
         Height = double.NaN;
         UpdateLayout();
         PositionForAssignedTaskbar();
+
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            UpdateLayout();
+            PositionForAssignedTaskbar();
+        });
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Render, () =>
+        {
+            PositionForAssignedTaskbar();
+        });
     }
 
     private static WpfColor GetStatusColor(BatteryDeviceInfo device, int lowThreshold, int criticalThreshold)

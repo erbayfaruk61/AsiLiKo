@@ -103,6 +103,10 @@ public partial class ImageEditorWindow : Window
         _originalFilePath = filePath;
         InitializeComponent();
 
+        var workArea = SystemParameters.WorkArea;
+        Width = Math.Min(1600, Math.Max(1000, workArea.Width * 0.88));
+        Height = Math.Min(980, Math.Max(650, workArea.Height * 0.88));
+
         BaseImage.Source = imageSource;
         DimensionText.Text = $"Ölçü: {imageSource.PixelWidth} x {imageSource.PixelHeight} px";
         PathText.Text = !string.IsNullOrEmpty(filePath) ? filePath : "Geçici Görüntü (Kaydedilmedi)";
@@ -123,11 +127,14 @@ public partial class ImageEditorWindow : Window
         double availableWidth = ImageScrollViewer.ActualWidth - 60;
         double availableHeight = ImageScrollViewer.ActualHeight - 60;
 
-        double scaleX = availableWidth / _originalBitmap.PixelWidth;
-        double scaleY = availableHeight / _originalBitmap.PixelHeight;
+        double baseW = BaseImage.ActualWidth > 0 ? BaseImage.ActualWidth : _originalBitmap.PixelWidth;
+        double baseH = BaseImage.ActualHeight > 0 ? BaseImage.ActualHeight : _originalBitmap.PixelHeight;
+
+        double scaleX = availableWidth / baseW;
+        double scaleY = availableHeight / baseH;
         double fitScale = Math.Min(scaleX, scaleY);
 
-        SetZoom(fitScale < 1.0 ? fitScale : 1.0);
+        SetZoom(fitScale > 0.1 ? fitScale : 1.0);
     }
 
     private void SetZoom(double zoom)
@@ -482,47 +489,50 @@ public partial class ImageEditorWindow : Window
     // ══ Mozaikleme (Pixelate) ══
     private void ApplyMosaic(Rect rect)
     {
-        int x = (int)Math.Max(0, rect.X);
-        int y = (int)Math.Max(0, rect.Y);
-        int w = (int)Math.Min(_originalBitmap.PixelWidth - x, rect.Width);
-        int h = (int)Math.Min(_originalBitmap.PixelHeight - y, rect.Height);
+        double scaleX = BaseImage.ActualWidth > 0 ? (double)_originalBitmap.PixelWidth / BaseImage.ActualWidth : 1.0;
+        double scaleY = BaseImage.ActualHeight > 0 ? (double)_originalBitmap.PixelHeight / BaseImage.ActualHeight : 1.0;
 
-        if (w <= 0 || h <= 0) return;
+        int px = (int)Math.Max(0, rect.X * scaleX);
+        int py = (int)Math.Max(0, rect.Y * scaleY);
+        int pw = (int)Math.Min(_originalBitmap.PixelWidth - px, rect.Width * scaleX);
+        int ph = (int)Math.Min(_originalBitmap.PixelHeight - py, rect.Height * scaleY);
+
+        if (pw <= 0 || ph <= 0) return;
 
         try
         {
-            var cropped = new CroppedBitmap(_originalBitmap, new Int32Rect(x, y, w, h));
+            var cropped = new CroppedBitmap(_originalBitmap, new Int32Rect(px, py, pw, ph));
             int pixelSize = Math.Max(8, (int)_strokeThickness * 3);
 
-            int smallW = Math.Max(1, w / pixelSize);
-            int smallH = Math.Max(1, h / pixelSize);
+            int smallW = Math.Max(1, pw / pixelSize);
+            int smallH = Math.Max(1, ph / pixelSize);
 
-            var small = new TransformedBitmap(cropped, new ScaleTransform((double)smallW / w, (double)smallH / h));
-            var scaledBack = new TransformedBitmap(small, new ScaleTransform((double)w / smallW, (double)h / smallH));
+            var small = new TransformedBitmap(cropped, new ScaleTransform((double)smallW / pw, (double)smallH / ph));
+            var scaledBack = new TransformedBitmap(small, new ScaleTransform((double)pw / smallW, (double)ph / smallH));
 
             var dv = new DrawingVisual();
             using (var dc = dv.RenderOpen())
             {
                 RenderOptions.SetBitmapScalingMode(dv, BitmapScalingMode.NearestNeighbor);
-                dc.DrawImage(scaledBack, new Rect(0, 0, w, h));
+                dc.DrawImage(scaledBack, new Rect(0, 0, pw, ph));
             }
-            var rtb = new RenderTargetBitmap(w, h, 96, 96, PixelFormats.Pbgra32);
+            var rtb = new RenderTargetBitmap(pw, ph, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(dv);
             rtb.Freeze();
 
             var mosaicImg = new WpfImage
             {
                 Source = rtb,
-                Width = w,
-                Height = h,
+                Width = rect.Width,
+                Height = rect.Height,
                 Stretch = Stretch.Fill
             };
-            WpfCanvas.SetLeft(mosaicImg, x);
-            WpfCanvas.SetTop(mosaicImg, y);
+            WpfCanvas.SetLeft(mosaicImg, rect.X);
+            WpfCanvas.SetTop(mosaicImg, rect.Y);
 
             MosaicCanvas.Children.Add(mosaicImg);
 
-            var layer = new MosaicLayer(rtb, new Rect(x, y, w, h));
+            var layer = new MosaicLayer(rtb, new Rect(px, py, pw, ph));
             _mosaicLayers.Add(layer);
             _history.Add(new MosaicUndoAction(mosaicImg, MosaicCanvas, layer, _mosaicLayers));
         }
@@ -626,10 +636,13 @@ public partial class ImageEditorWindow : Window
 
         var fullBmp = RenderCompositeBitmap();
 
-        int x = (int)Math.Max(0, _cropRect.Value.X);
-        int y = (int)Math.Max(0, _cropRect.Value.Y);
-        int w = (int)Math.Min(fullBmp.PixelWidth - x, _cropRect.Value.Width);
-        int h = (int)Math.Min(fullBmp.PixelHeight - y, _cropRect.Value.Height);
+        double scaleX = BaseImage.ActualWidth > 0 ? (double)fullBmp.PixelWidth / BaseImage.ActualWidth : 1.0;
+        double scaleY = BaseImage.ActualHeight > 0 ? (double)fullBmp.PixelHeight / BaseImage.ActualHeight : 1.0;
+
+        int x = (int)Math.Max(0, _cropRect.Value.X * scaleX);
+        int y = (int)Math.Max(0, _cropRect.Value.Y * scaleY);
+        int w = (int)Math.Min(fullBmp.PixelWidth - x, _cropRect.Value.Width * scaleX);
+        int h = (int)Math.Min(fullBmp.PixelHeight - y, _cropRect.Value.Height * scaleY);
 
         if (w <= 0 || h <= 0) return;
 
@@ -661,6 +674,9 @@ public partial class ImageEditorWindow : Window
         int width = _originalBitmap.PixelWidth;
         int height = _originalBitmap.PixelHeight;
 
+        double scaleX = BaseImage.ActualWidth > 0 ? (double)width / BaseImage.ActualWidth : 1.0;
+        double scaleY = BaseImage.ActualHeight > 0 ? (double)height / BaseImage.ActualHeight : 1.0;
+
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
         {
@@ -674,7 +690,16 @@ public partial class ImageEditorWindow : Window
             }
 
             // 3. Çizim Çizgileri ve Şekiller (Strokes)
-            EditorInkCanvas.Strokes.Draw(dc);
+            if (Math.Abs(scaleX - 1.0) > 0.01 || Math.Abs(scaleY - 1.0) > 0.01)
+            {
+                dc.PushTransform(new ScaleTransform(scaleX, scaleY));
+                EditorInkCanvas.Strokes.Draw(dc);
+                dc.Pop();
+            }
+            else
+            {
+                EditorInkCanvas.Strokes.Draw(dc);
+            }
 
             // 4. Metin Katmanları
             foreach (var t in _textLayers)
@@ -684,10 +709,10 @@ public partial class ImageEditorWindow : Window
                     CultureInfo.CurrentCulture,
                     WpfFlowDirection.LeftToRight,
                     new Typeface(new WpfFontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
-                    t.FontSize,
+                    t.FontSize * scaleX,
                     new SolidColorBrush(t.Color),
                     1.0);
-                dc.DrawText(ft, t.Position);
+                dc.DrawText(ft, new WpfPoint(t.Position.X * scaleX, t.Position.Y * scaleY));
             }
         }
 

@@ -183,9 +183,24 @@
                                     </Border>
 
                                     <!-- Alt Bilgi: Tahmini Kalan Süre / Son Okuma -->
-                                    <TextBlock Text="{Binding FooterText}"
-                                               FontSize="11"
-                                               Foreground="{DynamicResource BrushText2}"/>
+                                    <Grid Margin="0,2,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding LastReadText}"
+                                                   FontSize="11"
+                                                   Foreground="{DynamicResource BrushText2}"
+                                                   VerticalAlignment="Center"/>
+                                        <TextBlock Grid.Column="2"
+                                                   Text="{Binding EstimateText}"
+                                                   FontSize="11"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{Binding EstimateBrush}"
+                                                   VerticalAlignment="Center"
+                                                   TextAlignment="Right"/>
+                                    </Grid>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

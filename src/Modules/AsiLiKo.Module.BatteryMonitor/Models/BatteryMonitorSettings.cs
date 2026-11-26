@@ -61,4 +61,5 @@ public sealed class CachedDeviceState
     public string ConnectionVia { get; set; } = string.Empty;
     public int? Percent { get; set; }
     public DateTime LastUpdated { get; set; }
+    public DateTime? LastFullyCharged { get; set; }
 }

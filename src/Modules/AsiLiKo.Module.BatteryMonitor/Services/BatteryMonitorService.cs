@@ -158,6 +158,7 @@ public sealed class BatteryMonitorService : IDisposable
                     existing.IsConnected = live.IsConnected;
                     existing.Millivolts = live.Millivolts;
                     existing.LastUpdated = now;
+                    if (live.Percent == 100) existing.LastFullyCharged = now;
                     existing.SourceReader = live.SourceReader;
                     existing.SubBatteries.Clear();
                     existing.SubBatteries.AddRange(live.SubBatteries);
@@ -179,7 +180,8 @@ public sealed class BatteryMonitorService : IDisposable
                     Kind        = current.Kind,
                     ConnectionVia = current.ConnectionVia,
                     Percent     = current.Percent,
-                    LastUpdated = current.LastUpdated
+                    LastUpdated = current.LastUpdated,
+                    LastFullyCharged = current.LastFullyCharged
                 };
 
                 // Bildirim mantığı: Gözü kapalı veya takibi bırakılmış cihazlar için bildirim gönderme
@@ -268,7 +270,8 @@ public sealed class BatteryMonitorService : IDisposable
                 ConnectionVia = cached.ConnectionVia,
                 Percent      = cached.Percent,
                 IsConnected  = false,
-                LastUpdated  = cached.LastUpdated
+                LastUpdated  = cached.LastUpdated,
+                LastFullyCharged = cached.LastFullyCharged
             };
         }
     }

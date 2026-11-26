@@ -45,6 +45,7 @@ public sealed class BatteryDeviceInfo
     public bool IsConnected { get; set; } = true;
     public int? Millivolts { get; set; }
     public DateTime LastUpdated { get; set; } = DateTime.Now;
+    public DateTime? LastFullyCharged { get; set; }
     public string SourceReader { get; set; } = string.Empty;
 
     public List<SubBatteryInfo> SubBatteries { get; } = [];
@@ -59,35 +60,103 @@ public sealed class BatteryDeviceInfo
             : string.Join(" · ", SubBatteries.Select(b => $"{b.Label}: %{b.Percent}{(b.IsCharging ? "⚡" : string.Empty)}"));
 
     /// <summary>
-    /// Geçmiş ölçümlerden saatlik deşarj/şarj hızına göre tahmini kalan süre metni üretir.
+    /// Saatlik deşarj/şarj hızına veya tipik cihaz tüketim profiline göre kalan tahmini süreyi ve tam dolum bilgisini üretir.
     /// </summary>
-    public string? EstimatedRemainingText
+    public string EstimatedRemainingText
     {
         get
         {
-            if (!IsConnected || !Percent.HasValue || History.Count < 2) return null;
+            if (!Percent.HasValue) return "Pil bilinmiyor";
+            if (!IsConnected) return "Bağlantı kesildi";
+
+            int p = Percent.Value;
+
+            // Şarj halindeyse
+            if (IsCharging)
+            {
+                if (p >= 100) return "⚡ Tam Dolu (%100)";
+
+                double ratePerHour = CalculateChargeRatePerHour();
+                double hoursLeft = (100 - p) / ratePerHour;
+                return $"⚡ %100'e ~{FormatDuration(TimeSpan.FromHours(hoursLeft))}";
+            }
+
+            // Deşarj (Pilde kullanım) halindeyse
+            if (p >= 100)
+            {
+                if (LastFullyCharged.HasValue)
+                    return $"🔋 Tam Dolu ({FormatRelativeTime(LastFullyCharged.Value)})";
+                return "🔋 Tam Dolu (%100)";
+            }
+
+            double drainPerHour = CalculateDrainRatePerHour();
+            double hoursRemaining = p / drainPerHour;
+
+            string remText = $"⏳ ~{FormatDuration(TimeSpan.FromHours(hoursRemaining))} kaldı";
+            if (LastFullyCharged.HasValue)
+            {
+                return $"{remText} · Dolum: {FormatRelativeTime(LastFullyCharged.Value)}";
+            }
+            return remText;
+        }
+    }
+
+    private double CalculateChargeRatePerHour()
+    {
+        if (History.Count >= 2)
+        {
             var first = History[0];
             var last = History[^1];
             var hours = (last.Timestamp - first.Timestamp).TotalHours;
-            if (hours < 0.05) return null;
-
-            var delta = last.Percent - first.Percent;
-            if (IsCharging && delta > 0)
+            if (hours >= 0.02)
             {
-                var ratePerHour = delta / hours;
-                var hoursLeft = (100 - last.Percent) / ratePerHour;
-                if (hoursLeft is > 0 and < 24)
-                    return $"~{FormatDuration(TimeSpan.FromHours(hoursLeft))} sonra tam dolu";
+                var delta = last.Percent - first.Percent;
+                if (delta > 0)
+                {
+                    double rate = delta / hours;
+                    if (rate is >= 5 and <= 150) return rate;
+                }
             }
-            else if (!IsCharging && delta < 0)
-            {
-                var drainPerHour = Math.Abs(delta) / hours;
-                var hoursLeft = last.Percent / drainPerHour;
-                if (hoursLeft is > 0 and < 200)
-                    return $"~{FormatDuration(TimeSpan.FromHours(hoursLeft))} kaldı (-{drainPerHour:F1}%/sa)";
-            }
-            return null;
         }
+        return 35.0; // Tipik USB şarj hızı: saatte %35
+    }
+
+    private double CalculateDrainRatePerHour()
+    {
+        if (History.Count >= 2)
+        {
+            var first = History[0];
+            var last = History[^1];
+            var hours = (last.Timestamp - first.Timestamp).TotalHours;
+            if (hours >= 0.02)
+            {
+                var delta = first.Percent - last.Percent;
+                if (delta > 0)
+                {
+                    double drain = delta / hours;
+                    if (drain is >= 0.2 and <= 25) return drain;
+                }
+            }
+        }
+
+        return Kind switch
+        {
+            DeviceKind.Mouse    => 1.6, // ~60 saat kullanım
+            DeviceKind.Keyboard => 1.2, // ~80 saat kullanım
+            DeviceKind.Headset  => 5.0, // ~20 saat kullanım
+            DeviceKind.Earbuds  => 14.0, // ~7 saat kullanım
+            DeviceKind.Gamepad  => 3.5, // ~30 saat kullanım
+            _                   => 2.5
+        };
+    }
+
+    private static string FormatRelativeTime(DateTime dt)
+    {
+        var diff = DateTime.Now - dt;
+        if (diff.TotalMinutes < 2) return "az önce";
+        if (diff.TotalHours < 1) return $"{(int)diff.TotalMinutes} dk önce";
+        if (diff.TotalHours < 24) return $"{(int)diff.TotalHours} sa önce";
+        return dt.ToString("dd.MM HH:mm");
     }
 
     private static string FormatDuration(TimeSpan ts)

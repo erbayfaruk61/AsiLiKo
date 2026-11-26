@@ -25,6 +25,9 @@ public sealed class BatteryDeviceCardItem
     public WpfBrush UntrackBrush { get; set; } = System.Windows.Media.Brushes.Gray;
     public string UntrackTooltip { get; set; } = string.Empty;
     public double CardOpacity { get; set; } = 1.0;
+    public string LastReadText { get; set; } = string.Empty;
+    public string EstimateText { get; set; } = string.Empty;
+    public WpfBrush EstimateBrush { get; set; } = System.Windows.Media.Brushes.Gray;
     public string FooterText { get; set; } = string.Empty;
 
     public BatteryDeviceCardItem(BatteryDeviceInfo device, int lowThreshold, int criticalThreshold, bool isHidden, bool isUntracked, string displayName)
@@ -88,9 +91,20 @@ public sealed class BatteryDeviceCardItem
             UntrackTooltip = "Bu cihazın takibini bırak (En alta taşı)";
         }
 
-        FooterText = !string.IsNullOrWhiteSpace(device.EstimatedRemainingText) 
-            ? device.EstimatedRemainingText 
-            : $"Son okuma: {device.LastUpdated:HH:mm:ss}";
+        LastReadText = $"Son okuma: {device.LastUpdated:HH:mm:ss}";
+        EstimateText = device.EstimatedRemainingText;
+        FooterText = $"{LastReadText}  ·  {EstimateText}";
+
+        if (device.IsCharging)
+            EstimateBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x60, 0xA5, 0xFA));
+        else if (pct == 100)
+            EstimateBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99));
+        else if (pct <= criticalThreshold)
+            EstimateBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
+        else if (pct <= lowThreshold)
+            EstimateBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B));
+        else
+            EstimateBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0xA5, 0xB4, 0xFC));
     }
 }
 

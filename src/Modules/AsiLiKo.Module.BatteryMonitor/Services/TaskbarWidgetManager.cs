@@ -39,7 +39,10 @@ public sealed class TaskbarWidgetManager : IDisposable
             foreach (var widget in _widgets.Values)
             {
                 if (widget.IsVisible)
+                {
+                    widget.PositionForAssignedTaskbar();
                     widget.EnsureTopmostZOrder();
+                }
             }
         };
         _zOrderTimer.Start();
