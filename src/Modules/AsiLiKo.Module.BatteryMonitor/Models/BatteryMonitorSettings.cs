@@ -16,7 +16,7 @@ public sealed class BatteryMonitorSettings
     public bool ShowDisconnectedDevices { get; set; } = false;
     public bool RememberLastCharge { get; set; } = true;
     public bool ShowTaskbarWidget { get; set; } = true;
-    public bool ShowOnAllMonitors { get; set; } = true;
+    public bool ShowOnAllMonitors { get; set; } = false;
 
     public EnabledReaderFlags EnabledReaders { get; set; } = new();
 

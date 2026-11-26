@@ -40,7 +40,20 @@ public partial class MainShellWindow : Window
         _tray = tray;
         InitializeComponent();
         Topmost = _settings.Global.AlwaysOnTop;
+        Loaded += (_, _) => CenterOnPrimaryScreen();
         RefreshAll();
+    }
+
+    /// <summary>
+    /// Pencereyi daima birincil (ana) ekranın çalışma alanının merkezine yerleştirir.
+    /// </summary>
+    public void CenterOnPrimaryScreen()
+    {
+        var workArea = SystemParameters.WorkArea;
+        double w = (ActualWidth > 0 && !double.IsNaN(ActualWidth)) ? ActualWidth : Width;
+        double h = (ActualHeight > 0 && !double.IsNaN(ActualHeight)) ? ActualHeight : Height;
+        Left = workArea.Left + (workArea.Width - w) / 2.0;
+        Top = workArea.Top + (workArea.Height - h) / 2.0;
     }
 
     public void SetAlwaysOnTop(bool alwaysOnTop)
@@ -55,8 +68,9 @@ public partial class MainShellWindow : Window
     {
         if (IsVisible) { Hide(); return; }
         RefreshAll();
-        WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        CenterOnPrimaryScreen();
         Show();
+        CenterOnPrimaryScreen();
         Activate();
         Focus();
     }
