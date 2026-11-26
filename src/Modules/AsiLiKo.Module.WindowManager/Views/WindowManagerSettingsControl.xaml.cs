@@ -43,6 +43,27 @@ public partial class WindowManagerSettingsControl : WpfUserControl
                 break;
             }
         }
+
+        UpdateTips(_settings.ModifierKey);
+    }
+
+    private void UpdateTips(ModifierKeyChoice modifier)
+    {
+        string keyName = modifier switch
+        {
+            ModifierKeyChoice.Win => "Win",
+            ModifierKeyChoice.Ctrl => "Ctrl",
+            _ => "Alt"
+        };
+
+        if (TipResizeText is not null)
+            TipResizeText.Text = $"• {keyName} + Sol Tık: En yakın köşeden çekerek boyutlandırın.";
+
+        if (TipOpacityText is not null)
+            TipOpacityText.Text = $"• {keyName} + Fare Tekerleği: Pencereyi saydamlaştırın veya normale döndürün.";
+
+        if (TipMiddleClickText is not null)
+            TipMiddleClickText.Text = $"• {keyName} + Orta Tık: Pencereyi tüm pencerelerin en üstüne kilitleyin.";
     }
 
     private void ModifierKeyCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -51,6 +72,7 @@ public partial class WindowManagerSettingsControl : WpfUserControl
             Enum.TryParse<ModifierKeyChoice>(item.Tag?.ToString(), out var choice))
         {
             _settings.ModifierKey = choice;
+            UpdateTips(choice);
             _onSettingsChanged?.Invoke();
         }
     }

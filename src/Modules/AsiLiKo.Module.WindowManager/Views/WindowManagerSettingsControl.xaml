@@ -130,15 +130,18 @@
                            FontSize="{DynamicResource FontSizeSM}"
                            Foreground="{DynamicResource BrushAccent}"
                            Margin="0,0,0,6"/>
-                <TextBlock Text="• Alt + Sol Tık: En yakın köşeden çekerek boyutlandırın."
+                <TextBlock x:Name="TipResizeText"
+                           Text="• Alt + Sol Tık: En yakın köşeden çekerek boyutlandırın."
                            FontSize="{DynamicResource FontSizeXS}"
                            Foreground="{DynamicResource BrushText1}"
                            Margin="0,0,0,3"/>
-                <TextBlock Text="• Alt + Fare Tekerleği: Pencereyi saydamlaştırın veya normale döndürün."
+                <TextBlock x:Name="TipOpacityText"
+                           Text="• Alt + Fare Tekerleği: Pencereyi saydamlaştırın veya normale döndürün."
                            FontSize="{DynamicResource FontSizeXS}"
                            Foreground="{DynamicResource BrushText1}"
                            Margin="0,0,0,3"/>
-                <TextBlock Text="• Alt + Orta Tık: Pencereyi tüm pencerelerin en üstüne kilitleyin."
+                <TextBlock x:Name="TipMiddleClickText"
+                           Text="• Alt + Orta Tık: Pencereyi tüm pencerelerin en üstüne kilitleyin."
                            FontSize="{DynamicResource FontSizeXS}"
                            Foreground="{DynamicResource BrushText1}"/>
             </StackPanel>
