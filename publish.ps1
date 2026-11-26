@@ -1,14 +1,11 @@
 $ErrorActionPreference = "Stop"
 
-Write-Host "=> AsiLiKo build başlatılıyor..." -ForegroundColor Cyan
+Write-Host "=> AsiLiKo publish baslatiliyor..." -ForegroundColor Cyan
 
-# Çalışan örneği kapat
 Stop-Process -Name AsiLiKo -Force -ErrorAction SilentlyContinue
 
-# Versiyon bilgisi
 $version = "0.1.0"
 
-# Build
 dotnet publish src\AsiLiKo.UI\AsiLiKo.UI.csproj `
     -c Release `
     -r win-x64 `
@@ -18,7 +15,6 @@ dotnet publish src\AsiLiKo.UI\AsiLiKo.UI.csproj `
     -p:Version=$version `
     -o dist\portable\
 
-if ($LASTEXITCODE -ne 0) { throw "Build hatası!" }
+if ($LASTEXITCODE -ne 0) { throw "Build hatasi!" }
 
-Write-Host ""
-Write-Host "✓ Taşınabilir tek dosya hazır: dist\portable\AsiLiKo.exe" -ForegroundColor Green
+Write-Host "Tasinabilir tek dosya hazir: dist\portable\AsiLiKo.exe" -ForegroundColor Green

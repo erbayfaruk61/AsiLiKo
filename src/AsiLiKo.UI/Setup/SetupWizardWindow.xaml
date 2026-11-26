@@ -1,13 +1,14 @@
 <Window x:Class="AsiLiKo.UI.Setup.SetupWizardWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        WindowStyle="None"
-        AllowsTransparency="True"
-        Background="Transparent"
+        WindowStyle="SingleBorderWindow"
+        Background="#111118"
         WindowStartupLocation="CenterScreen"
+        Topmost="True"
+        ShowInTaskbar="True"
         ResizeMode="NoResize"
         Width="520"
-        SizeToContent="Height"
+        Height="560"
         Title="AsiLiKo — Kurulum">
 
     <Border Background="{StaticResource BrushBg1}"

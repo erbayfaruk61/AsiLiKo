@@ -12,8 +12,12 @@ namespace AsiLiKo.UI.Shell;
 /// </summary>
 public sealed class TrayIconManager : IDisposable
 {
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool DestroyIcon(nint hIcon);
+
     private WinForms.NotifyIcon? _notifyIcon;
     private WinForms.ContextMenuStrip? _menu;
+    private System.Drawing.Icon? _icon;
 
     public event Action? OpenRequested;
     public event Action? SettingsRequested;
@@ -32,9 +36,10 @@ public sealed class TrayIconManager : IDisposable
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         _menu.Items.Add("Çıkış", null, (_, _) => ExitRequested?.Invoke());
 
+        _icon = CreateIcon();
         _notifyIcon = new WinForms.NotifyIcon
         {
-            Icon = CreateIcon(),
+            Icon = _icon,
             Text = "AsiLiKo",
             Visible = true,
             ContextMenuStrip = _menu
@@ -68,13 +73,27 @@ public sealed class TrayIconManager : IDisposable
         var points = new System.Drawing.PointF[] { new(18, 5), new(13, 16), new(17, 16), new(12, 27) };
         g.DrawLines(pen, points);
 
-        return System.Drawing.Icon.FromHandle(bmp.GetHicon());
+        nint hIcon = bmp.GetHicon();
+        try
+        {
+            using var tempIcon = System.Drawing.Icon.FromHandle(hIcon);
+            return (System.Drawing.Icon)tempIcon.Clone();
+        }
+        finally
+        {
+            DestroyIcon(hIcon);
+        }
     }
 
     public void Dispose()
     {
-        _notifyIcon?.Dispose();
+        if (_notifyIcon is not null)
+        {
+            _notifyIcon.Visible = false;
+            _notifyIcon.Dispose();
+        }
         _menu?.Dispose();
+        _icon?.Dispose();
     }
 
     private sealed class DarkMenuRenderer : WinForms.ToolStripProfessionalRenderer

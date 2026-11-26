@@ -1,7 +1,9 @@
+using System.IO;
 using System.Windows;
 using AsiLiKo.Contracts;
 using AsiLiKo.Core;
 using AsiLiKo.Module.BatteryMonitor;
+using AsiLiKo.Module.WindowManager;
 using AsiLiKo.UI.Services;
 using AsiLiKo.UI.Shell;
 using AsiLiKo.UI.Setup;
@@ -16,15 +18,59 @@ public partial class App : System.Windows.Application
     private MainShellWindow? _shell;
     private TrayIconManager? _tray;
 
-    protected override async void OnStartup(StartupEventArgs e)
+    public static void Log(string msg)
+    {
+        try
+        {
+            var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AsiLiKo");
+            Directory.CreateDirectory(dir);
+            File.AppendAllText(Path.Combine(dir, "startup.log"), $"[{DateTime.Now:HH:mm:ss.fff}] {msg}\n");
+        }
+        catch { }
+    }
+
+    protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        Log("OnStartup başladı.");
+
+        // ── Hata Yakalayıcı ────────────────────────────────────────────────────────
+        AppDomain.CurrentDomain.ProcessExit += (s, ev) =>
+        {
+            Log($"PROCESS EXIT TETİKLENDİ! Environment.StackTrace:\n{Environment.StackTrace}");
+        };
+        DispatcherUnhandledException += (s, args) =>
+        {
+            System.Windows.MessageBox.Show($"WPF Hatası: {args.Exception.Message}\n\n{args.Exception.StackTrace}", "AsiLiKo Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+        };
+        AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+        {
+            if (args.ExceptionObject is Exception ex)
+                System.Windows.MessageBox.Show($"Kritik Hata: {ex.Message}\n\n{ex.StackTrace}", "AsiLiKo Kritik Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
 
         // ── Tek örnek ──────────────────────────────────────────────────────────────
-        _mutex = new Mutex(true, "AsiLiKo_SingleInstance", out bool created);
-        if (!created) { Shutdown(); return; }
+        Log("Mutex kontrolü...");
+        try
+        {
+            _mutex = new Mutex(true, "Local\\AsiLiKo_SingleInstance_App", out bool created);
+            if (!created)
+            {
+                Log("Mutex alınamadı! Başka örnek çalışıyor.");
+                Shutdown();
+                return;
+            }
+            Log("Mutex başarıyla alındı.");
+        }
+        catch (Exception ex)
+        {
+            Log($"Mutex HATA: {ex.Message}");
+        }
 
         // ── DI Container ───────────────────────────────────────────────────────────
+        Log("DI kuruluyor...");
         var sc = new ServiceCollection();
         sc.AddSingleton<SettingsManager>();
         sc.AddSingleton<ModuleLoader>();
@@ -36,17 +82,27 @@ public partial class App : System.Windows.Application
         sc.AddSingleton<INotificationService, TrayNotificationService>();
 
         _services = sc.BuildServiceProvider();
+        Log("DI kuruldu.");
 
         var settings = _services.GetRequiredService<SettingsManager>();
         var loader   = _services.GetRequiredService<ModuleLoader>();
         var update   = _services.GetRequiredService<UpdateService>();
         _shell       = _services.GetRequiredService<MainShellWindow>();
         _tray        = _services.GetRequiredService<TrayIconManager>();
+        Log("Servisler çözümlendi.");
 
         // ── Modülleri kaydet ───────────────────────────────────────────────────────
+        Log("BatteryModule kaydediliyor...");
         var batteryModule = new BatteryMonitorModule();
         loader.Register(batteryModule);
-        await batteryModule.InitializeAsync(_services);
+        batteryModule.InitializeAsync(_services).GetAwaiter().GetResult();
+        Log("BatteryModule kaydedildi.");
+
+        Log("WindowManagerModule kaydediliyor...");
+        var windowManagerModule = new WindowManagerModule();
+        loader.Register(windowManagerModule);
+        windowManagerModule.InitializeAsync(_services).GetAwaiter().GetResult();
+        Log("WindowManagerModule kaydedildi.");
 
         // ── Güncelleme servisi başlat ──────────────────────────────────────────────
         update.UpdateAvailable += info =>
@@ -54,30 +110,49 @@ public partial class App : System.Windows.Application
             Dispatcher.Invoke(() => _shell.ShowUpdateBanner(info));
         };
         update.Start();
+        Log("Update servisi başlatıldı.");
 
         // ── Tray ikonu kur ─────────────────────────────────────────────────────────
+        Log("TrayIcon kuruluyor...");
         _tray.OpenRequested    += () => Dispatcher.Invoke(() => _shell.ToggleOpen());
         _tray.SettingsRequested += () => Dispatcher.Invoke(() => _shell.OpenSettings());
         _tray.ExitRequested    += () => Dispatcher.Invoke(() => ExitApp());
         _tray.Initialize();
-
-        // ── İlk çalıştırma sihirbazı ──────────────────────────────────────────────
-        if (settings.Global.FirstRun)
-        {
-            var wizard = _services.GetRequiredService<SetupWizardWindow>();
-            wizard.ShowDialog();
-        }
+        Log("TrayIcon kuruldu.");
 
         // ── Modülleri başlat ───────────────────────────────────────────────────────
-        await loader.StartEnabledAsync();
+        Log("Modüller başlatılıyor...");
+        loader.StartEnabledAsync().GetAwaiter().GetResult();
+        Log("Modüller başlatıldı.");
 
-        // ── Ana paneli göster ─────────────────────────────────────────────────────
-        if (!settings.Global.FirstRun)
-            _shell.Show();
+        // ── İlk çalıştırma sihirbazı veya Ana panel ───────────────────────────────
+        Log($"FirstRun: {settings.Global.FirstRun}");
+        if (settings.Global.FirstRun)
+        {
+            Log("SetupWizard açılıyor...");
+            var wizard = _services.GetRequiredService<SetupWizardWindow>();
+            MainWindow = wizard;
+            wizard.Closed += (_, _) =>
+            {
+                Log("SetupWizard kapandı.");
+                MainWindow = _shell;
+                _shell.ToggleOpen();
+            };
+            wizard.Show();
+            wizard.Activate();
+            Log("SetupWizard Show() ve Activate() tamamlandı.");
+        }
+        else
+        {
+            Log("Ana panel gösteriliyor...");
+            MainWindow = _shell;
+            _shell.ToggleOpen();
+        }
     }
 
     private void ExitApp()
     {
+        Log("ExitApp çağrıldı.");
         _tray?.Dispose();
         _ = _services?.GetRequiredService<ModuleLoader>().StopAllAsync();
         _mutex?.ReleaseMutex();
@@ -88,6 +163,7 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Log($"OnExit tetiklendi! ExitCode: {e.ApplicationExitCode}");
         base.OnExit(e);
     }
 }

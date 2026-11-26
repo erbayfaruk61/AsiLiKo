@@ -1,0 +1,181 @@
+<UserControl x:Class="AsiLiKo.Module.WindowManager.Views.WindowManagerSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource BrushText0}"
+             Background="Transparent">
+
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/AsiLiKo.UI;component/Styles/Colors.xaml"/>
+                <ResourceDictionary Source="pack://application:,,,/AsiLiKo.UI;component/Styles/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <StackPanel Margin="4">
+        <!-- Kart: Ana Ayarlar -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Pencere Yönetimi (AltSnap Tarzı)"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Pencereleri kenarlarından tutmadan kısayol tuşu + fare ile hızlıca yönetin."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText2}"
+                           Margin="0,0,0,16"/>
+
+                <!-- Tetikleyici Tuş -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Tetikleyici Tuş"
+                                   FontSize="{DynamicResource FontSizeSM}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock Text="Fare sürüklemesiyle birlikte basılı tutulacak tuş"
+                                   FontSize="{DynamicResource FontSizeXS}"
+                                   Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                    <ComboBox x:Name="ModifierKeyCombo"
+                              Grid.Column="1"
+                              Width="140"
+                              SelectionChanged="ModifierKeyCombo_SelectionChanged">
+                        <ComboBoxItem Content="Alt Tuşu (Önerilen)" Tag="Alt" IsSelected="True"/>
+                        <ComboBoxItem Content="Windows Tuşu" Tag="Win"/>
+                        <ComboBoxItem Content="Ctrl Tuşu" Tag="Ctrl"/>
+                    </ComboBox>
+                </Grid>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,14"/>
+
+                <!-- Taşıma Özelliği -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Pencere Taşıma"
+                                   FontSize="{DynamicResource FontSizeSM}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock Text="Tetikleyici tuş + Sol Tık ile herhangi bir noktadan taşı"
+                                   FontSize="{DynamicResource FontSizeXS}"
+                                   Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                    <CheckBox x:Name="MoveCheck"
+                              Grid.Column="1"
+                              IsChecked="True"
+                              Click="MoveCheck_Click"/>
+                </Grid>
+
+                <!-- Boyutlandırma Özelliği -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Pencere Boyutlandırma"
+                                   FontSize="{DynamicResource FontSizeSM}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock Text="Tetikleyici tuş + Sağ Tık ile en yakın köşeden boyutlandır"
+                                   FontSize="{DynamicResource FontSizeXS}"
+                                   Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                    <CheckBox x:Name="ResizeCheck"
+                              Grid.Column="1"
+                              IsChecked="True"
+                              Click="ResizeCheck_Click"/>
+                </Grid>
+
+                <!-- Şeffaflık (Scroll) Özelliği -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Fare Tekerleği ile Şeffaflık"
+                                   FontSize="{DynamicResource FontSizeSM}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock Text="Tetikleyici tuş + Tekerlek ile pencere şeffaflığını artır/azalt"
+                                   FontSize="{DynamicResource FontSizeXS}"
+                                   Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                    <CheckBox x:Name="OpacityScrollCheck"
+                              Grid.Column="1"
+                              IsChecked="True"
+                              Click="OpacityScrollCheck_Click"/>
+                </Grid>
+
+                <!-- Orta Tık Aksiyonu -->
+                <Grid Margin="0,0,0,6">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Orta Tık Aksiyonu"
+                                   FontSize="{DynamicResource FontSizeSM}"
+                                   FontWeight="Medium"
+                                   Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock Text="Tetikleyici tuş + Fare Orta Tık tıklandığında yapılacak işlem"
+                                   FontSize="{DynamicResource FontSizeXS}"
+                                   Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                    <ComboBox x:Name="MiddleClickCombo"
+                              Grid.Column="1"
+                              Width="180"
+                              SelectionChanged="MiddleClickCombo_SelectionChanged">
+                        <ComboBoxItem Content="En Üste Sabitle (Always on Top)" Tag="ToggleAlwaysOnTop" IsSelected="True"/>
+                        <ComboBoxItem Content="İşlem Yapma" Tag="None"/>
+                    </ComboBox>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Kısayollar ve İpuçları -->
+        <Border Background="{DynamicResource BrushBg3}"
+                BorderBrush="{DynamicResource BrushBorder0}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusMD}"
+                Padding="12">
+            <StackPanel>
+                <TextBlock Text="💡 Kullanım İpuçları"
+                           FontWeight="SemiBold"
+                           FontSize="{DynamicResource FontSizeSM}"
+                           Foreground="{DynamicResource BrushAccent}"
+                           Margin="0,0,0,6"/>
+                <TextBlock Text="• Alt + Sol Tık: Pencerenin gövdesinden tutarak taşıyın."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,3"/>
+                <TextBlock Text="• Alt + Sağ Tık: En yakın köşeden çekerek boyutlandırın."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,3"/>
+                <TextBlock Text="• Alt + Fare Tekerleği: Pencereyi saydamlaştırın veya normale döndürün."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,3"/>
+                <TextBlock Text="• Alt + Orta Tık: Pencereyi tüm pencerelerin en üstüne kilitleyin."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText1}"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

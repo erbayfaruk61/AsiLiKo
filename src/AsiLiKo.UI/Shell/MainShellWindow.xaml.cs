@@ -40,9 +40,10 @@ public partial class MainShellWindow : Window
     {
         if (IsVisible) { Hide(); return; }
         RefreshModuleCards();
+        WindowStartupLocation = WindowStartupLocation.CenterScreen;
         Show();
         Activate();
-        PositionNearTaskbar();
+        Focus();
     }
 
     public void OpenSettings()
@@ -88,6 +89,7 @@ public partial class MainShellWindow : Window
     // ── Event Handlers ───────────────────────────────────────────────────────
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Hide();
+    private void UpdateBannerClose_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
     private void SettingsBtn_Click(object sender, RoutedEventArgs e) => OpenSettings();
     private void GitHubBtn_Click(object sender, RoutedEventArgs e)
         => Process.Start(new ProcessStartInfo("https://github.com/erbayfaruk61/AsiLiKo") { UseShellExecute = true });
@@ -99,7 +101,4 @@ public partial class MainShellWindow : Window
         UpdateDownloadBtn.Content = "İndiriliyor...";
         await _update.DownloadAndUpdateAsync(_pendingRelease);
     }
-
-    private void UpdateBannerClose_Click(object sender, RoutedEventArgs e)
-        => UpdateBanner.Visibility = Visibility.Collapsed;
 }

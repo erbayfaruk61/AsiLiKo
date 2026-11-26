@@ -23,8 +23,11 @@ public partial class SetupWizardWindow : Window
     {
         _settings = settings;
         _loader = loader;
+        App.Log("SetupWizardWindow ctor başladı.");
         InitializeComponent();
+        App.Log("SetupWizardWindow InitializeComponent bitti.");
         LoadModuleList();
+        App.Log("SetupWizardWindow LoadModuleList bitti.");
     }
 
     private void LoadModuleList()
