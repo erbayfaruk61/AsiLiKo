@@ -49,7 +49,7 @@ public partial class MainShellWindow : Window
         Focus();
     }
 
-    public void OpenSettings()
+    public void OpenSettings(string? selectModuleId = null)
     {
         if (_settingsWindow is null || !_settingsWindow.IsLoaded)
         {
@@ -59,6 +59,11 @@ public partial class MainShellWindow : Window
                 _settingsWindow = null;
                 RefreshAll();
             };
+        }
+
+        if (!string.IsNullOrEmpty(selectModuleId))
+        {
+            _settingsWindow.SelectModuleTab(selectModuleId);
         }
 
         _settingsWindow.Show();
@@ -129,6 +134,13 @@ public partial class MainShellWindow : Window
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Hide();
     private void UpdateBannerClose_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
     private void SettingsBtn_Click(object sender, RoutedEventArgs e) => OpenSettings();
+    private void ModuleCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is FrameworkElement fe && fe.DataContext is ModuleCardVm vm)
+        {
+            OpenSettings(vm.Id);
+        }
+    }
     private void GitHubBtn_Click(object sender, RoutedEventArgs e)
         => Process.Start(new ProcessStartInfo("https://github.com/erbayfaruk61/AsiLiKo") { UseShellExecute = true });
 

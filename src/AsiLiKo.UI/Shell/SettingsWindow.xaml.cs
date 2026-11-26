@@ -66,6 +66,21 @@ public partial class SettingsWindow : Window
         }
     }
 
+    public void SelectModuleTab(string moduleId)
+    {
+        if (_loader.Modules.TryGetValue(moduleId, out var mod))
+        {
+            foreach (TabItem tab in SettingsTabs.Items)
+            {
+                if (tab.Header?.ToString() == mod.DisplayName)
+                {
+                    SettingsTabs.SelectedItem = tab;
+                    break;
+                }
+            }
+        }
+    }
+
     private void StartWithWindowsCheck_Click(object sender, RoutedEventArgs e)
     {
         _settings.Global.StartWithWindows = StartWithWindowsCheck.IsChecked == true;

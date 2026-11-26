@@ -1,4 +1,7 @@
+using System.IO;
+using System.Drawing.Imaging;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using AsiLiKo.Contracts;
 using AsiLiKo.Module.ScreenCapture.Constants;
 using AsiLiKo.Module.ScreenCapture.Models;
@@ -28,11 +31,24 @@ public sealed class ScreenCaptureModule : IAsilikoModule
         _service  = new ScreenCaptureService(_settings);
         _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
 
-        _service.Captured += bmp =>
+        _service.Captured += (bmp, savedFilePath) =>
         {
-            _notifier?.ShowInfo(
-                ScreenCaptureConstants.NotificationTitle,
-                ScreenCaptureConstants.CopiedToClipboardMsg);
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                try
+                {
+                    using var ms = new MemoryStream();
+                    bmp.Save(ms, ImageFormat.Png);
+                    ms.Seek(0, SeekOrigin.Begin);
+
+                    var decoder = new PngBitmapDecoder(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
+                    var frame = decoder.Frames[0];
+
+                    var toast = new CapturePreviewToastWindow(frame, savedFilePath);
+                    toast.Show();
+                }
+                catch { }
+            });
         };
 
         return Task.CompletedTask;

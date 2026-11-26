@@ -124,6 +124,39 @@
                     <CheckBox x:Name="ClipboardCheck" Grid.Column="1" IsChecked="True" Click="ClipboardCheck_Click"/>
                 </Grid>
 
+                <!-- Otomatik Dosyaya Kaydet -->
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="Görüntüyü otomatik klasöre kaydet" FontSize="12" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"/>
+                    <CheckBox x:Name="SaveToFileCheck" Grid.Column="1" IsChecked="False" Click="SaveToFileCheck_Click"/>
+                </Grid>
+
+                <!-- Kayıt Klasörü Seçimi -->
+                <Grid x:Name="FolderPanel" Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="SavePathBox"
+                             Background="{DynamicResource BrushBg3}"
+                             Foreground="{DynamicResource BrushText0}"
+                             BorderBrush="{DynamicResource BrushBorder1}"
+                             BorderThickness="1"
+                             Padding="8,5"
+                             FontSize="11"
+                             IsReadOnly="True"
+                             Margin="0,0,8,0"/>
+                    <Button Grid.Column="1"
+                            Content="Gözat..."
+                            Style="{DynamicResource BtnGhost}"
+                            Padding="12,5"
+                            FontSize="11"
+                            Click="BrowseFolderBtn_Click"/>
+                </Grid>
+
                 <Grid Margin="0,0,0,4">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>

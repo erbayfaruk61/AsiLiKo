@@ -31,7 +31,7 @@ public sealed class ScreenCaptureService
         public int Height => Bottom - Top;
     }
 
-    public event Action<Bitmap>? Captured;
+    public event Action<Bitmap, string?>? Captured;
 
     public ScreenCaptureService(ScreenCaptureSettings settings)
     {
@@ -90,6 +90,24 @@ public sealed class ScreenCaptureService
 
     private void ProcessCaptureResult(Bitmap bmp)
     {
+        string? savedFilePath = null;
+
+        if (_settings.SaveToFile)
+        {
+            try
+            {
+                string targetDir = string.IsNullOrWhiteSpace(_settings.SaveDirectory)
+                    ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "AsiLiKo_Screenshots")
+                    : _settings.SaveDirectory;
+
+                Directory.CreateDirectory(targetDir);
+                string fileName = $"Screenshot_{DateTime.Now:yyyyMMdd_HHmmssfff}.png";
+                savedFilePath = Path.Combine(targetDir, fileName);
+                bmp.Save(savedFilePath, ImageFormat.Png);
+            }
+            catch { }
+        }
+
         if (_settings.CopyToClipboard)
         {
             System.Windows.Application.Current?.Dispatcher.Invoke(() =>
@@ -117,6 +135,6 @@ public sealed class ScreenCaptureService
             catch { }
         }
 
-        Captured?.Invoke(bmp);
+        Captured?.Invoke(bmp, savedFilePath);
     }
 }
