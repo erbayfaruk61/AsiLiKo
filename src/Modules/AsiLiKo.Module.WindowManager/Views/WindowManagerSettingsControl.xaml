@@ -4,15 +4,6 @@
              Foreground="{DynamicResource BrushText0}"
              Background="Transparent">
 
-    <UserControl.Resources>
-        <ResourceDictionary>
-            <ResourceDictionary.MergedDictionaries>
-                <ResourceDictionary Source="pack://application:,,,/AsiLiKo.UI;component/Styles/Colors.xaml"/>
-                <ResourceDictionary Source="pack://application:,,,/AsiLiKo.UI;component/Styles/Controls.xaml"/>
-            </ResourceDictionary.MergedDictionaries>
-        </ResourceDictionary>
-    </UserControl.Resources>
-
     <StackPanel Margin="4">
         <!-- Kart: Ana Ayarlar -->
         <Border Background="{DynamicResource BrushBg2}"

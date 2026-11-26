@@ -19,6 +19,11 @@ public partial class RegionSnippingWindow : Window
     {
         InitializeComponent();
         PositionAcrossAllMonitors();
+        Loaded += (_, _) =>
+        {
+            Activate();
+            Focus();
+        };
     }
 
     private void PositionAcrossAllMonitors()
@@ -92,12 +97,13 @@ public partial class RegionSnippingWindow : Window
         Close();
     }
 
-    private void OverlayCanvas_KeyDown(object sender, WpfKeyEventArgs e)
+    private void Window_PreviewKeyDown(object sender, WpfKeyEventArgs e)
     {
         if (e.Key == Key.Escape)
         {
             DialogResult = false;
             Close();
+            e.Handled = true;
         }
     }
 }

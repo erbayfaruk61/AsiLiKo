@@ -6,14 +6,15 @@
         Background="#20000000"
         Topmost="True"
         ShowInTaskbar="False"
+        Focusable="True"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Cursor="Cross">
 
     <Canvas x:Name="OverlayCanvas"
             Background="Transparent"
             MouseDown="OverlayCanvas_MouseDown"
             MouseMove="OverlayCanvas_MouseMove"
-            MouseUp="OverlayCanvas_MouseUp"
-            KeyDown="OverlayCanvas_KeyDown">
+            MouseUp="OverlayCanvas_MouseUp">
 
         <!-- Seçilen alan için yarı saydam dikdörtgen -->
         <Border x:Name="SelectionBox"
