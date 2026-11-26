@@ -44,8 +44,26 @@ public static class WindowManagerConstants
     public const int WsMaximize     = 0x01000000;
     public const int LwaAlpha       = 0x00000002;
 
+    // Win32 Standart Sistem ve NC Mesajları
+    public const int WmSysCommand     = 0x0112;
+    public const int WmNcLButtonDown  = 0x00A1;
+    public const int HtCaption        = 2;
+
+    // Sistem Taşıma ve Boyutlandırma Komutları (SC_MOVE / SC_SIZE)
+    public const int ScMove           = 0xF010;
+    public const int ScMoveDrag       = 0xF012; // SC_MOVE | 2
+    public const int ScSize           = 0xF000;
+    public const int ScSizeLeft       = 0xF001;
+    public const int ScSizeRight      = 0xF002;
+    public const int ScSizeTop        = 0xF003;
+    public const int ScSizeTopLeft    = 0xF004;
+    public const int ScSizeTopRight   = 0xF005;
+    public const int ScSizeBottom     = 0xF006;
+    public const int ScSizeBottomLeft = 0xF007;
+    public const int ScSizeBottomRight= 0xF008;
+
     // ShowWindow Commands
-    public const int SwRestore      = 9;
+    public const int SwRestore        = 9;
 
     // SetWindowPos Bayrakları
     public const uint SwpNoSize     = 0x0001;

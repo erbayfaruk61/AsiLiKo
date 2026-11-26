@@ -110,6 +110,17 @@ public static class NativeMethods
     public static extern bool IsZoomed(nint hWnd);
 
     [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool ReleaseCapture();
+
+    [DllImport("user32.dll", SetLastError = true)]
+    public static extern nint SendMessage(nint hWnd, int Msg, nint wParam, nint lParam);
+
+    [DllImport("user32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    public static extern bool PostMessage(nint hWnd, int Msg, nint wParam, nint lParam);
+
+    [DllImport("user32.dll")]
     public static extern nint GetShellWindow();
 
     [DllImport("user32.dll")]

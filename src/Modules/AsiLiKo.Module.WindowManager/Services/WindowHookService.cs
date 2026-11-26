@@ -19,23 +19,8 @@ public sealed class WindowHookService : IDisposable
     private HookProc? _keyboardProc;
 
     private bool _isModifierDown;
-    private bool _isMoving;
-    private bool _isResizing;
-
     private nint _targetHwnd = nint.Zero;
-    private POINT _startCursor;
-    private RECT _startWindowRect;
-    private ResizeDirection _resizeDir = ResizeDirection.BottomRight;
-
     private readonly Dictionary<nint, byte> _windowOpacities = [];
-
-    private enum ResizeDirection
-    {
-        TopLeft,
-        TopRight,
-        BottomLeft,
-        BottomRight
-    }
 
     public event Action<nint, bool>? AlwaysOnTopToggled;
     public event Action<nint, byte>? OpacityChanged;
@@ -84,8 +69,6 @@ public sealed class WindowHookService : IDisposable
         }
 
         _isModifierDown = false;
-        _isMoving = false;
-        _isResizing = false;
         _targetHwnd = nint.Zero;
     }
 
@@ -108,8 +91,6 @@ public sealed class WindowHookService : IDisposable
                 else if (isUp)
                 {
                     _isModifierDown = false;
-                    _isMoving = false;
-                    _isResizing = false;
                     _targetHwnd = nint.Zero;
                 }
             }
@@ -151,29 +132,38 @@ public sealed class WindowHookService : IDisposable
 
             if (modifierActive)
             {
-                // 1. Sol Tık: Taşıma Başlat
+                // 1. Sol Tık: AltSnap Yerel Taşıma Başlat (WM_SYSCOMMAND SC_MOVE)
                 if (_settings.EnableMove && msg == WindowManagerConstants.WmLButtonDown)
                 {
                     if (TryCaptureTargetWindow(mouse.pt))
                     {
-                        _isMoving = true;
-                        _isResizing = false;
-                        _startCursor = mouse.pt;
-                        NativeMethods.GetWindowRect(_targetHwnd, out _startWindowRect);
-                        return (nint)1; // Olayı yut (pencerenin içine tıklama gitmesin)
+                        NativeMethods.ReleaseCapture();
+                        // Alt tuşu basılıyken sistem menüsünün açılmasını önlemek için tuşu serbest bırakmış gibi davranıp SC_MOVE yolluyoruz
+                        NativeMethods.PostMessage(
+                            _targetHwnd,
+                            WindowManagerConstants.WmSysCommand,
+                            (nint)WindowManagerConstants.ScMoveDrag,
+                            0);
+
+                        return (nint)1; // Tıklamayı yut, pencere içine iletme
                     }
                 }
 
-                // 2. Sağ Tık: Boyutlandırma Başlat
+                // 2. Sağ Tık: AltSnap Yerel Boyutlandırma Başlat (WM_SYSCOMMAND SC_SIZE)
                 if (_settings.EnableResize && msg == WindowManagerConstants.WmRButtonDown)
                 {
                     if (TryCaptureTargetWindow(mouse.pt))
                     {
-                        _isResizing = true;
-                        _isMoving = false;
-                        _startCursor = mouse.pt;
-                        NativeMethods.GetWindowRect(_targetHwnd, out _startWindowRect);
-                        _resizeDir = DetermineResizeDirection(_startWindowRect, mouse.pt);
+                        NativeMethods.GetWindowRect(_targetHwnd, out var rect);
+                        int scSizeCmd = DetermineScSizeCommand(rect, mouse.pt);
+
+                        NativeMethods.ReleaseCapture();
+                        NativeMethods.PostMessage(
+                            _targetHwnd,
+                            WindowManagerConstants.WmSysCommand,
+                            (nint)scSizeCmd,
+                            0);
+
                         return (nint)1;
                     }
                 }
@@ -199,49 +189,26 @@ public sealed class WindowHookService : IDisposable
                     }
                 }
             }
-
-            // Fare Bırakma Olayları
-            if (msg == WindowManagerConstants.WmLButtonUp && _isMoving)
-            {
-                _isMoving = false;
-                _targetHwnd = nint.Zero;
-                return (nint)1;
-            }
-
-            if (msg == WindowManagerConstants.WmRButtonUp && _isResizing)
-            {
-                _isResizing = false;
-                _targetHwnd = nint.Zero;
-                return (nint)1;
-            }
-
-            // Fare Hareketi
-            if (msg == WindowManagerConstants.WmMouseMove)
-            {
-                if (_isMoving && _targetHwnd != nint.Zero && NativeMethods.IsWindow(_targetHwnd))
-                {
-                    int dx = mouse.pt.X - _startCursor.X;
-                    int dy = mouse.pt.Y - _startCursor.Y;
-                    NativeMethods.SetWindowPos(
-                        _targetHwnd,
-                        nint.Zero,
-                        _startWindowRect.Left + dx,
-                        _startWindowRect.Top + dy,
-                        0,
-                        0,
-                        WindowManagerConstants.SwpNoSize | WindowManagerConstants.SwpNoZOrder | WindowManagerConstants.SwpNoActivate | WindowManagerConstants.SwpAsyncWindowPos);
-                    return (nint)1;
-                }
-
-                if (_isResizing && _targetHwnd != nint.Zero && NativeMethods.IsWindow(_targetHwnd))
-                {
-                    ApplyResize(mouse.pt);
-                    return (nint)1;
-                }
-            }
         }
 
         return NativeMethods.CallNextHookEx(_mouseHook, nCode, wParam, lParam);
+    }
+
+    private static int DetermineScSizeCommand(RECT rect, POINT pt)
+    {
+        int midX = rect.Left + (rect.Width / 2);
+        int midY = rect.Top + (rect.Height / 2);
+
+        bool isLeft = pt.X < midX;
+        bool isTop = pt.Y < midY;
+
+        return (isLeft, isTop) switch
+        {
+            (true, true)   => WindowManagerConstants.ScSizeTopLeft,
+            (false, true)  => WindowManagerConstants.ScSizeTopRight,
+            (true, false)  => WindowManagerConstants.ScSizeBottomLeft,
+            (false, false) => WindowManagerConstants.ScSizeBottomRight
+        };
     }
 
     // ─── Yardımcı Metotlar ─────────────────────────────────────────────────────
@@ -268,88 +235,6 @@ public sealed class WindowHookService : IDisposable
 
         NativeMethods.SetForegroundWindow(_targetHwnd);
         return true;
-    }
-
-    private static ResizeDirection DetermineResizeDirection(RECT rect, POINT pt)
-    {
-        int midX = rect.Left + (rect.Width / 2);
-        int midY = rect.Top + (rect.Height / 2);
-
-        bool isLeft = pt.X < midX;
-        bool isTop = pt.Y < midY;
-
-        return (isLeft, isTop) switch
-        {
-            (true, true)   => ResizeDirection.TopLeft,
-            (false, true)  => ResizeDirection.TopRight,
-            (true, false)  => ResizeDirection.BottomLeft,
-            (false, false) => ResizeDirection.BottomRight
-        };
-    }
-
-    private void ApplyResize(POINT currentPt)
-    {
-        int dx = currentPt.X - _startCursor.X;
-        int dy = currentPt.Y - _startCursor.Y;
-
-        int newLeft = _startWindowRect.Left;
-        int newTop = _startWindowRect.Top;
-        int newWidth = _startWindowRect.Width;
-        int newHeight = _startWindowRect.Height;
-
-        const int minSize = 100;
-
-        switch (_resizeDir)
-        {
-            case ResizeDirection.BottomRight:
-                newWidth = Math.Max(minSize, _startWindowRect.Width + dx);
-                newHeight = Math.Max(minSize, _startWindowRect.Height + dy);
-                break;
-
-            case ResizeDirection.BottomLeft:
-                int potentialW = _startWindowRect.Width - dx;
-                if (potentialW >= minSize)
-                {
-                    newLeft = _startWindowRect.Left + dx;
-                    newWidth = potentialW;
-                }
-                newHeight = Math.Max(minSize, _startWindowRect.Height + dy);
-                break;
-
-            case ResizeDirection.TopRight:
-                newWidth = Math.Max(minSize, _startWindowRect.Width + dx);
-                int potentialH = _startWindowRect.Height - dy;
-                if (potentialH >= minSize)
-                {
-                    newTop = _startWindowRect.Top + dy;
-                    newHeight = potentialH;
-                }
-                break;
-
-            case ResizeDirection.TopLeft:
-                int pW = _startWindowRect.Width - dx;
-                int pH = _startWindowRect.Height - dy;
-                if (pW >= minSize)
-                {
-                    newLeft = _startWindowRect.Left + dx;
-                    newWidth = pW;
-                }
-                if (pH >= minSize)
-                {
-                    newTop = _startWindowRect.Top + dy;
-                    newHeight = pH;
-                }
-                break;
-        }
-
-        NativeMethods.SetWindowPos(
-            _targetHwnd,
-            nint.Zero,
-            newLeft,
-            newTop,
-            newWidth,
-            newHeight,
-            WindowManagerConstants.SwpNoZOrder | WindowManagerConstants.SwpNoActivate | WindowManagerConstants.SwpAsyncWindowPos);
     }
 
     private void ExecuteMiddleClickAction(nint hwnd)
