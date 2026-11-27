@@ -141,14 +141,14 @@ public partial class ImageEditorWindow : Window
         double availableWidth = ImageScrollViewer.ActualWidth - 60;
         double availableHeight = ImageScrollViewer.ActualHeight - 60;
 
-        double baseW = BaseImage.ActualWidth > 0 ? BaseImage.ActualWidth : _originalBitmap.PixelWidth;
-        double baseH = BaseImage.ActualHeight > 0 ? BaseImage.ActualHeight : _originalBitmap.PixelHeight;
+        double baseW = _originalBitmap.PixelWidth > 0 ? _originalBitmap.PixelWidth : (BaseImage.ActualWidth > 0 ? BaseImage.ActualWidth : 1);
+        double baseH = _originalBitmap.PixelHeight > 0 ? _originalBitmap.PixelHeight : (BaseImage.ActualHeight > 0 ? BaseImage.ActualHeight : 1);
 
         double scaleX = availableWidth / baseW;
         double scaleY = availableHeight / baseH;
         double fitScale = Math.Min(scaleX, scaleY);
 
-        SetZoom(fitScale > 0.1 ? fitScale : 1.0);
+        SetZoom(fitScale > 0.05 ? fitScale : 1.0);
     }
 
     private void SetZoom(double zoom)
@@ -748,7 +748,10 @@ public partial class ImageEditorWindow : Window
             _textLayers.Add(layer);
         }
 
-        AutoFitImage();
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            AutoFitImage();
+        });
     }
 
     // ══ Kompozit Görsel Render ══
