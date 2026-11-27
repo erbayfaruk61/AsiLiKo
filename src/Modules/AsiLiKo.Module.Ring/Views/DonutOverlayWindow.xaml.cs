@@ -1,6 +1,8 @@
 using System.IO;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using AsiLiKo.Contracts;
 using AsiLiKo.Module.Ring.Models;
@@ -15,22 +17,72 @@ public partial class DonutOverlayWindow : Window
     private readonly INotificationService? _notifier;
     private Border? _highlightedSlot;
 
+    // UIPI (Yönetici hakları filtresi)
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool ChangeWindowMessageFilterEx(
+        nint hWnd,
+        uint message,
+        uint action,
+        ref CHANGEFILTERSTRUCT pChangeFilterStruct);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CHANGEFILTERSTRUCT
+    {
+        public uint cbSize;
+        public uint extStatus;
+    }
+
+    private const uint WM_DROPFILES      = 0x0233;
+    private const uint WM_COPYDATA       = 0x004A;
+    private const uint WM_COPYGLOBALDATA = 0x0049;
+    private const uint MSGFLT_ALLOW      = 1;
+
     public DonutOverlayWindow(RingSettings settings, INotificationService? notifier = null)
     {
         _settings = settings;
         _notifier = notifier;
         InitializeComponent();
+        Loaded += DonutOverlayWindow_Loaded;
+    }
+
+    private void DonutOverlayWindow_Loaded(object sender, RoutedEventArgs e)
+    {
+        nint hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == nint.Zero) return;
+
+        var filter = new CHANGEFILTERSTRUCT { cbSize = (uint)Marshal.SizeOf<CHANGEFILTERSTRUCT>() };
+        ChangeWindowMessageFilterEx(hwnd, WM_DROPFILES, MSGFLT_ALLOW, ref filter);
+        ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ALLOW, ref filter);
+        ChangeWindowMessageFilterEx(hwnd, WM_COPYGLOBALDATA, MSGFLT_ALLOW, ref filter);
     }
 
     public void ShowAtCursor(Point screenPoint)
     {
-        Left = screenPoint.X - (Width / 2);
-        Top = screenPoint.Y - (Height / 2);
+        var source = PresentationSource.FromVisual(this);
+        double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+
+        // Fiziksel pikseli WPF birimine dönüştür
+        double logicalX = screenPoint.X / dpiX;
+        double logicalY = screenPoint.Y / dpiY;
+
+        Left = logicalX - (Width / 2);
+        Top = logicalY - (Height / 2);
         Show();
         Activate();
     }
 
+    private void Window_DragEnter(object sender, DragEventArgs e)
+    {
+        HandleDrag(e);
+    }
+
     private void Window_DragOver(object sender, DragEventArgs e)
+    {
+        HandleDrag(e);
+    }
+
+    private void HandleDrag(DragEventArgs e)
     {
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
@@ -123,7 +175,6 @@ public partial class DonutOverlayWindow : Window
 
                 if (targetFormat == "PDF" && files.Length > 1)
                 {
-                    // Çoklu görselleri tek bir PDF'e birleştir
                     string pdf = _converter.ConvertImagesToSinglePdf(files, targetDir);
                     _notifier?.ShowInfo("AsiLiKo Ring", $"{files.Length} görsel tek bir PDF olarak kaydedildi:\n{Path.GetFileName(pdf)}");
                     return;
