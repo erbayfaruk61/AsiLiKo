@@ -47,7 +47,7 @@ public sealed class ScreenCaptureModule : IAsilikoModule
                     var decoder = new PngBitmapDecoder(ms, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
                     var frame = decoder.Frames[0];
 
-                    var toast = new CapturePreviewToastWindow(frame, savedFilePath);
+                    var toast = new CapturePreviewToastWindow(frame, savedFilePath, _settings.SaveDirectory);
                     toast.Show();
                 }
                 catch { }

@@ -90,6 +90,20 @@ public partial class ImageEditorWindow : Window
         }
     }
 
+    private sealed class CropUndoAction(
+        BitmapSource previousBitmap,
+        string previousDimensionText,
+        StrokeCollection previousStrokes,
+        List<(UIElement visual, MosaicLayer layer)> previousMosaics,
+        List<(UIElement visual, TextLayer layer)> previousTexts,
+        ImageEditorWindow editor) : IUndoAction
+    {
+        public void Undo()
+        {
+            editor.RestoreCropState(previousBitmap, previousDimensionText, previousStrokes, previousMosaics, previousTexts);
+        }
+    }
+
     private sealed record MosaicLayer(BitmapSource Bitmap, Rect DestinationRect);
     private sealed record TextLayer(string Text, WpfPoint Position, WpfColor Color, double FontSize);
 
@@ -344,8 +358,14 @@ public partial class ImageEditorWindow : Window
 
         if (_currentTool == "Text")
         {
-            CommitActiveText();
-            StartTextEntry(_shapeStartPoint);
+            if (_activeTextBox is not null)
+            {
+                CommitActiveText();
+            }
+            else
+            {
+                StartTextEntry(_shapeStartPoint);
+            }
             return;
         }
 
@@ -547,17 +567,17 @@ public partial class ImageEditorWindow : Window
 
         _activeTextBox = new WpfTextBox
         {
-            Background = new SolidColorBrush(WpfColor.FromArgb(160, 20, 20, 30)),
+            Background = new SolidColorBrush(WpfColor.FromArgb(180, 20, 20, 30)),
             Foreground = new SolidColorBrush(_selectedColor),
             BorderBrush = new SolidColorBrush(_selectedColor),
-            BorderThickness = new Thickness(1),
+            BorderThickness = new Thickness(1.5),
             FontSize = fontSize,
             FontWeight = FontWeights.SemiBold,
             FontFamily = new WpfFontFamily("Segoe UI"),
-            Padding = new Thickness(4, 2, 4, 2),
+            Padding = new Thickness(6, 4, 6, 4),
             AcceptsReturn = true,
             MinWidth = 120,
-            MinHeight = 28
+            MinHeight = 32
         };
 
         WpfCanvas.SetLeft(_activeTextBox, pos.X);
@@ -567,18 +587,27 @@ public partial class ImageEditorWindow : Window
         {
             if (e.Key == Key.Enter && (Keyboard.Modifiers == ModifierKeys.Control || Keyboard.Modifiers == ModifierKeys.Shift))
             {
+                e.Handled = true;
+                CommitActiveText();
+            }
+            else if (e.Key == Key.Enter && Keyboard.Modifiers == ModifierKeys.None && !_activeTextBox.AcceptsReturn)
+            {
+                e.Handled = true;
                 CommitActiveText();
             }
             else if (e.Key == Key.Escape)
             {
+                e.Handled = true;
                 CancelActiveText();
             }
         };
 
-        _activeTextBox.LostKeyboardFocus += (s, e) => CommitActiveText();
-
         TextCanvas.Children.Add(_activeTextBox);
-        _activeTextBox.Focus();
+        Dispatcher.BeginInvoke(() =>
+        {
+            _activeTextBox?.Focus();
+            Keyboard.Focus(_activeTextBox);
+        });
     }
 
     private void CommitActiveText()
@@ -634,6 +663,23 @@ public partial class ImageEditorWindow : Window
             return;
         }
 
+        // Geri alma için mevcut durumu sakla
+        var oldBitmap = _originalBitmap;
+        var oldDimensionText = DimensionText.Text;
+        var oldStrokes = new StrokeCollection(EditorInkCanvas.Strokes);
+
+        var oldMosaics = new List<(UIElement visual, MosaicLayer layer)>();
+        for (int i = 0; i < MosaicCanvas.Children.Count && i < _mosaicLayers.Count; i++)
+        {
+            oldMosaics.Add((MosaicCanvas.Children[i], _mosaicLayers[i]));
+        }
+
+        var oldTexts = new List<(UIElement visual, TextLayer layer)>();
+        for (int i = 0; i < TextCanvas.Children.Count && i < _textLayers.Count; i++)
+        {
+            oldTexts.Add((TextCanvas.Children[i], _textLayers[i]));
+        }
+
         var fullBmp = RenderCompositeBitmap();
 
         double scaleX = BaseImage.ActualWidth > 0 ? (double)fullBmp.PixelWidth / BaseImage.ActualWidth : 1.0;
@@ -656,13 +702,52 @@ public partial class ImageEditorWindow : Window
         TextCanvas.Children.Clear();
         _mosaicLayers.Clear();
         _textLayers.Clear();
-        _history.Clear();
+
+        // Kırpma işlemini geri alma geçmişine ekle (geçmiş temizlenmez!)
+        _history.Add(new CropUndoAction(oldBitmap, oldDimensionText, oldStrokes, oldMosaics, oldTexts, this));
+
         CropSelectionBox.Visibility = Visibility.Collapsed;
         _cropRect = null;
 
         DimensionText.Text = $"Ölçü: {w} x {h} px";
         ToolPenRadio.IsChecked = true;
         ToolRadio_Click(ToolPenRadio, new RoutedEventArgs());
+        AutoFitImage();
+    }
+
+    private void RestoreCropState(
+        BitmapSource previousBitmap,
+        string previousDimensionText,
+        StrokeCollection previousStrokes,
+        List<(UIElement visual, MosaicLayer layer)> previousMosaics,
+        List<(UIElement visual, TextLayer layer)> previousTexts)
+    {
+        _originalBitmap = previousBitmap;
+        BaseImage.Source = previousBitmap;
+        DimensionText.Text = previousDimensionText;
+
+        EditorInkCanvas.Strokes.Clear();
+        foreach (var s in previousStrokes)
+        {
+            EditorInkCanvas.Strokes.Add(s);
+        }
+
+        MosaicCanvas.Children.Clear();
+        _mosaicLayers.Clear();
+        foreach (var (visual, layer) in previousMosaics)
+        {
+            MosaicCanvas.Children.Add(visual);
+            _mosaicLayers.Add(layer);
+        }
+
+        TextCanvas.Children.Clear();
+        _textLayers.Clear();
+        foreach (var (visual, layer) in previousTexts)
+        {
+            TextCanvas.Children.Add(visual);
+            _textLayers.Add(layer);
+        }
+
         AutoFitImage();
     }
 

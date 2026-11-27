@@ -42,8 +42,31 @@
                 <Image x:Name="PreviewImage" Stretch="Uniform" HorizontalAlignment="Center" VerticalAlignment="Center"/>
             </Border>
 
-            <!-- Alt Durum / Bilgi -->
-            <TextBlock Grid.Row="2" x:Name="StatusText" Text="Panoya kopyalandı" FontSize="11" Foreground="#A0FFFFFF" Margin="0,8,0,0" HorizontalAlignment="Center"/>
+            <!-- Alt Durum / Bilgi ve Butonlar -->
+            <Grid Grid.Row="2" Margin="0,8,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="StatusText" Text="Panoya kopyalandı" FontSize="11" Foreground="#A0FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <Button Grid.Column="1"
+                        Content="📁 Klasöre Git"
+                        FontSize="10.5"
+                        Foreground="#EEEEF5"
+                        Background="#25FFFFFF"
+                        BorderBrush="#35FFFFFF"
+                        BorderThickness="1"
+                        Padding="8,3"
+                        Cursor="Hand"
+                        Margin="6,0,0,0"
+                        Click="OpenFolderBtn_Click">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="5"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+            </Grid>
         </Grid>
     </Border>
 </Window>

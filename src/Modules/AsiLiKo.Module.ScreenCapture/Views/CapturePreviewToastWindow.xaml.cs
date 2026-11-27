@@ -11,22 +11,24 @@ public partial class CapturePreviewToastWindow : Window
 {
     private readonly BitmapSource _imageSource;
     private readonly string? _savedFilePath;
+    private readonly string? _saveDirectory;
     private DispatcherTimer? _closeTimer;
 
-    public CapturePreviewToastWindow(BitmapSource imageSource, string? savedFilePath = null)
+    public CapturePreviewToastWindow(BitmapSource imageSource, string? savedFilePath = null, string? saveDirectory = null)
     {
         _imageSource = imageSource;
         _savedFilePath = savedFilePath;
+        _saveDirectory = saveDirectory;
         InitializeComponent();
         PreviewImage.Source = imageSource;
 
         if (!string.IsNullOrEmpty(savedFilePath))
         {
-            StatusText.Text = "Sol tık: Düzenle  ·  Sağ tık: Klasörde Göster";
+            StatusText.Text = "Sol tık: Düzenle · Sağ tık: Dosyayı Seç";
         }
         else
         {
-            StatusText.Text = "Panoya kopyalandı (Düzenlemek için tıkla)";
+            StatusText.Text = "Panoya kopyalandı";
         }
 
         PositionBottomRight();
@@ -72,10 +74,23 @@ public partial class CapturePreviewToastWindow : Window
         _closeTimer?.Stop();
         Close();
 
-        // Sağ tık: Dosyanın diskteki konumunu aç ve seçili göster
-        if (!string.IsNullOrEmpty(_savedFilePath) && File.Exists(_savedFilePath))
+        // Sağ tık: Dosya varsa seçili aç, yoksa klasörü aç
+        OpenTargetFolder(selectFile: true);
+    }
+
+    private void OpenFolderBtn_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _closeTimer?.Stop();
+        Close();
+        OpenTargetFolder(selectFile: false);
+    }
+
+    private void OpenTargetFolder(bool selectFile)
+    {
+        try
         {
-            try
+            if (selectFile && !string.IsNullOrEmpty(_savedFilePath) && File.Exists(_savedFilePath))
             {
                 Process.Start(new ProcessStartInfo
                 {
@@ -83,9 +98,30 @@ public partial class CapturePreviewToastWindow : Window
                     Arguments = $"/select,\"{_savedFilePath}\"",
                     UseShellExecute = true
                 });
+                return;
             }
-            catch { }
+
+            string defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
+            string targetDir = !string.IsNullOrWhiteSpace(_saveDirectory) ? _saveDirectory : defaultDir;
+
+            if (!string.IsNullOrEmpty(_savedFilePath))
+            {
+                string? parent = Path.GetDirectoryName(_savedFilePath);
+                if (!string.IsNullOrEmpty(parent)) targetDir = parent;
+            }
+
+            if (!Directory.Exists(targetDir))
+            {
+                Directory.CreateDirectory(targetDir);
+            }
+
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = targetDir,
+                UseShellExecute = true
+            });
         }
+        catch { }
     }
 
     private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
