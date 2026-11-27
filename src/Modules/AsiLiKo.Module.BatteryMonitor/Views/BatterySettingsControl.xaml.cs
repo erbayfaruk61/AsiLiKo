@@ -142,6 +142,7 @@ public partial class BatterySettingsControl : WpfUserControl
         _isLoading = true;
 
         TaskbarWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
+        ShowOnAllMonitorsCheck.IsChecked = _settings.ShowOnAllMonitors;
 
         PollIntervalSlider.Value = _settings.PollIntervalSeconds;
         PollIntervalLabel.Text = $"Yenileme Sıklığı: {_settings.PollIntervalSeconds} sn";
@@ -349,6 +350,7 @@ public partial class BatterySettingsControl : WpfUserControl
     {
         if (_isLoading) return;
         _settings.ShowTaskbarWidget = TaskbarWidgetCheck.IsChecked == true;
+        _settings.ShowOnAllMonitors = ShowOnAllMonitorsCheck.IsChecked == true;
         _settings.EnableLowBatteryNotifications = NotificationsCheck.IsChecked == true;
         _settings.NotifyBatteryFull = BatteryFullNotifyCheck.IsChecked == true;
         _settings.ShowDisconnectedDevices = ShowDisconnectedCheck.IsChecked == true;

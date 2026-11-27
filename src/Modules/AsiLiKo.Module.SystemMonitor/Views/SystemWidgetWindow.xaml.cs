@@ -19,6 +19,9 @@ public sealed class ModernNetworkAdapterItemVm
     public required string DownloadSpeedText { get; init; }
     public required string UploadSpeedText { get; init; }
     public required Visibility UploadVisibility { get; init; }
+    public double AdapterFontSize { get; init; } = 12.0;
+    public double SpeedFontSize { get; init; } = 12.5;
+    public double SpeedColumnWidth { get; init; } = 70.0;
     public string SpeedText => $"{DownloadSpeedText} {UploadSpeedText}";
 }
 
@@ -111,6 +114,40 @@ public partial class SystemWidgetWindow : Window
     {
         _offsetLeftPx = settings.OffsetLeftPx;
 
+        double baseFs = settings.WidgetFontSize > 0 ? settings.WidgetFontSize : 12.5;
+        double labelFs = baseFs;
+        double iconFs = baseFs;
+        double pingIconFs = Math.Max(9.0, baseFs - 1.0);
+        double adapterFs = Math.Max(9.5, baseFs - 0.5);
+        double sepHeight = Math.Max(10.0, baseFs + 1.5);
+        double numberColWidth = Math.Max(32.0, Math.Round(baseFs * 3.2));
+        double pingColWidth = Math.Max(38.0, Math.Round(baseFs * 3.8));
+        double speedColWidth = Math.Max(56.0, Math.Round(baseFs * 5.6));
+
+        CpuIcon.FontSize = iconFs;
+        CpuLabel.FontSize = labelFs;
+        CpuText.FontSize = baseFs;
+        CpuText.Width = numberColWidth;
+
+        RamIcon.FontSize = iconFs;
+        RamLabel.FontSize = labelFs;
+        RamText.FontSize = baseFs;
+        RamText.Width = numberColWidth;
+
+        PingIcon.FontSize = pingIconFs;
+        PingText.FontSize = baseFs;
+        PingText.Width = pingColWidth;
+
+        GenericNetIcon.FontSize = iconFs;
+        GenericDownloadText.FontSize = baseFs;
+        GenericUploadText.FontSize = baseFs;
+        GenericDownloadBorder.Width = speedColWidth;
+        GenericUploadBorder.Width = speedColWidth;
+
+        Sep1.Height = sepHeight;
+        Sep2.Height = sepHeight;
+        Sep3.Height = sepHeight;
+
         CpuText.Text = $"%{metrics.CpuUsagePercent}";
         RamText.Text = $"%{metrics.RamUsagePercent}";
 
@@ -162,7 +199,10 @@ public partial class SystemWidgetWindow : Window
                     StatusBrush = match?.IsUp == true ? _colorUp : _colorDown,
                     DownloadSpeedText = downText,
                     UploadSpeedText = upText,
-                    UploadVisibility = settings.ShowUploadSpeed ? Visibility.Visible : Visibility.Collapsed
+                    UploadVisibility = settings.ShowUploadSpeed ? Visibility.Visible : Visibility.Collapsed,
+                    AdapterFontSize = adapterFs,
+                    SpeedFontSize = baseFs,
+                    SpeedColumnWidth = speedColWidth
                 });
             }
             NetworkItemsControl.ItemsSource = adapterVms;

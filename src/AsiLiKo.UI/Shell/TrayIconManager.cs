@@ -50,7 +50,7 @@ public sealed class TrayIconManager : IDisposable
 
         _menu.Items.Add("AsiLiKo'yu Aç", null, (_, _) => OpenRequested?.Invoke());
         _menu.Items.Add(new WinForms.ToolStripSeparator());
-        _menu.Items.Add("📁 Ekran Görüntüleri Klasörü", null, (_, _) => OpenScreenshotsFolderRequested?.Invoke());
+        _menu.Items.Add("Ekran Görüntüleri Klasörü", null, (_, _) => OpenScreenshotsFolderRequested?.Invoke());
         _menu.Items.Add(new WinForms.ToolStripSeparator());
 
         _alwaysOnTopItem = new WinForms.ToolStripMenuItem("Her Zaman Üstte")
@@ -64,7 +64,7 @@ public sealed class TrayIconManager : IDisposable
         };
         _menu.Items.Add(_alwaysOnTopItem);
 
-        _pauseItem = new WinForms.ToolStripMenuItem("⏸ Programı Duraklat");
+        _pauseItem = new WinForms.ToolStripMenuItem("Programı Duraklat");
         _pauseItem.Click += (_, _) => PauseToggled?.Invoke();
         _menu.Items.Add(_pauseItem);
 
@@ -110,7 +110,7 @@ public sealed class TrayIconManager : IDisposable
     {
         if (_pauseItem is not null)
         {
-            _pauseItem.Text = isPaused ? "▶ Programı Sürdür" : "⏸ Programı Duraklat";
+            _pauseItem.Text = isPaused ? "Programı Sürdür" : "Programı Duraklat";
         }
         if (_notifyIcon is not null)
         {

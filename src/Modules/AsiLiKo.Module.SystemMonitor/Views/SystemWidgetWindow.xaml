@@ -21,29 +21,29 @@
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <!-- CPU Bölümü (Sabit genişlik ile titremeyi önler) -->
             <StackPanel Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
-                <TextBlock Text="⚡" FontSize="12.5" Margin="0,0,3,0" VerticalAlignment="Center" Foreground="#F59E0B"/>
-                <TextBlock Text="CPU" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#9898B0" FontSize="12.5" Margin="0,0,2,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="CpuIcon" Text="⚡" FontSize="12.5" Margin="0,0,3,0" VerticalAlignment="Center" Foreground="#F59E0B"/>
+                <TextBlock x:Name="CpuLabel" Text="CPU" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#9898B0" FontSize="12.5" Margin="0,0,2,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="CpuText" Text="%0" Width="40" TextAlignment="Right" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#34D399" FontSize="12.5" VerticalAlignment="Center"/>
             </StackPanel>
 
-            <Rectangle Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <Rectangle x:Name="Sep1" Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
 
             <!-- RAM Bölümü (Sabit genişlik ile titremeyi önler) -->
             <StackPanel Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
-                <TextBlock Text="🧠" FontSize="12.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
-                <TextBlock Text="RAM" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#9898B0" FontSize="12.5" Margin="0,0,2,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="RamIcon" Text="🧠" FontSize="12.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="RamLabel" Text="RAM" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#9898B0" FontSize="12.5" Margin="0,0,2,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="RamText" Text="%0" Width="40" TextAlignment="Right" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#60A5FA" FontSize="12.5" VerticalAlignment="Center"/>
             </StackPanel>
 
             <!-- Ping (Opsiyonel) -->
             <StackPanel x:Name="PingPanel" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
-                <Rectangle Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
-                <TextBlock Text="📶" FontSize="11.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
+                <Rectangle x:Name="Sep2" Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="PingIcon" Text="📶" FontSize="11.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
                 <TextBlock x:Name="PingText" Text="0 ms" Width="48" TextAlignment="Right" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#A78BFA" FontSize="12.5" VerticalAlignment="Center"/>
             </StackPanel>
 
             <!-- Ağ Hızı Bölümü (Seçilen Adaptörler Listesi) -->
-            <Rectangle Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+            <Rectangle x:Name="Sep3" Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
             <ItemsControl x:Name="NetworkItemsControl">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -63,26 +63,26 @@
                                            FontFamily="Segoe UI"
                                            FontWeight="Bold"
                                            Foreground="{Binding StatusBrush}"
-                                           FontSize="12"
+                                           FontSize="{Binding AdapterFontSize}"
                                            Margin="0,0,4,0"
                                            VerticalAlignment="Center"/>
                                 <!-- İndirme Hızı (Sabit Alan) -->
-                                <Border Width="70" VerticalAlignment="Center">
+                                <Border Width="{Binding SpeedColumnWidth}" VerticalAlignment="Center">
                                     <TextBlock Text="{Binding DownloadSpeedText}"
                                                FontFamily="Segoe UI"
                                                FontWeight="SemiBold"
                                                Foreground="#38BDF8"
-                                               FontSize="12.5"
+                                               FontSize="{Binding SpeedFontSize}"
                                                TextAlignment="Right"
                                                VerticalAlignment="Center"/>
                                 </Border>
                                 <!-- Yükleme Hızı (Sabit Alan) -->
-                                <Border Width="70" Margin="3,0,0,0" VerticalAlignment="Center" Visibility="{Binding UploadVisibility}">
+                                <Border Width="{Binding SpeedColumnWidth}" Margin="3,0,0,0" VerticalAlignment="Center" Visibility="{Binding UploadVisibility}">
                                     <TextBlock Text="{Binding UploadSpeedText}"
                                                FontFamily="Segoe UI"
                                                FontWeight="SemiBold"
                                                Foreground="#A78BFA"
-                                               FontSize="12.5"
+                                               FontSize="{Binding SpeedFontSize}"
                                                TextAlignment="Right"
                                                VerticalAlignment="Center"/>
                                 </Border>
@@ -94,8 +94,8 @@
 
             <!-- Adaptör seçilmemişse Genel Ağ Hızı (Sabit Alan) -->
             <StackPanel x:Name="GenericNetPanel" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="🌐" FontSize="12.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
-                <Border Width="70" VerticalAlignment="Center">
+                <TextBlock x:Name="GenericNetIcon" Text="🌐" FontSize="12.5" Margin="0,0,3,0" VerticalAlignment="Center"/>
+                <Border x:Name="GenericDownloadBorder" Width="70" VerticalAlignment="Center">
                     <TextBlock x:Name="GenericDownloadText" Text="↓0 B/s" FontFamily="Segoe UI" FontWeight="SemiBold" Foreground="#38BDF8" FontSize="12.5" TextAlignment="Right" VerticalAlignment="Center"/>
                 </Border>
                 <Border x:Name="GenericUploadBorder" Width="70" Margin="3,0,0,0" VerticalAlignment="Center">

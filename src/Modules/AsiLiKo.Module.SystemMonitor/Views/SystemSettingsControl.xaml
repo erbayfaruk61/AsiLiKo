@@ -69,9 +69,14 @@
                            Margin="0,0,0,12"/>
 
                 <CheckBox x:Name="ShowWidgetCheck" Content="Görev çubuğunda CPU/RAM/Ağ widget'ını göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowAllMonitorsCheck" Content="Widget'ı tüm monitörlerin görev çubuğunda göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowPingCheck" Content="Google DNS ping gecikmesini göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowUploadSpeedCheck" Content="Yükleme (Upload) hızını da göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+
+                <!-- Widget Yazı Boyutu (Punto) Slider -->
+                <TextBlock x:Name="FontSizeLabel" Text="Yazı Boyutu (Punto): 12.5 pt" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                <Slider x:Name="FontSizeSlider" Minimum="10" Maximum="18" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,0,0,12" ValueChanged="FontSizeSlider_ValueChanged"/>
 
                 <!-- Sol Kenar Boşluğu Slider -->
                 <TextBlock x:Name="OffsetLabel" Text="Sol Kenar Boşluğu: 12 px" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>

@@ -231,6 +231,12 @@
                               Margin="0,0,0,10"
                               Click="SettingCheck_Changed"/>
 
+                    <!-- Tüm Monitörlerde Gösterim -->
+                    <CheckBox x:Name="ShowOnAllMonitorsCheck"
+                              Content="Pil widget'ını tüm monitörlerin görev çubuğunda göster"
+                              Margin="0,0,0,10"
+                              Click="SettingCheck_Changed"/>
+
                     <!-- Yenileme Sıklığı -->
                     <TextBlock x:Name="PollIntervalLabel"
                                Text="Yenileme Sıklığı: 5 sn"

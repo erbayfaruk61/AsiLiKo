@@ -28,9 +28,14 @@ public partial class SystemSettingsControl : WpfUserControl
 
         _isLoading = true;
         ShowWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
+        ShowAllMonitorsCheck.IsChecked = _settings.ShowOnAllMonitors;
         ShowPingCheck.IsChecked = _settings.ShowPing;
         ShowUploadSpeedCheck.IsChecked = _settings.ShowUploadSpeed;
         HighCpuNotifyCheck.IsChecked = _settings.NotifyHighCpu;
+
+        double fs = _settings.WidgetFontSize > 0 ? _settings.WidgetFontSize : 12.5;
+        FontSizeSlider.Value = fs;
+        FontSizeLabel.Text = $"Yazı Boyutu (Punto): {fs:F1} pt";
 
         OffsetSlider.Value = _settings.OffsetLeftPx;
         OffsetLabel.Text = $"Sol Kenar Boşluğu: {_settings.OffsetLeftPx} px";
@@ -86,9 +91,19 @@ public partial class SystemSettingsControl : WpfUserControl
     {
         if (_isLoading) return;
         _settings.ShowTaskbarWidget = ShowWidgetCheck.IsChecked == true;
+        _settings.ShowOnAllMonitors = ShowAllMonitorsCheck.IsChecked == true;
         _settings.ShowPing = ShowPingCheck.IsChecked == true;
         _settings.ShowUploadSpeed = ShowUploadSpeedCheck.IsChecked == true;
         _settings.NotifyHighCpu = HighCpuNotifyCheck.IsChecked == true;
+        _onSettingsChanged?.Invoke();
+    }
+
+    private void FontSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_isLoading) return;
+        double val = Math.Round(e.NewValue * 2) / 2.0;
+        FontSizeLabel.Text = $"Yazı Boyutu (Punto): {val:F1} pt";
+        _settings.WidgetFontSize = val;
         _onSettingsChanged?.Invoke();
     }
 
