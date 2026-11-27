@@ -131,6 +131,12 @@ public partial class App : System.Windows.Application
         systemMonitorModule.InitializeAsync(_services).GetAwaiter().GetResult();
         Log("SystemMonitorModule kaydedildi.");
 
+        Log("FileeModule kaydediliyor...");
+        var fileeModule = new AsiLiKo.Module.Filee.FileeModule();
+        loader.Register(fileeModule);
+        fileeModule.InitializeAsync(_services).GetAwaiter().GetResult();
+        Log("FileeModule kaydedildi.");
+
         // ── Güncelleme servisi başlat ──────────────────────────────────────────────
         update.UpdateAvailable += info =>
         {

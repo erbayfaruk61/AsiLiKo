@@ -6,7 +6,7 @@ namespace AsiLiKo.Core;
 
 public sealed class GlobalSettings
 {
-    public List<string> EnabledModuleIds { get; set; } = ["battery-monitor", "system-monitor", "window-manager", "screen-capture"];
+    public List<string> EnabledModuleIds { get; set; } = ["battery-monitor", "system-monitor", "window-manager", "screen-capture", "filee"];
     public string Theme { get; set; } = "Dark";
     public string Language { get; set; } = "tr-TR";
     public bool StartWithWindows { get; set; } = false;

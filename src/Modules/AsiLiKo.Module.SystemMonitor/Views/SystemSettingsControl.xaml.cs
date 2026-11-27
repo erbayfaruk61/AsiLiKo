@@ -42,6 +42,7 @@ public partial class SystemSettingsControl : WpfUserControl
         double fs = _settings.WidgetFontSize > 0 ? _settings.WidgetFontSize : 12.5;
         FontSizeSlider.Value = fs;
         FontSizeLabel.Text = $"Yazı Boyutu (Punto): {fs:F1} pt";
+        FontSizeSlider.ValueChanged += FontSizeSlider_ValueChanged;
 
         OffsetSlider.Value = _settings.OffsetLeftPx;
         OffsetLabel.Text = $"Sol Kenar Boşluğu: {_settings.OffsetLeftPx} px";
