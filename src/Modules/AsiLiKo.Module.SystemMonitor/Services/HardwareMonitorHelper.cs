@@ -1,5 +1,7 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
+using LibreHardwareMonitor.Hardware;
 
 namespace AsiLiKo.Module.SystemMonitor.Services;
 
@@ -80,9 +82,6 @@ internal static class HardwareMonitorHelper
     [DllImport("nvml.dll", EntryPoint = "nvmlInit_v2")]
     private static extern int NvmlInit();
 
-    [DllImport("nvml.dll", EntryPoint = "nvmlShutdown")]
-    private static extern int NvmlShutdown();
-
     [DllImport("nvml.dll", EntryPoint = "nvmlDeviceGetHandleByIndex_v2")]
     private static extern int NvmlDeviceGetHandleByIndex(uint index, out nint device);
 
@@ -95,44 +94,144 @@ internal static class HardwareMonitorHelper
 
     public static int? GetGpuTemperature()
     {
-        if (_nvmlUnavailable) return null;
+        if (!_nvmlUnavailable)
+        {
+            try
+            {
+                if (!_nvmlInitialized)
+                {
+                    int initRes = NvmlInit();
+                    if (initRes != 0)
+                    {
+                        _nvmlUnavailable = true;
+                    }
+                    else if (NvmlDeviceGetHandleByIndex(0, out _nvmlDevice) != 0 || _nvmlDevice == nint.Zero)
+                    {
+                        _nvmlUnavailable = true;
+                    }
+                    else
+                    {
+                        _nvmlInitialized = true;
+                    }
+                }
+
+                if (_nvmlInitialized && NvmlDeviceGetTemperature(_nvmlDevice, 0, out uint temp) == 0 && temp is > 0 and < 150)
+                {
+                    return (int)temp;
+                }
+            }
+            catch
+            {
+                _nvmlUnavailable = true;
+            }
+        }
+
+        // Yedek: LibreHardwareMonitor üzerinden GPU oku
+        return GetGpuTemperatureFromLhm();
+    }
+
+    // ─── CPU Temperature via LibreHardwareMonitor (Ring0 MSR Core Temp) ──────
+    private static Computer? _lhmComputer;
+    private static bool _lhmInitialized;
+    private static readonly object _lhmLock = new();
+
+    private static void EnsureLhmOpen()
+    {
+        if (_lhmInitialized) return;
+        lock (_lhmLock)
+        {
+            if (_lhmInitialized) return;
+            try
+            {
+                _lhmComputer = new Computer
+                {
+                    IsCpuEnabled = true,
+                    IsGpuEnabled = true,
+                    IsMotherboardEnabled = true,
+                    IsControllerEnabled = true
+                };
+                _lhmComputer.Open();
+                _lhmInitialized = true;
+            }
+            catch
+            {
+                _lhmInitialized = true;
+            }
+        }
+    }
+
+    public static int? GetCpuTemperature()
+    {
+        EnsureLhmOpen();
+
+        if (_lhmComputer != null)
+        {
+            try
+            {
+                lock (_lhmLock)
+                {
+                    var cpu = _lhmComputer.Hardware.FirstOrDefault(h => h.HardwareType == HardwareType.Cpu);
+                    if (cpu != null)
+                    {
+                        cpu.Update();
+
+                        // 1. Tercih: CPU Package
+                        var pkg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase));
+                        if (pkg?.Value.HasValue == true && pkg.Value.Value is > 10 and < 125)
+                        {
+                            return (int)Math.Round(pkg.Value.Value);
+                        }
+
+                        // 2. Tercih: Core Average / Core Max
+                        var avg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && (s.Name.Contains("Average", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase)));
+                        if (avg?.Value.HasValue == true && avg.Value.Value is > 10 and < 125)
+                        {
+                            return (int)Math.Round(avg.Value.Value);
+                        }
+
+                        // 3. Tercih: Herhangi bir çekirdek sıcaklığı
+                        var anyCore = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value is > 10 and < 125).ToList();
+                        if (anyCore.Count > 0)
+                        {
+                            return (int)Math.Round(anyCore.Average(c => c.Value!.Value));
+                        }
+                    }
+                }
+            }
+            catch { }
+        }
+
+        // Yedek: ACPI Thermal Zone
+        return GetAcpiThermalZoneTemp();
+    }
+
+    private static int? GetGpuTemperatureFromLhm()
+    {
+        EnsureLhmOpen();
+        if (_lhmComputer == null) return null;
 
         try
         {
-            if (!_nvmlInitialized)
+            lock (_lhmLock)
             {
-                int initRes = NvmlInit();
-                if (initRes != 0)
+                var gpu = _lhmComputer.Hardware.FirstOrDefault(h => h.HardwareType == HardwareType.GpuNvidia || h.HardwareType == HardwareType.GpuAmd);
+                if (gpu != null)
                 {
-                    _nvmlUnavailable = true;
-                    return null;
+                    gpu.Update();
+                    var core = gpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Core", StringComparison.OrdinalIgnoreCase));
+                    if (core?.Value.HasValue == true && core.Value.Value is > 10 and < 125)
+                    {
+                        return (int)Math.Round(core.Value.Value);
+                    }
                 }
-
-                if (NvmlDeviceGetHandleByIndex(0, out _nvmlDevice) != 0 || _nvmlDevice == nint.Zero)
-                {
-                    _nvmlUnavailable = true;
-                    return null;
-                }
-
-                _nvmlInitialized = true;
-            }
-
-            // sensorType = 0 (NVML_TEMPERATURE_GPU)
-            if (NvmlDeviceGetTemperature(_nvmlDevice, 0, out uint temp) == 0 && temp is > 0 and < 150)
-            {
-                return (int)temp;
             }
         }
-        catch
-        {
-            _nvmlUnavailable = true;
-        }
+        catch { }
 
         return null;
     }
 
-    // ─── CPU / System Thermal Zone Temperature ──────────────────────────────
-    public static int? GetCpuTemperature()
+    private static int? GetAcpiThermalZoneTemp()
     {
         try
         {
@@ -161,5 +260,18 @@ internal static class HardwareMonitorHelper
         catch { }
 
         return null;
+    }
+
+    public static void Dispose()
+    {
+        lock (_lhmLock)
+        {
+            try
+            {
+                _lhmComputer?.Close();
+                _lhmComputer = null;
+            }
+            catch { }
+        }
     }
 }
