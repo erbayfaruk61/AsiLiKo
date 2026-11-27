@@ -18,11 +18,28 @@ public partial class DonutOverlayWindow : Window
     private readonly INotificationService? _notifier;
     private Border? _highlightedSlot;
 
-    // Win32 UIPI ve DragAcceptFiles
-    private const int WM_DROPFILES       = 0x0233;
-    private const int WM_COPYDATA        = 0x004A;
-    private const int WM_COPYGLOBALDATA  = 0x0049;
-    private const uint MSGFLT_ALLOW      = 1;
+    // Win32 Sabitleri
+    private const int GWL_EXSTYLE       = -20;
+    private const int WS_EX_NOACTIVATE  = 0x08000000;
+    private const int SW_SHOWNOACTIVATE = 4;
+
+    private const int WM_DROPFILES      = 0x0233;
+    private const int WM_COPYDATA       = 0x004A;
+    private const int WM_COPYGLOBALDATA = 0x0049;
+    private const uint MSGFLT_ALLOW     = 1;
+
+    [DllImport("user32.dll")]
+    private static extern int GetWindowLong(nint hwnd, int index);
+
+    [DllImport("user32.dll")]
+    private static extern int SetWindowLong(nint hwnd, int index, int newStyle);
+
+    [DllImport("user32.dll")]
+    private static extern bool ShowWindow(nint hWnd, int nCmdShow);
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT lpPoint);
 
     [DllImport("shell32.dll", CharSet = CharSet.Auto)]
     private static extern void DragAcceptFiles(nint hwnd, bool fAccept);
@@ -64,15 +81,19 @@ public partial class DonutOverlayWindow : Window
         nint hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == nint.Zero) return;
 
-        // UIPI Güvenlik filtresini del
+        // 1. WS_EX_NOACTIVATE ekle: Asla odağı çalmasın, Explorer'ın sürükleme oturumunu bozmasın!
+        int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+        SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE);
+
+        // 2. UIPI Güvenlik filtresini del
         ChangeWindowMessageFilterEx(hwnd, (uint)WM_DROPFILES, MSGFLT_ALLOW, nint.Zero);
         ChangeWindowMessageFilterEx(hwnd, (uint)WM_COPYDATA, MSGFLT_ALLOW, nint.Zero);
         ChangeWindowMessageFilterEx(hwnd, (uint)WM_COPYGLOBALDATA, MSGFLT_ALLOW, nint.Zero);
 
-        // Win32 seviyesinde dosya sürükle-bırak kabul et
+        // 3. Win32 seviyesinde dosya sürükle-bırak kabul et
         DragAcceptFiles(hwnd, true);
 
-        // Pencere mesaj döngüsüne kanca tak
+        // 4. Pencere mesaj döngüsüne kanca tak
         var source = HwndSource.FromHwnd(hwnd);
         source?.AddHook(WndProc);
     }
@@ -128,20 +149,33 @@ public partial class DonutOverlayWindow : Window
         }
     }
 
-    public void ShowAtCursor(Point screenPoint)
+    public void ShowAtCursor(Point? passedPoint = null)
     {
+        // Anlık gerçek imleç pozisyonunu al
+        GetCursorPos(out POINT cur);
+        double screenX = passedPoint?.X ?? cur.X;
+        double screenY = passedPoint?.Y ?? cur.Y;
+
         var source = PresentationSource.FromVisual(this);
         double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
         double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
 
-        // Fiziksel pikseli WPF birimine dönüştür
-        double logicalX = screenPoint.X / dpiX;
-        double logicalY = screenPoint.Y / dpiY;
+        double logicalX = screenX / dpiX;
+        double logicalY = screenY / dpiY;
 
         Left = logicalX - (Width / 2);
         Top = logicalY - (Height / 2);
-        Show();
-        Activate();
+
+        nint hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd != nint.Zero)
+        {
+            // Odağı çalmadan göster (Explorer drag oturumunu kesmez)
+            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+        }
+        else
+        {
+            Show();
+        }
     }
 
     private void Window_DragEnter(object sender, DragEventArgs e) => HandleDrag(e);

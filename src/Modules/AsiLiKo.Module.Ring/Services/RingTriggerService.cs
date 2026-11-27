@@ -128,8 +128,7 @@ public sealed class RingTriggerService : IDisposable
             if (_overlayWindow is null) return;
             if (_overlayWindow.IsVisible) return;
 
-            Point targetPos = pos ?? GetCurrentCursorPosition();
-            _overlayWindow.ShowAtCursor(targetPos);
+            _overlayWindow.ShowAtCursor(pos);
         });
     }
 
