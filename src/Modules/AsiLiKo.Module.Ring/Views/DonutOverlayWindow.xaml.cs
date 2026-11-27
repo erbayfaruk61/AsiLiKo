@@ -5,9 +5,14 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Shapes;
 using AsiLiKo.Contracts;
 using AsiLiKo.Module.Ring.Models;
 using AsiLiKo.Module.Ring.Services;
+using WpfPath = System.Windows.Shapes.Path;
+using WpfColor = System.Windows.Media.Color;
+using WpfPoint = System.Windows.Point;
+using WpfBrushes = System.Windows.Media.Brushes;
 
 namespace AsiLiKo.Module.Ring.Views;
 
@@ -16,13 +21,28 @@ public partial class DonutOverlayWindow : Window
     private readonly ImageConvertService _converter = new();
     private readonly RingSettings _settings;
     private readonly INotificationService? _notifier;
-    private Border? _highlightedSlot;
 
-    // Win32 Sabitleri
+    private sealed record DonutSlice(
+        string Format,
+        string Subtitle,
+        WpfColor AccentColor,
+        double StartAngleDeg,
+        double EndAngleDeg,
+        WpfPath PathVisual,
+        StackPanel LabelPanel);
+
+    private readonly List<DonutSlice> _slices = [];
+    private DonutSlice? _highlightedSlice;
+
+    private const double CenterX = 155.0;
+    private const double CenterY = 155.0;
+    private const double InnerRadius = 54.0;
+    private const double OuterRadius = 138.0;
+    private const double HoverOuterRadius = 146.0;
+
+    // Win32 UIPI ve DragAcceptFiles
     private const int GWL_EXSTYLE       = -20;
     private const int WS_EX_NOACTIVATE  = 0x08000000;
-    private const int SW_SHOWNOACTIVATE = 4;
-
     private const int WM_DROPFILES      = 0x0233;
     private const int WM_COPYDATA       = 0x004A;
     private const int WM_COPYGLOBALDATA = 0x0049;
@@ -33,9 +53,6 @@ public partial class DonutOverlayWindow : Window
 
     [DllImport("user32.dll")]
     private static extern int SetWindowLong(nint hwnd, int index, int newStyle);
-
-    [DllImport("user32.dll")]
-    private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint hwnd);
@@ -57,11 +74,7 @@ public partial class DonutOverlayWindow : Window
     private static extern void DragFinish(nint hDrop);
 
     [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool ChangeWindowMessageFilterEx(
-        nint hWnd,
-        uint message,
-        uint action,
-        nint pChangeFilterStruct);
+    private static extern bool ChangeWindowMessageFilterEx(nint hWnd, uint message, uint action, nint pChangeFilterStruct);
 
     [StructLayout(LayoutKind.Sequential)]
     private struct POINT
@@ -75,6 +88,105 @@ public partial class DonutOverlayWindow : Window
         _settings = settings;
         _notifier = notifier;
         InitializeComponent();
+        BuildDonutSlices();
+    }
+
+    private void BuildDonutSlices()
+    {
+        SlicesCanvas.Children.Clear();
+        _slices.Clear();
+
+        var items = new (string Format, string Sub, WpfColor Color)[]
+        {
+            ("PNG",  "Kayıpsız", WpfColor.FromRgb(0x38, 0xBD, 0xF8)), // Gökyüzü Mavisi
+            ("JPG",  "Standart", WpfColor.FromRgb(0x10, 0xB9, 0x81)), // Zümrüt Yeşili
+            ("WEBP", "Web Hafif", WpfColor.FromRgb(0xF5, 0x9E, 0x0B)), // Kehribar
+            ("PDF",  "Belge",    WpfColor.FromRgb(0xEF, 0x44, 0x44)), // Kırmızı
+            ("ICO",  "Simge",    WpfColor.FromRgb(0x8B, 0x5C, 0xF6)), // İndigo/Mor
+            ("BMP",  "Ham",      WpfColor.FromRgb(0x06, 0xB6, 0xD4)), // Camgöbeği
+        };
+
+        double step = 360.0 / items.Length; // 60°
+        double gap = 3.0;
+
+        for (int i = 0; i < items.Length; i++)
+        {
+            // Üstten başlayarak (-90°) saat yönünde yerleştir
+            double centerAngle = -90.0 + (i * step);
+            double startDeg = centerAngle - (step / 2.0) + (gap / 2.0);
+            double endDeg = centerAngle + (step / 2.0) - (gap / 2.0);
+
+            var (fmt, sub, color) = items[i];
+
+            var path = new WpfPath
+            {
+                Data = CreateAnnularSectorGeometry(CenterX, CenterY, InnerRadius, OuterRadius, startDeg, endDeg),
+                Fill = new SolidColorBrush(WpfColor.FromArgb(215, 22, 24, 34)),
+                Stroke = new SolidColorBrush(WpfColor.FromArgb(140, color.R, color.G, color.B)),
+                StrokeThickness = 1.5
+            };
+
+            SlicesCanvas.Children.Add(path);
+
+            // Etiket konumu (dilim ortası)
+            double midRad = centerAngle * Math.PI / 180.0;
+            double labelRadius = (InnerRadius + OuterRadius) / 2.0;
+            double lx = CenterX + labelRadius * Math.Cos(midRad);
+            double ly = CenterY + labelRadius * Math.Sin(midRad);
+
+            var labelPanel = new StackPanel
+            {
+                IsHitTestVisible = false,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+
+            labelPanel.Children.Add(new TextBlock
+            {
+                Text = fmt,
+                FontSize = 13.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(color),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+            });
+            labelPanel.Children.Add(new TextBlock
+            {
+                Text = sub,
+                FontSize = 9,
+                Foreground = new SolidColorBrush(WpfColor.FromRgb(0x94, 0xA3, 0xB8)),
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Center
+            });
+
+            labelPanel.Measure(new Size(100, 100));
+            Canvas.SetLeft(labelPanel, lx - (labelPanel.DesiredSize.Width / 2));
+            Canvas.SetTop(labelPanel, ly - (labelPanel.DesiredSize.Height / 2));
+            SlicesCanvas.Children.Add(labelPanel);
+
+            _slices.Add(new DonutSlice(fmt, sub, color, startDeg, endDeg, path, labelPanel));
+        }
+    }
+
+    private static PathGeometry CreateAnnularSectorGeometry(
+        double cx, double cy, double rInner, double rOuter, double startAngleDeg, double endAngleDeg)
+    {
+        double startRad = startAngleDeg * Math.PI / 180.0;
+        double endRad = endAngleDeg * Math.PI / 180.0;
+
+        WpfPoint p1 = new(cx + rOuter * Math.Cos(startRad), cy + rOuter * Math.Sin(startRad));
+        WpfPoint p2 = new(cx + rOuter * Math.Cos(endRad), cy + rOuter * Math.Sin(endRad));
+        WpfPoint p3 = new(cx + rInner * Math.Cos(endRad), cy + rInner * Math.Sin(endRad));
+        WpfPoint p4 = new(cx + rInner * Math.Cos(startRad), cy + rInner * Math.Sin(startRad));
+
+        bool isLargeArc = (endAngleDeg - startAngleDeg) > 180.0;
+
+        var figure = new PathFigure { StartPoint = p1, IsClosed = true };
+        figure.Segments.Add(new ArcSegment(p2, new Size(rOuter, rOuter), 0, isLargeArc, SweepDirection.Clockwise, true));
+        figure.Segments.Add(new LineSegment(p3, true));
+        figure.Segments.Add(new ArcSegment(p4, new Size(rInner, rInner), 0, isLargeArc, SweepDirection.Counterclockwise, true));
+
+        var geom = new PathGeometry();
+        geom.Figures.Add(figure);
+        return geom;
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -84,19 +196,14 @@ public partial class DonutOverlayWindow : Window
         nint hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == nint.Zero) return;
 
-        // 1. WS_EX_NOACTIVATE ekle: Asla odağı çalmasın, Explorer'ın sürükleme oturumunu bozmasın!
         int exStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
         SetWindowLong(hwnd, GWL_EXSTYLE, exStyle | WS_EX_NOACTIVATE);
 
-        // 2. UIPI Güvenlik filtresini del
         ChangeWindowMessageFilterEx(hwnd, (uint)WM_DROPFILES, MSGFLT_ALLOW, nint.Zero);
         ChangeWindowMessageFilterEx(hwnd, (uint)WM_COPYDATA, MSGFLT_ALLOW, nint.Zero);
         ChangeWindowMessageFilterEx(hwnd, (uint)WM_COPYGLOBALDATA, MSGFLT_ALLOW, nint.Zero);
 
-        // 3. Win32 seviyesinde dosya sürükle-bırak kabul et
         DragAcceptFiles(hwnd, true);
-
-        // 4. Pencere mesaj döngüsüne kanca tak
         var source = HwndSource.FromHwnd(hwnd);
         source?.AddHook(WndProc);
     }
@@ -126,20 +233,18 @@ public partial class DonutOverlayWindow : Window
                 sb.Clear();
                 DragQueryFile(hDrop, i, sb, (uint)sb.Capacity);
                 string path = sb.ToString();
-                if (!string.IsNullOrEmpty(path))
-                    files.Add(path);
+                if (!string.IsNullOrEmpty(path)) files.Add(path);
             }
 
-            // Fare bırakma koordinatını tespit et
             DragQueryPoint(hDrop, out POINT pt);
 
-            var source = PresentationSource.FromVisual(this);
-            double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-            double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+            nint hwnd = new WindowInteropHelper(this).Handle;
+            double dpiScale = hwnd != nint.Zero ? GetDpiForWindow(hwnd) / 96.0 : 1.0;
+            if (dpiScale <= 0) dpiScale = 1.0;
 
-            var clientPos = new Point(pt.X / dpiX, pt.Y / dpiY);
-            var targetSlot = FindHoveredSlot(clientPos) ?? _highlightedSlot;
-            string targetFormat = targetSlot?.Tag?.ToString() ?? "PNG";
+            var clientPos = new WpfPoint(pt.X / dpiScale, pt.Y / dpiScale);
+            var targetSlice = FindHoveredSlice(clientPos) ?? _highlightedSlice;
+            string targetFormat = targetSlice?.Format ?? "PNG";
 
             Hide();
             ResetHighlight();
@@ -152,38 +257,30 @@ public partial class DonutOverlayWindow : Window
         }
     }
 
-    public void ShowAtCursor(Point? passedPoint = null)
+    public void ShowAtCursor(WpfPoint? passedPoint = null)
     {
-        // Anlık gerçek imleç pozisyonunu al
         GetCursorPos(out POINT cur);
         double screenX = passedPoint?.X ?? cur.X;
         double screenY = passedPoint?.Y ?? cur.Y;
 
         nint hwnd = new WindowInteropHelper(this).EnsureHandle();
         double dpiScale = 1.0;
-
         if (hwnd != nint.Zero)
         {
             uint dpi = GetDpiForWindow(hwnd);
             if (dpi > 0) dpiScale = dpi / 96.0;
         }
-        else
-        {
-            var source = PresentationSource.FromVisual(this);
-            dpiScale = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-        }
 
-        double logicalX = screenX / dpiScale;
-        double logicalY = screenY / dpiScale;
+        Left = (screenX / dpiScale) - (Width / 2);
+        Top = (screenY / dpiScale) - (Height / 2);
 
-        Left = logicalX - (Width / 2);
-        Top = logicalY - (Height / 2);
-
+        ResetHighlight();
         Show();
     }
 
     private void Window_DragEnter(object sender, DragEventArgs e) => HandleDrag(e);
     private void Window_DragOver(object sender, DragEventArgs e) => HandleDrag(e);
+    private void Window_DragLeave(object sender, DragEventArgs e) => ResetHighlight();
 
     private void HandleDrag(DragEventArgs e)
     {
@@ -191,9 +288,7 @@ public partial class DonutOverlayWindow : Window
         {
             e.Effects = DragDropEffects.Copy;
             e.Handled = true;
-
-            var pos = e.GetPosition(this);
-            UpdateHighlight(pos);
+            UpdateHighlight(e.GetPosition(this));
         }
         else
         {
@@ -201,51 +296,77 @@ public partial class DonutOverlayWindow : Window
         }
     }
 
-    private void Window_DragLeave(object sender, DragEventArgs e) => ResetHighlight();
-
-    private void UpdateHighlight(Point pos)
+    private void UpdateHighlight(WpfPoint pos)
     {
-        Border? hovered = FindHoveredSlot(pos);
-        if (_highlightedSlot != hovered)
+        var hovered = FindHoveredSlice(pos);
+        if (_highlightedSlice != hovered)
         {
             ResetHighlight();
-            _highlightedSlot = hovered;
-            if (_highlightedSlot is not null)
+            _highlightedSlice = hovered;
+            if (_highlightedSlice is not null)
             {
-                _highlightedSlot.Opacity = 1.0;
-                _highlightedSlot.BorderThickness = new Thickness(2.5);
-                string fmt = _highlightedSlot.Tag?.ToString() ?? "";
-                CenterTitleText.Text = fmt;
-                CenterSubtitleText.Text = "Formatına Dönüştür";
-            }
-            else
-            {
-                CenterTitleText.Text = "BURAYA BIRAK";
-                CenterSubtitleText.Text = "Dönüştür";
+                var c = _highlightedSlice.AccentColor;
+                _highlightedSlice.PathVisual.Data = CreateAnnularSectorGeometry(
+                    CenterX, CenterY, InnerRadius, HoverOuterRadius, _highlightedSlice.StartAngleDeg, _highlightedSlice.EndAngleDeg);
+                _highlightedSlice.PathVisual.Fill = new SolidColorBrush(WpfColor.FromArgb(245, (byte)(c.R * 0.28), (byte)(c.G * 0.28), (byte)(c.B * 0.28)));
+                _highlightedSlice.PathVisual.Stroke = new SolidColorBrush(c);
+                _highlightedSlice.PathVisual.StrokeThickness = 2.5;
+
+                CenterCircle.BorderBrush = new SolidColorBrush(c);
+                CenterIconText.Foreground = new SolidColorBrush(c);
+                CenterTitleText.Text = _highlightedSlice.Format;
+                CenterSubtitleText.Text = "Bırak & Dönüştür";
             }
         }
     }
 
     private void ResetHighlight()
     {
-        if (_highlightedSlot is not null)
+        if (_highlightedSlice is not null)
         {
-            _highlightedSlot.Opacity = 0.85;
-            _highlightedSlot.BorderThickness = new Thickness(1.5);
-            _highlightedSlot = null;
+            var c = _highlightedSlice.AccentColor;
+            _highlightedSlice.PathVisual.Data = CreateAnnularSectorGeometry(
+                CenterX, CenterY, InnerRadius, OuterRadius, _highlightedSlice.StartAngleDeg, _highlightedSlice.EndAngleDeg);
+            _highlightedSlice.PathVisual.Fill = new SolidColorBrush(WpfColor.FromArgb(215, 22, 24, 34));
+            _highlightedSlice.PathVisual.Stroke = new SolidColorBrush(WpfColor.FromArgb(140, c.R, c.G, c.B));
+            _highlightedSlice.PathVisual.StrokeThickness = 1.5;
+            _highlightedSlice = null;
         }
+
+        CenterCircle.BorderBrush = new SolidColorBrush(WpfColor.FromArgb(0x40, 0xFF, 0xFF, 0xFF));
+        CenterIconText.Foreground = new SolidColorBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8));
+        CenterTitleText.Text = "BURAYA BIRAK";
+        CenterSubtitleText.Text = "Dönüştür";
     }
 
-    private Border? FindHoveredSlot(Point pos)
+    private DonutSlice? FindHoveredSlice(WpfPoint pos)
     {
-        Border[] slots = [SlotPng, SlotJpg, SlotWebp, SlotPdf, SlotIco, SlotBmp];
-        foreach (var slot in slots)
+        double dx = pos.X - CenterX;
+        double dy = pos.Y - CenterY;
+        double dist = Math.Sqrt(dx * dx + dy * dy);
+
+        // Merkez dairenin içindeyse iptal/nötr bölge
+        if (dist < InnerRadius - 4) return null;
+
+        double angleDeg = Math.Atan2(dy, dx) * 180.0 / Math.PI; // -180 .. +180
+
+        foreach (var slice in _slices)
         {
-            var bounds = slot.TransformToAncestor(this).TransformBounds(new Rect(0, 0, slot.ActualWidth, slot.ActualHeight));
-            if (bounds.Contains(pos))
-                return slot;
+            if (IsAngleBetween(angleDeg, slice.StartAngleDeg - 2.0, slice.EndAngleDeg + 2.0))
+                return slice;
         }
         return null;
+    }
+
+    private static bool IsAngleBetween(double angle, double start, double end)
+    {
+        // Açıları [-180, 180) veya [0, 360) normalize et
+        double a = ((angle % 360) + 360) % 360;
+        double s = ((start % 360) + 360) % 360;
+        double e = ((end % 360) + 360) % 360;
+
+        if (s <= e) return a >= s && a <= e;
+        return a >= s || a <= e;
     }
 
     private void Window_Drop(object sender, DragEventArgs e)
@@ -257,14 +378,13 @@ public partial class DonutOverlayWindow : Window
         }
 
         string[]? files = e.Data.GetData(DataFormats.FileDrop) as string[];
-        var targetSlot = _highlightedSlot ?? FindHoveredSlot(e.GetPosition(this));
-        string targetFormat = targetSlot?.Tag?.ToString() ?? "PNG";
+        var targetSlice = _highlightedSlice ?? FindHoveredSlice(e.GetPosition(this));
 
         Hide();
         ResetHighlight();
 
-        if (files is null || files.Length == 0) return;
-        ProcessDroppedFiles(files, targetFormat);
+        if (targetSlice is null || files is null || files.Length == 0) return;
+        ProcessDroppedFiles(files, targetSlice.Format);
     }
 
     private async void ProcessDroppedFiles(string[] files, string targetFormat)
@@ -280,7 +400,7 @@ public partial class DonutOverlayWindow : Window
                 if (targetFormat == "PDF" && files.Length > 1)
                 {
                     string pdf = _converter.ConvertImagesToSinglePdf(files, targetDir);
-                    _notifier?.ShowInfo("AsiLiKo Ring", $"{files.Length} görsel tek bir PDF olarak kaydedildi:\n{Path.GetFileName(pdf)}");
+                    _notifier?.ShowInfo("AsiLiKo Ring", $"{files.Length} görsel tek bir PDF olarak kaydedildi:\n{System.IO.Path.GetFileName(pdf)}");
                     return;
                 }
 
@@ -298,7 +418,7 @@ public partial class DonutOverlayWindow : Window
 
                 if (convertedCount == 1)
                 {
-                    _notifier?.ShowInfo("AsiLiKo Ring", $"Dönüştürme tamamlandı ({targetFormat}):\n{Path.GetFileName(lastFile)}");
+                    _notifier?.ShowInfo("AsiLiKo Ring", $"Dönüştürme tamamlandı ({targetFormat}):\n{System.IO.Path.GetFileName(lastFile)}");
                 }
                 else if (convertedCount > 1)
                 {

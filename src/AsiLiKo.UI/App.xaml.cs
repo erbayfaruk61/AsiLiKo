@@ -197,6 +197,16 @@ public partial class App : System.Windows.Application
             }
         });
         _tray.ExitRequested    += () => Dispatcher.Invoke(() => ExitApp());
+        _tray.TopmostRefreshRequested += () =>
+        {
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(40);
+                Dispatcher.Invoke(RefreshTopmostWidgets);
+                await Task.Delay(120);
+                Dispatcher.Invoke(RefreshTopmostWidgets);
+            });
+        };
         _tray.Initialize();
         _tray.SetAlwaysOnTopState(settings.Global.AlwaysOnTop);
         Log("TrayIcon kuruldu.");
@@ -309,11 +319,29 @@ public partial class App : System.Windows.Application
 
     private sealed class RingHelperNotifier : INotificationService, IDisposable
     {
-        private readonly System.Windows.Forms.NotifyIcon _icon = new()
+        private readonly System.Windows.Forms.NotifyIcon _icon;
+
+        public RingHelperNotifier()
         {
-            Icon = System.Drawing.SystemIcons.Application,
-            Visible = false
-        };
+            System.Drawing.Icon? appIcon = null;
+            try
+            {
+                var uri = new Uri("pack://application:,,,/AsiLiKo;component/Assets/app.ico");
+                var streamInfo = System.Windows.Application.GetResourceStream(uri);
+                if (streamInfo?.Stream is not null)
+                {
+                    appIcon = new System.Drawing.Icon(streamInfo.Stream, 32, 32);
+                }
+            }
+            catch { }
+
+            _icon = new System.Windows.Forms.NotifyIcon
+            {
+                Icon = appIcon ?? System.Drawing.SystemIcons.Application,
+                Text = "AsiLiKo",
+                Visible = false
+            };
+        }
 
         public void ShowInfo(string title, string message, int durationMs = 4000) => ShowBalloon(title, message, durationMs);
         public void ShowWarning(string title, string message, int durationMs = 5000) => ShowBalloon(title, message, durationMs);
@@ -334,6 +362,25 @@ public partial class App : System.Windows.Application
         }
 
         public void Dispose() => _icon.Dispose();
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
+    private static void RefreshTopmostWidgets()
+    {
+        if (Current is null) return;
+        foreach (Window w in Current.Windows)
+        {
+            if (w.IsVisible && w.Topmost && w is not MainShellWindow)
+            {
+                var hwnd = new System.Windows.Interop.WindowInteropHelper(w).Handle;
+                if (hwnd != nint.Zero)
+                {
+                    SetWindowPos(hwnd, new nint(-1), 0, 0, 0, 0, 0x0002 | 0x0001 | 0x0010 | 0x0040);
+                }
+            }
+        }
     }
 
     private void ExitApp()

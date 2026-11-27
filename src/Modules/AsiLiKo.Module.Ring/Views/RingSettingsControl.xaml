@@ -51,9 +51,9 @@
                     </StackPanel>
 
                     <ComboBox x:Name="TriggerKeyCombo" Grid.Column="1" SelectionChanged="TriggerKeyCombo_SelectionChanged" Height="30">
-                        <ComboBoxItem Content="Ctrl (Varsayılan)" Tag="Ctrl" IsSelected="True"/>
+                        <ComboBoxItem Content="Shift (Varsayılan)" Tag="Shift" IsSelected="True"/>
+                        <ComboBoxItem Content="Ctrl" Tag="Ctrl"/>
                         <ComboBoxItem Content="Alt" Tag="Alt"/>
-                        <ComboBoxItem Content="Shift" Tag="Shift"/>
                     </ComboBox>
                 </Grid>
 

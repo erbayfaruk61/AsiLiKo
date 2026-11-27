@@ -5,9 +5,9 @@ public sealed class RingSettings
     public bool IsEnabled { get; set; } = true;
 
     /// <summary>
-    /// Sürükleme esnasında basılacak tetikleme tuşu (Ctrl, Alt, Shift)
+    /// Sürükleme esnasında basılacak tetikleme tuşu (Shift, Ctrl, Alt)
     /// </summary>
-    public string TriggerKey { get; set; } = "Ctrl";
+    public string TriggerKey { get; set; } = "Shift";
 
     /// <summary>
     /// Dönüştürme kalitesi (WebP ve JPG için 1-100)

@@ -15,6 +15,7 @@ public sealed class RingTriggerService : IDisposable
     private DonutOverlayWindow? _overlayWindow;
     private bool _isTriggerKeyDown;
     private bool _isDragging;
+    private volatile bool _overlayVisibleOrRequested;
     private System.Drawing.Point _dragStartPos;
 
     public RingTriggerService(RingSettings settings, INotificationService? notifier = null)
@@ -97,6 +98,8 @@ public sealed class RingTriggerService : IDisposable
             _dragStartPos = new System.Drawing.Point(e.Data.X, e.Data.Y);
         }
 
+        if (_overlayVisibleOrRequested) return;
+
         // Mesafe eşiği: en az 10 piksel hareket etmişse ve tetikleme tuşu basılıysa menüyü aç
         int dx = Math.Abs(e.Data.X - _dragStartPos.X);
         int dy = Math.Abs(e.Data.Y - _dragStartPos.Y);
@@ -123,17 +126,19 @@ public sealed class RingTriggerService : IDisposable
 
     private void ShowOverlayAtCursor(Point? pos = null)
     {
+        if (_overlayVisibleOrRequested) return;
+        _overlayVisibleOrRequested = true;
+
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            if (_overlayWindow is null) return;
-            if (_overlayWindow.IsVisible) return;
-
+            if (_overlayWindow is null || _overlayWindow.IsVisible) return;
             _overlayWindow.ShowAtCursor(pos);
         });
     }
 
     private void HideOverlay()
     {
+        _overlayVisibleOrRequested = false;
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
             if (_overlayWindow is not null && _overlayWindow.IsVisible)

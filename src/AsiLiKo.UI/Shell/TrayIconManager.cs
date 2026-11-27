@@ -40,6 +40,7 @@ public sealed class TrayIconManager : IDisposable
     public event Action? ExitRequested;
     public event Action<bool>? AlwaysOnTopToggled;
     public event Action? PauseToggled;
+    public event Action? TopmostRefreshRequested;
 
     public void Initialize()
     {
@@ -85,6 +86,9 @@ public sealed class TrayIconManager : IDisposable
             Visible = true,
             ContextMenuStrip = _menu
         };
+
+        _menu.Opened += (_, _) => TopmostRefreshRequested?.Invoke();
+        _menu.Closed += (_, _) => TopmostRefreshRequested?.Invoke();
 
         _notifyIcon.MouseClick += (_, e) =>
         {
