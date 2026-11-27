@@ -25,6 +25,7 @@ public sealed class BatteryMonitorService : IDisposable
     private readonly HashSet<string> _notifiedLowKeys      = [];
     private readonly HashSet<string> _notifiedCriticalKeys = [];
     private readonly HashSet<string> _notifiedFullKeys     = [];
+    private readonly HashSet<string> _initialSeenDevices   = [];
     private readonly SemaphoreSlim _pollLock = new(1, 1);
 
     private CancellationTokenSource? _cts;
@@ -213,17 +214,26 @@ public sealed class BatteryMonitorService : IDisposable
                     _notifiedCriticalKeys.Remove(key);
 
                 // Pil %100 bildirimi: Sadece şarjdayken veya pil %99'dan %100'e yeni geçtiğinde bildir.
-                // Uygulama açılışında zaten %100 olan cihazları açılışta tekrar bildirme.
+                // Uygulama açılışında zaten %100 olan cihazları açılışta asla bildirme.
+                bool isInitialPollForDevice = _initialSeenDevices.Add(key);
+
                 if (_settings.NotifyBatteryFull && !isSuppressed && current.IsConnected && current.Percent == 100)
                 {
-                    bool wasAlreadyFullAtStartup = !prevPercent.HasValue || prevPercent.Value == 100;
-                    if (!wasAlreadyFullAtStartup && _notifiedFullKeys.Add(key))
+                    if (isInitialPollForDevice)
                     {
-                        BatteryFullDetected?.Invoke(current);
+                        // Açılışta veya ilk tespit edildiğinde zaten %100 ise listeye ekle ama bildirim basma
+                        _notifiedFullKeys.Add(key);
                     }
-                    else if (wasAlreadyFullAtStartup)
+                    else if (prevPercent.HasValue && prevPercent.Value < 100)
                     {
-                        // Açılışta veya ilk tespitte zaten %100 ise listeye ekle ama bildirim basma
+                        // Gerçekten %99 veya altından %100'e yükselmişse bildir
+                        if (_notifiedFullKeys.Add(key))
+                        {
+                            BatteryFullDetected?.Invoke(current);
+                        }
+                    }
+                    else
+                    {
                         _notifiedFullKeys.Add(key);
                     }
                 }
