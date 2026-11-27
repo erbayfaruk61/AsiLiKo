@@ -48,6 +48,22 @@ public sealed class SettingsManager
         {
             var json = File.ReadAllText(GlobalPath);
             Global = JsonSerializer.Deserialize<GlobalSettings>(json, JsOptions) ?? new();
+
+            // Eski "filee" id'sini "ring" olarak otomatik migrate et
+            if (Global.EnabledModuleIds.Contains("filee"))
+            {
+                Global.EnabledModuleIds.Remove("filee");
+                if (!Global.EnabledModuleIds.Contains("ring"))
+                {
+                    Global.EnabledModuleIds.Add("ring");
+                }
+                Save();
+            }
+            else if (!Global.EnabledModuleIds.Contains("ring"))
+            {
+                Global.EnabledModuleIds.Add("ring");
+                Save();
+            }
         }
         catch { Global = new(); }
     }
