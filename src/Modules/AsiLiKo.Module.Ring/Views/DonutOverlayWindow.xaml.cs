@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Shapes;
 using AsiLiKo.Contracts;
 using AsiLiKo.Module.Ring.Models;
@@ -29,7 +30,9 @@ public partial class DonutOverlayWindow : Window
         double StartAngleDeg,
         double EndAngleDeg,
         WpfPath PathVisual,
-        StackPanel LabelPanel);
+        StackPanel LabelPanel,
+        Canvas Container,
+        ScaleTransform Scale);
 
     private readonly List<DonutSlice> _slices = [];
     private DonutSlice? _highlightedSlice;
@@ -118,6 +121,15 @@ public partial class DonutOverlayWindow : Window
 
             var (fmt, sub, color) = items[i];
 
+            var scaleTransform = new ScaleTransform(1.0, 1.0, CenterX, CenterY);
+            var container = new Canvas
+            {
+                Width = 310,
+                Height = 310,
+                IsHitTestVisible = false,
+                RenderTransform = scaleTransform
+            };
+
             var path = new WpfPath
             {
                 Data = CreateAnnularSectorGeometry(CenterX, CenterY, InnerRadius, OuterRadius, startDeg, endDeg),
@@ -126,7 +138,7 @@ public partial class DonutOverlayWindow : Window
                 StrokeThickness = 1.5
             };
 
-            SlicesCanvas.Children.Add(path);
+            container.Children.Add(path);
 
             // Etiket konumu (dilim ortası)
             double midRad = centerAngle * Math.PI / 180.0;
@@ -160,9 +172,10 @@ public partial class DonutOverlayWindow : Window
             labelPanel.Measure(new Size(100, 100));
             Canvas.SetLeft(labelPanel, lx - (labelPanel.DesiredSize.Width / 2));
             Canvas.SetTop(labelPanel, ly - (labelPanel.DesiredSize.Height / 2));
-            SlicesCanvas.Children.Add(labelPanel);
+            container.Children.Add(labelPanel);
 
-            _slices.Add(new DonutSlice(fmt, sub, color, startDeg, endDeg, path, labelPanel));
+            SlicesCanvas.Children.Add(container);
+            _slices.Add(new DonutSlice(fmt, sub, color, startDeg, endDeg, path, labelPanel, container, scaleTransform));
         }
     }
 
@@ -276,6 +289,39 @@ public partial class DonutOverlayWindow : Window
 
         ResetHighlight();
         Show();
+        PlayEntranceAnimation();
+    }
+
+    private void PlayEntranceAnimation()
+    {
+        var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
+        var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+
+        for (int i = 0; i < _slices.Count; i++)
+        {
+            var slice = _slices[i];
+            var delay = TimeSpan.FromMilliseconds(i * 26);
+            var duration = TimeSpan.FromMilliseconds(200);
+
+            slice.Container.Opacity = 0;
+            slice.Scale.ScaleX = 0.25;
+            slice.Scale.ScaleY = 0.25;
+
+            var animScale = new DoubleAnimation(0.25, 1.0, duration)
+            {
+                BeginTime = delay,
+                EasingFunction = ease
+            };
+            var animFade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(150))
+            {
+                BeginTime = delay,
+                EasingFunction = fadeEase
+            };
+
+            slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
+            slice.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, animScale);
+            slice.Container.BeginAnimation(OpacityProperty, animFade);
+        }
     }
 
     private void Window_DragEnter(object sender, DragEventArgs e) => HandleDrag(e);

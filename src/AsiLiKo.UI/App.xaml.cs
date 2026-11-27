@@ -229,6 +229,7 @@ public partial class App : System.Windows.Application
         Log("Global kısayollar kaydedildi.");
 
         // ── İlk çalıştırma sihirbazı veya Ana panel ───────────────────────────────
+        InstallForegroundZOrderHook();
         Log($"FirstRun: {settings.Global.FirstRun}");
         if (settings.Global.FirstRun)
         {
@@ -367,6 +368,31 @@ public partial class App : System.Windows.Application
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
 
+    private delegate void WinEventDelegate(nint hWinEventHook, uint eventType, nint hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern nint SetWinEventHook(uint eventMin, uint eventMax, nint hmodWinEventProc, WinEventDelegate lpfnWinEventProc, uint idProcess, uint idThread, uint dwFlags);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern bool UnhookWinEvent(nint hWinEventHook);
+
+    private nint _winEventHook;
+    private WinEventDelegate? _winEventDelegate;
+
+    private void InstallForegroundZOrderHook()
+    {
+        if (_winEventHook != nint.Zero) return;
+        _winEventDelegate = OnWinEventForegroundChanged;
+        // EVENT_SYSTEM_FOREGROUND (0x0003) | WINEVENT_OUTOFCONTEXT (0x0000)
+        _winEventHook = SetWinEventHook(0x0003, 0x0003, nint.Zero, _winEventDelegate, 0, 0, 0);
+    }
+
+    private void OnWinEventForegroundChanged(nint hWinEventHook, uint eventType, nint hwnd, int idObject, int idChild, uint dwEventThread, uint dwmsEventTime)
+    {
+        // Görev çubuğu veya masaüstü ön plana geçtiğinde widgetları hemen yeniden üste al
+        Dispatcher.BeginInvoke(RefreshTopmostWidgets);
+    }
+
     private static void RefreshTopmostWidgets()
     {
         if (Current is null) return;
@@ -386,6 +412,11 @@ public partial class App : System.Windows.Application
     private void ExitApp()
     {
         Log("ExitApp çağrıldı.");
+        if (_winEventHook != nint.Zero)
+        {
+            UnhookWinEvent(_winEventHook);
+            _winEventHook = nint.Zero;
+        }
         _tray?.Dispose();
         _ = _services?.GetRequiredService<ModuleLoader>().StopAllAsync();
         _mutex?.ReleaseMutex();
