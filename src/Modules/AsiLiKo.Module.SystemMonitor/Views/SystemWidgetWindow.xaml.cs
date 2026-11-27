@@ -91,7 +91,7 @@ public partial class SystemWidgetWindow : Window
 
         _keepAliveTimer = new System.Windows.Threading.DispatcherTimer
         {
-            Interval = TimeSpan.FromSeconds(1.5)
+            Interval = TimeSpan.FromSeconds(5.0)
         };
         _keepAliveTimer.Tick += (_, _) =>
         {
@@ -311,6 +311,7 @@ public partial class SystemWidgetWindow : Window
 
     private void Window_MouseRightButtonUp(object sender, MouseButtonEventArgs e)
     {
+        e.Handled = true;
         try
         {
             Process.Start(new ProcessStartInfo("taskmgr.exe") { UseShellExecute = true });

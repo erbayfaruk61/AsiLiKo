@@ -108,7 +108,7 @@
 
                 <!-- Widget Yazı Boyutu (Punto) Slider -->
                 <TextBlock x:Name="FontSizeLabel" Text="Yazı Boyutu (Punto): 12.5 pt" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
-                <Slider x:Name="FontSizeSlider" Minimum="10" Maximum="18" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,0,0,12" ValueChanged="FontSizeSlider_ValueChanged"/>
+                <Slider x:Name="FontSizeSlider" Minimum="8" Maximum="24" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,0,0,12" ValueChanged="FontSizeSlider_ValueChanged"/>
 
                 <!-- Sol Kenar Boşluğu Slider -->
                 <TextBlock x:Name="OffsetLabel" Text="Sol Kenar Boşluğu: 12 px" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>

@@ -133,6 +133,7 @@ internal static class HardwareMonitorHelper
     // ─── CPU Temperature via LibreHardwareMonitor (Ring0 MSR Core Temp) ──────
     private static Computer? _lhmComputer;
     private static bool _lhmInitialized;
+    private static bool _loggedSensors;
     private static readonly object _lhmLock = new();
 
     private static void EnsureLhmOpen()
@@ -146,9 +147,12 @@ internal static class HardwareMonitorHelper
                 _lhmComputer = new Computer
                 {
                     IsCpuEnabled = true,
-                    IsGpuEnabled = true,
-                    IsMotherboardEnabled = true,
-                    IsControllerEnabled = true
+                    IsGpuEnabled = false,
+                    IsMotherboardEnabled = false,
+                    IsControllerEnabled = false,
+                    IsMemoryEnabled = false,
+                    IsStorageEnabled = false,
+                    IsNetworkEnabled = false
                 };
                 _lhmComputer.Open();
                 _lhmInitialized = true;
@@ -175,21 +179,43 @@ internal static class HardwareMonitorHelper
                     {
                         cpu.Update();
 
-                        // 1. Tercih: CPU Package
+                        // Diagnostic log: Sensörleri tespit et
+                        if (!_loggedSensors)
+                        {
+                            _loggedSensors = true;
+                            try
+                            {
+                                var logPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AsiLiKo", "sensors.log");
+                                var lines = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature)
+                                    .Select(s => $"{s.Name} = {s.Value}°C")
+                                    .ToList();
+                                System.IO.File.WriteAllLines(logPath, lines);
+                            }
+                            catch { }
+                        }
+
+                        // 1. Tercih: Core Average (Çekirdeklerin ortalama sıcaklığı)
+                        var avg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Average", StringComparison.OrdinalIgnoreCase));
+                        if (avg?.Value.HasValue == true && avg.Value.Value is > 10 and < 125)
+                        {
+                            return (int)Math.Round(avg.Value.Value);
+                        }
+
+                        // 2. Tercih: Çekirdeklerin ortalaması
+                        var cores = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Name.StartsWith("CPU Core #", StringComparison.OrdinalIgnoreCase) && s.Value.HasValue && s.Value.Value is > 10 and < 125).ToList();
+                        if (cores.Count > 0)
+                        {
+                            return (int)Math.Round(cores.Average(c => c.Value!.Value));
+                        }
+
+                        // 3. Tercih: CPU Package
                         var pkg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase));
                         if (pkg?.Value.HasValue == true && pkg.Value.Value is > 10 and < 125)
                         {
                             return (int)Math.Round(pkg.Value.Value);
                         }
 
-                        // 2. Tercih: Core Average / Core Max
-                        var avg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && (s.Name.Contains("Average", StringComparison.OrdinalIgnoreCase) || s.Name.Contains("Core Max", StringComparison.OrdinalIgnoreCase)));
-                        if (avg?.Value.HasValue == true && avg.Value.Value is > 10 and < 125)
-                        {
-                            return (int)Math.Round(avg.Value.Value);
-                        }
-
-                        // 3. Tercih: Herhangi bir çekirdek sıcaklığı
+                        // 4. Tercih: Herhangi bir çekirdek sıcaklığı
                         var anyCore = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value is > 10 and < 125).ToList();
                         if (anyCore.Count > 0)
                         {

@@ -83,26 +83,25 @@ public sealed class SystemMonitorService : IDisposable
         }
     }
 
-    public Task PollAsync()
+    public async Task PollAsync()
     {
         ReadCpu();
         ReadMemory();
         ReadNetwork();
 
-        if ((DateTime.Now - _lastTempTime).TotalSeconds >= 1.5)
+        if ((DateTime.Now - _lastTempTime).TotalSeconds >= 2.0)
         {
             _lastTempTime = DateTime.Now;
-            ReadTemperatures();
+            await Task.Run(ReadTemperatures);
         }
 
-        if (_settings.ShowPing && (DateTime.Now - _lastPingTime).TotalSeconds >= 3)
+        if (_settings.ShowPing && (DateTime.Now - _lastPingTime).TotalSeconds >= 4.0)
         {
             _lastPingTime = DateTime.Now;
             _ = Task.Run(PingAsync);
         }
 
         MetricsUpdated?.Invoke(Current);
-        return Task.CompletedTask;
     }
 
     private void ReadTemperatures()
