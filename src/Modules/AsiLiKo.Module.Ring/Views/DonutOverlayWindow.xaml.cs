@@ -179,15 +179,7 @@ public partial class DonutOverlayWindow : Window
         Left = logicalX - (Width / 2);
         Top = logicalY - (Height / 2);
 
-        if (hwnd != nint.Zero)
-        {
-            // Odağı çalmadan göster (Explorer drag oturumunu kesmez)
-            ShowWindow(hwnd, SW_SHOWNOACTIVATE);
-        }
-        else
-        {
-            Show();
-        }
+        Show();
     }
 
     private void Window_DragEnter(object sender, DragEventArgs e) => HandleDrag(e);
