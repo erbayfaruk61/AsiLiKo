@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using AsiLiKo.Contracts;
 using AsiLiKo.Core;
@@ -22,6 +23,7 @@ public sealed class RingModule : IAsilikoModule
     private SettingsManager? _settingsManager;
     private INotificationService? _notifier;
     private RingTriggerService? _triggerService;
+    private Process? _helperProcess;
 
     public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
@@ -37,7 +39,28 @@ public sealed class RingModule : IAsilikoModule
     {
         if (_isRunning) return Task.CompletedTask;
 
-        _triggerService?.Start();
+        // Yönetici modunda çalışıyorsak Windows UIPI engeli (kırmızı blok) olmaması için
+        // Explorer token'ı ile normal yetkili (Medium Integrity) --ring-helper sürecini başlat.
+        if (UnelevatedProcessLauncher.IsElevated())
+        {
+            string? exePath = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(exePath))
+            {
+                _helperProcess = UnelevatedProcessLauncher.LaunchUnelevated(
+                    exePath,
+                    $"--ring-helper --parent-pid {Environment.ProcessId}");
+            }
+
+            if (_helperProcess is null)
+            {
+                _triggerService?.Start();
+            }
+        }
+        else
+        {
+            _triggerService?.Start();
+        }
+
         _isRunning = true;
         return Task.CompletedTask;
     }
@@ -46,9 +69,26 @@ public sealed class RingModule : IAsilikoModule
     {
         if (!_isRunning) return Task.CompletedTask;
 
+        StopHelperProcess();
         _triggerService?.Stop();
         _isRunning = false;
         return Task.CompletedTask;
+    }
+
+    private void StopHelperProcess()
+    {
+        if (_helperProcess is null) return;
+        try
+        {
+            if (!_helperProcess.HasExited)
+                _helperProcess.Kill();
+        }
+        catch { }
+        finally
+        {
+            _helperProcess.Dispose();
+            _helperProcess = null;
+        }
     }
 
     public UIElement? GetTrayMenuExtension() => null;
@@ -66,6 +106,7 @@ public sealed class RingModule : IAsilikoModule
 
     public void Dispose()
     {
+        StopHelperProcess();
         _triggerService?.Dispose();
         _triggerService = null;
     }

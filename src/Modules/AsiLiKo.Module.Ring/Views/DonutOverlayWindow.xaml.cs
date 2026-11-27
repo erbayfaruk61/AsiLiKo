@@ -38,6 +38,9 @@ public partial class DonutOverlayWindow : Window
     private static extern bool ShowWindow(nint hWnd, int nCmdShow);
 
     [DllImport("user32.dll")]
+    private static extern uint GetDpiForWindow(nint hwnd);
+
+    [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GetCursorPos(out POINT lpPoint);
 
@@ -156,17 +159,26 @@ public partial class DonutOverlayWindow : Window
         double screenX = passedPoint?.X ?? cur.X;
         double screenY = passedPoint?.Y ?? cur.Y;
 
-        var source = PresentationSource.FromVisual(this);
-        double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
-        double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+        nint hwnd = new WindowInteropHelper(this).EnsureHandle();
+        double dpiScale = 1.0;
 
-        double logicalX = screenX / dpiX;
-        double logicalY = screenY / dpiY;
+        if (hwnd != nint.Zero)
+        {
+            uint dpi = GetDpiForWindow(hwnd);
+            if (dpi > 0) dpiScale = dpi / 96.0;
+        }
+        else
+        {
+            var source = PresentationSource.FromVisual(this);
+            dpiScale = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+        }
+
+        double logicalX = screenX / dpiScale;
+        double logicalY = screenY / dpiScale;
 
         Left = logicalX - (Width / 2);
         Top = logicalY - (Height / 2);
 
-        nint hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd != nint.Zero)
         {
             // Odağı çalmadan göster (Explorer drag oturumunu kesmez)

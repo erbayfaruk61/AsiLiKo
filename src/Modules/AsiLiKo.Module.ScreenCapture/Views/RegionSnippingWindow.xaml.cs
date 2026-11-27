@@ -1,6 +1,8 @@
 using System.Drawing;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Media;
 using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -12,6 +14,14 @@ namespace AsiLiKo.Module.ScreenCapture.Views;
 
 public partial class RegionSnippingWindow : Window
 {
+    private static readonly nint HwndTopmost = new(-1);
+    private const uint SwpNoMove = 0x0002;
+    private const uint SwpNoSize = 0x0001;
+    private const uint SwpShowWindow = 0x0040;
+
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool SetWindowPos(nint hWnd, nint hWndInsertAfter, int X, int Y, int cx, int cy, uint uFlags);
+
     private WpfPoint _startPoint;
     private bool _isSelecting;
     public Rectangle? SelectedRegion { get; private set; }
@@ -22,6 +32,11 @@ public partial class RegionSnippingWindow : Window
         PositionAcrossAllMonitors();
         Loaded += (_, _) =>
         {
+            nint hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != nint.Zero)
+            {
+                SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
+            }
             Activate();
             Focus();
         };
@@ -45,6 +60,7 @@ public partial class RegionSnippingWindow : Window
         {
             _isSelecting = true;
             _startPoint = e.GetPosition(OverlayCanvas);
+            OverlayCanvas.CaptureMouse();
 
             Canvas.SetLeft(SelectionBox, _startPoint.X);
             Canvas.SetTop(SelectionBox, _startPoint.Y);
@@ -81,6 +97,7 @@ public partial class RegionSnippingWindow : Window
     {
         if (!_isSelecting) return;
         _isSelecting = false;
+        OverlayCanvas.ReleaseMouseCapture();
 
         var endPoint = e.GetPosition(OverlayCanvas);
 

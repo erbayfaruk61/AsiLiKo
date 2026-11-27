@@ -37,6 +37,13 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+        if (e.Args.Contains("--ring-helper"))
+        {
+            StartRingHelperMode(e.Args);
+            return;
+        }
+
         Log("OnStartup başladı.");
 
         // ── Hata Yakalayıcı ────────────────────────────────────────────────────────
@@ -234,6 +241,99 @@ public partial class App : System.Windows.Application
             MainWindow = _shell;
             _shell.ToggleOpen();
         }
+    }
+
+    private void StartRingHelperMode(string[] args)
+    {
+        Log("Ring Helper (Normal Yetki) modu başlatılıyor...");
+
+        var settingsManager = new SettingsManager();
+        var ringSettings = settingsManager.LoadModuleSettings<AsiLiKo.Module.Ring.Models.RingSettings>("ring");
+        var notifier = new RingHelperNotifier();
+        var triggerService = new AsiLiKo.Module.Ring.Services.RingTriggerService(ringSettings, notifier);
+        triggerService.Start();
+
+        // Ana uygulama kapandığında helper da otomatik kapansın
+        int parentPid = 0;
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (args[i] == "--parent-pid" && int.TryParse(args[i + 1], out int pid))
+            {
+                parentPid = pid;
+                break;
+            }
+        }
+
+        if (parentPid > 0)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    using var parent = Process.GetProcessById(parentPid);
+                    await parent.WaitForExitAsync();
+                }
+                catch { }
+                Dispatcher.Invoke(() =>
+                {
+                    triggerService.Dispose();
+                    notifier.Dispose();
+                    Shutdown();
+                });
+            });
+        }
+
+        // Ayar değişikliklerini canlı izle (ring.json)
+        try
+        {
+            var appDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AsiLiKo");
+            var watcher = new FileSystemWatcher(appDataDir, "ring.json")
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.CreationTime,
+                EnableRaisingEvents = true
+            };
+            watcher.Changed += (_, _) =>
+            {
+                Thread.Sleep(100);
+                var updated = settingsManager.LoadModuleSettings<AsiLiKo.Module.Ring.Models.RingSettings>("ring");
+                ringSettings.IsEnabled = updated.IsEnabled;
+                ringSettings.TriggerKey = updated.TriggerKey;
+                ringSettings.Quality = updated.Quality;
+                ringSettings.SaveNextToOriginal = updated.SaveNextToOriginal;
+                ringSettings.CustomSaveDirectory = updated.CustomSaveDirectory;
+                ringSettings.PlaySoundOnComplete = updated.PlaySoundOnComplete;
+            };
+        }
+        catch { }
+    }
+
+    private sealed class RingHelperNotifier : INotificationService, IDisposable
+    {
+        private readonly System.Windows.Forms.NotifyIcon _icon = new()
+        {
+            Icon = System.Drawing.SystemIcons.Application,
+            Visible = false
+        };
+
+        public void ShowInfo(string title, string message, int durationMs = 4000) => ShowBalloon(title, message, durationMs);
+        public void ShowWarning(string title, string message, int durationMs = 5000) => ShowBalloon(title, message, durationMs);
+        public void ShowError(string title, string message, int durationMs = 6000) => ShowBalloon(title, message, durationMs);
+        public void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload) { }
+
+        private void ShowBalloon(string title, string message, int durationMs)
+        {
+            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+            {
+                _icon.Visible = true;
+                _icon.ShowBalloonTip(durationMs, title, message, System.Windows.Forms.ToolTipIcon.Info);
+                _ = Task.Delay(durationMs + 500).ContinueWith(_ =>
+                {
+                    System.Windows.Application.Current?.Dispatcher.Invoke(() => _icon.Visible = false);
+                });
+            });
+        }
+
+        public void Dispose() => _icon.Dispose();
     }
 
     private void ExitApp()
