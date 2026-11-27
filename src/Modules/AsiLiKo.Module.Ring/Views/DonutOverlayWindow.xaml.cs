@@ -1,5 +1,6 @@
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -17,43 +18,114 @@ public partial class DonutOverlayWindow : Window
     private readonly INotificationService? _notifier;
     private Border? _highlightedSlot;
 
-    // UIPI (Yönetici hakları filtresi)
+    // Win32 UIPI ve DragAcceptFiles
+    private const int WM_DROPFILES       = 0x0233;
+    private const int WM_COPYDATA        = 0x004A;
+    private const int WM_COPYGLOBALDATA  = 0x0049;
+    private const uint MSGFLT_ALLOW      = 1;
+
+    [DllImport("shell32.dll", CharSet = CharSet.Auto)]
+    private static extern void DragAcceptFiles(nint hwnd, bool fAccept);
+
+    [DllImport("shell32.dll", CharSet = CharSet.Auto)]
+    private static extern uint DragQueryFile(nint hDrop, uint iFile, [Out] StringBuilder? lpszFile, uint cch);
+
+    [DllImport("shell32.dll")]
+    private static extern bool DragQueryPoint(nint hDrop, out POINT lppt);
+
+    [DllImport("shell32.dll")]
+    private static extern void DragFinish(nint hDrop);
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool ChangeWindowMessageFilterEx(
         nint hWnd,
         uint message,
         uint action,
-        ref CHANGEFILTERSTRUCT pChangeFilterStruct);
+        nint pChangeFilterStruct);
 
     [StructLayout(LayoutKind.Sequential)]
-    private struct CHANGEFILTERSTRUCT
+    private struct POINT
     {
-        public uint cbSize;
-        public uint extStatus;
+        public int X;
+        public int Y;
     }
-
-    private const uint WM_DROPFILES      = 0x0233;
-    private const uint WM_COPYDATA       = 0x004A;
-    private const uint WM_COPYGLOBALDATA = 0x0049;
-    private const uint MSGFLT_ALLOW      = 1;
 
     public DonutOverlayWindow(RingSettings settings, INotificationService? notifier = null)
     {
         _settings = settings;
         _notifier = notifier;
         InitializeComponent();
-        Loaded += DonutOverlayWindow_Loaded;
     }
 
-    private void DonutOverlayWindow_Loaded(object sender, RoutedEventArgs e)
+    protected override void OnSourceInitialized(EventArgs e)
     {
+        base.OnSourceInitialized(e);
+
         nint hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == nint.Zero) return;
 
-        var filter = new CHANGEFILTERSTRUCT { cbSize = (uint)Marshal.SizeOf<CHANGEFILTERSTRUCT>() };
-        ChangeWindowMessageFilterEx(hwnd, WM_DROPFILES, MSGFLT_ALLOW, ref filter);
-        ChangeWindowMessageFilterEx(hwnd, WM_COPYDATA, MSGFLT_ALLOW, ref filter);
-        ChangeWindowMessageFilterEx(hwnd, WM_COPYGLOBALDATA, MSGFLT_ALLOW, ref filter);
+        // UIPI Güvenlik filtresini del
+        ChangeWindowMessageFilterEx(hwnd, (uint)WM_DROPFILES, MSGFLT_ALLOW, nint.Zero);
+        ChangeWindowMessageFilterEx(hwnd, (uint)WM_COPYDATA, MSGFLT_ALLOW, nint.Zero);
+        ChangeWindowMessageFilterEx(hwnd, (uint)WM_COPYGLOBALDATA, MSGFLT_ALLOW, nint.Zero);
+
+        // Win32 seviyesinde dosya sürükle-bırak kabul et
+        DragAcceptFiles(hwnd, true);
+
+        // Pencere mesaj döngüsüne kanca tak
+        var source = HwndSource.FromHwnd(hwnd);
+        source?.AddHook(WndProc);
+    }
+
+    private nint WndProc(nint hwnd, int msg, nint wParam, nint lParam, ref bool handled)
+    {
+        if (msg == WM_DROPFILES)
+        {
+            handled = true;
+            HandleWin32DropFiles(wParam);
+        }
+        return nint.Zero;
+    }
+
+    private void HandleWin32DropFiles(nint hDrop)
+    {
+        try
+        {
+            uint fileCount = DragQueryFile(hDrop, 0xFFFFFFFF, null, 0);
+            if (fileCount == 0) return;
+
+            var files = new List<string>((int)fileCount);
+            var sb = new StringBuilder(512);
+
+            for (uint i = 0; i < fileCount; i++)
+            {
+                sb.Clear();
+                DragQueryFile(hDrop, i, sb, (uint)sb.Capacity);
+                string path = sb.ToString();
+                if (!string.IsNullOrEmpty(path))
+                    files.Add(path);
+            }
+
+            // Fare bırakma koordinatını tespit et
+            DragQueryPoint(hDrop, out POINT pt);
+
+            var source = PresentationSource.FromVisual(this);
+            double dpiX = source?.CompositionTarget?.TransformToDevice.M11 ?? 1.0;
+            double dpiY = source?.CompositionTarget?.TransformToDevice.M22 ?? 1.0;
+
+            var clientPos = new Point(pt.X / dpiX, pt.Y / dpiY);
+            var targetSlot = FindHoveredSlot(clientPos) ?? _highlightedSlot;
+            string targetFormat = targetSlot?.Tag?.ToString() ?? "PNG";
+
+            Hide();
+            ResetHighlight();
+
+            ProcessDroppedFiles(files.ToArray(), targetFormat);
+        }
+        finally
+        {
+            DragFinish(hDrop);
+        }
     }
 
     public void ShowAtCursor(Point screenPoint)
@@ -72,15 +144,8 @@ public partial class DonutOverlayWindow : Window
         Activate();
     }
 
-    private void Window_DragEnter(object sender, DragEventArgs e)
-    {
-        HandleDrag(e);
-    }
-
-    private void Window_DragOver(object sender, DragEventArgs e)
-    {
-        HandleDrag(e);
-    }
+    private void Window_DragEnter(object sender, DragEventArgs e) => HandleDrag(e);
+    private void Window_DragOver(object sender, DragEventArgs e) => HandleDrag(e);
 
     private void HandleDrag(DragEventArgs e)
     {
@@ -98,10 +163,7 @@ public partial class DonutOverlayWindow : Window
         }
     }
 
-    private void Window_DragLeave(object sender, DragEventArgs e)
-    {
-        ResetHighlight();
-    }
+    private void Window_DragLeave(object sender, DragEventArgs e) => ResetHighlight();
 
     private void UpdateHighlight(Point pos)
     {
@@ -148,7 +210,7 @@ public partial class DonutOverlayWindow : Window
         return null;
     }
 
-    private async void Window_Drop(object sender, DragEventArgs e)
+    private void Window_Drop(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop))
         {
@@ -164,7 +226,11 @@ public partial class DonutOverlayWindow : Window
         ResetHighlight();
 
         if (files is null || files.Length == 0) return;
+        ProcessDroppedFiles(files, targetFormat);
+    }
 
+    private async void ProcessDroppedFiles(string[] files, string targetFormat)
+    {
         await Task.Run(() =>
         {
             try

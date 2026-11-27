@@ -151,8 +151,10 @@ public sealed class BatteryMonitorService : IDisposable
             }
             foreach (var (key, live) in liveByKey)
             {
+                int? prevPercent = null;
                 if (_trackedDevices.TryGetValue(key, out var existing))
                 {
+                    prevPercent = existing.Percent;
                     existing.Percent    = live.Percent;
                     existing.IsCharging = live.IsCharging;
                     existing.IsConnected = live.IsConnected;
@@ -210,10 +212,20 @@ public sealed class BatteryMonitorService : IDisposable
                 if (current.IsCharging || (current.Percent.HasValue && current.Percent.Value > criticalThreshold + 5))
                     _notifiedCriticalKeys.Remove(key);
 
+                // Pil %100 bildirimi: Sadece şarjdayken veya pil %99'dan %100'e yeni geçtiğinde bildir.
+                // Uygulama açılışında zaten %100 olan cihazları açılışta tekrar bildirme.
                 if (_settings.NotifyBatteryFull && !isSuppressed && current.IsConnected && current.Percent == 100)
                 {
-                    if (_notifiedFullKeys.Add(key))
+                    bool wasAlreadyFullAtStartup = !prevPercent.HasValue || prevPercent.Value == 100;
+                    if (!wasAlreadyFullAtStartup && _notifiedFullKeys.Add(key))
+                    {
                         BatteryFullDetected?.Invoke(current);
+                    }
+                    else if (wasAlreadyFullAtStartup)
+                    {
+                        // Açılışta veya ilk tespitte zaten %100 ise listeye ekle ama bildirim basma
+                        _notifiedFullKeys.Add(key);
+                    }
                 }
                 else if (current.Percent.HasValue && current.Percent.Value < 98)
                 {
