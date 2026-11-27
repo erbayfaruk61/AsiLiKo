@@ -66,13 +66,19 @@ public partial class MainShellWindow : Window
 
     public void ToggleOpen()
     {
-        if (IsVisible) { Hide(); return; }
+        if (IsVisible)
+        {
+            Hide();
+            _tray?.SetWindowVisibleState(false);
+            return;
+        }
         RefreshAll();
         CenterOnPrimaryScreen();
         Show();
         CenterOnPrimaryScreen();
         Activate();
         Focus();
+        _tray?.SetWindowVisibleState(true);
     }
 
     /// <summary>
@@ -224,7 +230,11 @@ public partial class MainShellWindow : Window
 
     // ── Event Handlers ───────────────────────────────────────────────────────
     private void Header_MouseLeftButtonDown(object sender, MouseButtonEventArgs e) => DragMove();
-    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Hide();
+    private void CloseBtn_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        _tray?.SetWindowVisibleState(false);
+    }
     private void BackBtn_Click(object sender, RoutedEventArgs e) => NavigateBackToMain();
     private void UpdateBannerClose_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
     private void SettingsBtn_Click(object sender, RoutedEventArgs e) => NavigateToGeneralSettings();

@@ -28,6 +28,7 @@ public sealed class TrayIconManager : IDisposable
 
     private WinForms.NotifyIcon? _notifyIcon;
     private WinForms.ContextMenuStrip? _menu;
+    private WinForms.ToolStripMenuItem? _openOrHideItem;
     private WinForms.ToolStripMenuItem? _alwaysOnTopItem;
     private WinForms.ToolStripMenuItem? _pauseItem;
     private System.Drawing.Icon? _activeIcon;
@@ -48,7 +49,8 @@ public sealed class TrayIconManager : IDisposable
         _menu.ForeColor = Color.FromArgb(238, 238, 245);
         _menu.Renderer = new DarkMenuRenderer();
 
-        _menu.Items.Add("AsiLiKo'yu Aç", null, (_, _) => OpenRequested?.Invoke());
+        _openOrHideItem = new WinForms.ToolStripMenuItem("AsiLiKo'yu Aç", null, (_, _) => OpenRequested?.Invoke());
+        _menu.Items.Add(_openOrHideItem);
         _menu.Items.Add(new WinForms.ToolStripSeparator());
         _menu.Items.Add("Ekran Görüntüleri Klasörü", null, (_, _) => OpenScreenshotsFolderRequested?.Invoke());
         _menu.Items.Add(new WinForms.ToolStripSeparator());
@@ -103,6 +105,14 @@ public sealed class TrayIconManager : IDisposable
         if (_alwaysOnTopItem is not null)
         {
             _alwaysOnTopItem.Checked = isAlwaysOnTop;
+        }
+    }
+
+    public void SetWindowVisibleState(bool isVisible)
+    {
+        if (_openOrHideItem is not null)
+        {
+            _openOrHideItem.Text = isVisible ? "AsiLiKo'yu Gizle" : "AsiLiKo'yu Aç";
         }
     }
 
