@@ -39,6 +39,8 @@ public sealed class SystemMetrics
     public ulong TotalSwapBytes { get; set; }
     public ulong UsedSwapBytes { get; set; }
     public long PingMs { get; set; } = -1;
+    public int? CpuTemperatureC { get; set; }
+    public int? GpuTemperatureC { get; set; }
     public List<NetworkAdapterStatus> Adapters { get; } = [];
     public List<int> CpuHistory { get; } = [];
     public List<int> RamHistory { get; } = [];

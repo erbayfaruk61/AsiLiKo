@@ -43,9 +43,12 @@ public sealed class SystemMonitorService : IDisposable
 
     private readonly Dictionary<string, (long BytesRecv, long BytesSent, DateTime Timestamp)> _prevNetStats = new();
     private DateTime _lastPingTime = DateTime.MinValue;
+    private DateTime _lastTempTime = DateTime.MinValue;
 
     public event Action<SystemMetrics>? MetricsUpdated;
     public event Action<int>? HighCpuDetected;
+    public event Action<int>? HighCpuTempDetected;
+    public event Action<int>? HighGpuTempDetected;
     public SystemMetrics Current { get; } = new();
 
     public SystemMonitorService(SystemMonitorSettings settings)
@@ -86,6 +89,12 @@ public sealed class SystemMonitorService : IDisposable
         ReadMemory();
         ReadNetwork();
 
+        if ((DateTime.Now - _lastTempTime).TotalSeconds >= 1.5)
+        {
+            _lastTempTime = DateTime.Now;
+            ReadTemperatures();
+        }
+
         if (_settings.ShowPing && (DateTime.Now - _lastPingTime).TotalSeconds >= 3)
         {
             _lastPingTime = DateTime.Now;
@@ -94,6 +103,41 @@ public sealed class SystemMonitorService : IDisposable
 
         MetricsUpdated?.Invoke(Current);
         return Task.CompletedTask;
+    }
+
+    private void ReadTemperatures()
+    {
+        try
+        {
+            if (_settings.ShowCpuTemp || _settings.NotifyHighCpuTemp)
+            {
+                int? cpuTemp = HardwareMonitorHelper.GetCpuTemperature();
+                Current.CpuTemperatureC = cpuTemp;
+                if (cpuTemp.HasValue && _settings.NotifyHighCpuTemp && cpuTemp.Value >= _settings.HighCpuTempThreshold)
+                {
+                    HighCpuTempDetected?.Invoke(cpuTemp.Value);
+                }
+            }
+            else
+            {
+                Current.CpuTemperatureC = null;
+            }
+
+            if (_settings.ShowGpuTemp || _settings.NotifyHighGpuTemp)
+            {
+                int? gpuTemp = HardwareMonitorHelper.GetGpuTemperature();
+                Current.GpuTemperatureC = gpuTemp;
+                if (gpuTemp.HasValue && _settings.NotifyHighGpuTemp && gpuTemp.Value >= _settings.HighGpuTempThreshold)
+                {
+                    HighGpuTempDetected?.Invoke(gpuTemp.Value);
+                }
+            }
+            else
+            {
+                Current.GpuTemperatureC = null;
+            }
+        }
+        catch { }
     }
 
     private void ReadCpu()

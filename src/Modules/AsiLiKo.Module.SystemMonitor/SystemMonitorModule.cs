@@ -37,7 +37,26 @@ public sealed class SystemMonitorModule : IAsilikoModule
 
         _service.HighCpuDetected += (pct) =>
         {
+            if (_settings.SuppressNotificationsInFullscreen && HardwareMonitorHelper.IsForegroundAppFullscreen())
+                return;
+
             _notifier?.ShowWarning("Yüksek CPU Uyarısı", $"İşlemci kullanımı %{pct} seviyesine çıktı!");
+        };
+
+        _service.HighCpuTempDetected += (temp) =>
+        {
+            if (_settings.SuppressNotificationsInFullscreen && HardwareMonitorHelper.IsForegroundAppFullscreen())
+                return;
+
+            _notifier?.ShowWarning("Yüksek İşlemci Sıcaklığı", $"İşlemci sıcaklığı {temp}°C seviyesine ulaştı!");
+        };
+
+        _service.HighGpuTempDetected += (temp) =>
+        {
+            if (_settings.SuppressNotificationsInFullscreen && HardwareMonitorHelper.IsForegroundAppFullscreen())
+                return;
+
+            _notifier?.ShowWarning("Yüksek Ekran Kartı Sıcaklığı", $"Ekran kartı sıcaklığı {temp}°C seviyesine ulaştı!");
         };
 
         return Task.CompletedTask;
@@ -116,6 +135,10 @@ public sealed class SystemMonitorModule : IAsilikoModule
                 {
                     EnsureWidgetCreated();
                     if (_widget?.IsVisible != true) _widget?.Show();
+                    if (_service is not null)
+                    {
+                        _widget?.UpdateMetrics(_service.Current, _settings);
+                    }
                     _widget?.PositionNearStartButton();
                 }
                 else

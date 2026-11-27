@@ -124,10 +124,20 @@ public partial class SystemWidgetWindow : Window
         double pingColWidth = Math.Max(38.0, Math.Round(baseFs * 3.8));
         double speedColWidth = Math.Max(56.0, Math.Round(baseFs * 5.6));
 
+        double tempColWidth = Math.Max(30.0, Math.Round(baseFs * 3.0));
+
         CpuIcon.FontSize = iconFs;
         CpuLabel.FontSize = labelFs;
         CpuText.FontSize = baseFs;
         CpuText.Width = numberColWidth;
+
+        CpuTempIcon.FontSize = iconFs;
+        CpuTempText.FontSize = baseFs;
+        CpuTempText.Width = tempColWidth;
+
+        GpuTempIcon.FontSize = iconFs;
+        GpuTempText.FontSize = baseFs;
+        GpuTempText.Width = tempColWidth;
 
         RamIcon.FontSize = iconFs;
         RamLabel.FontSize = labelFs;
@@ -147,9 +157,47 @@ public partial class SystemWidgetWindow : Window
         Sep1.Height = sepHeight;
         Sep2.Height = sepHeight;
         Sep3.Height = sepHeight;
+        SepCpuTemp.Height = sepHeight;
+        SepGpuTemp.Height = sepHeight;
 
         CpuText.Text = $"%{metrics.CpuUsagePercent}";
         RamText.Text = $"%{metrics.RamUsagePercent}";
+
+        // CPU Sıcaklığı
+        if (settings.ShowCpuTemp && metrics.CpuTemperatureC.HasValue)
+        {
+            CpuTempPanel.Visibility = Visibility.Visible;
+            int cTemp = metrics.CpuTemperatureC.Value;
+            CpuTempText.Text = $"{cTemp}°";
+            if (cTemp >= 85)
+                CpuTempText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
+            else if (cTemp >= 70)
+                CpuTempText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B));
+            else
+                CpuTempText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99));
+        }
+        else
+        {
+            CpuTempPanel.Visibility = Visibility.Collapsed;
+        }
+
+        // GPU Sıcaklığı
+        if (settings.ShowGpuTemp && metrics.GpuTemperatureC.HasValue)
+        {
+            GpuTempPanel.Visibility = Visibility.Visible;
+            int gTemp = metrics.GpuTemperatureC.Value;
+            GpuTempText.Text = $"{gTemp}°";
+            if (gTemp >= 85)
+                GpuTempText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xEF, 0x44, 0x44));
+            else if (gTemp >= 75)
+                GpuTempText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0xF5, 0x9E, 0x0B));
+            else
+                GpuTempText.Foreground = new WpfSolidColorBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8));
+        }
+        else
+        {
+            GpuTempPanel.Visibility = Visibility.Collapsed;
+        }
 
         // CPU dinamik renklendirme
         if (metrics.CpuUsagePercent > 85)

@@ -29,9 +29,15 @@ public partial class SystemSettingsControl : WpfUserControl
         _isLoading = true;
         ShowWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
         ShowAllMonitorsCheck.IsChecked = _settings.ShowOnAllMonitors;
+        ShowCpuTempCheck.IsChecked = _settings.ShowCpuTemp;
+        ShowGpuTempCheck.IsChecked = _settings.ShowGpuTemp;
         ShowPingCheck.IsChecked = _settings.ShowPing;
         ShowUploadSpeedCheck.IsChecked = _settings.ShowUploadSpeed;
+
+        FullscreenSuppressCheck.IsChecked = _settings.SuppressNotificationsInFullscreen;
         HighCpuNotifyCheck.IsChecked = _settings.NotifyHighCpu;
+        HighCpuTempNotifyCheck.IsChecked = _settings.NotifyHighCpuTemp;
+        HighGpuTempNotifyCheck.IsChecked = _settings.NotifyHighGpuTemp;
 
         double fs = _settings.WidgetFontSize > 0 ? _settings.WidgetFontSize : 12.5;
         FontSizeSlider.Value = fs;
@@ -85,6 +91,9 @@ public partial class SystemSettingsControl : WpfUserControl
 
         SwapText.Text = $"%{m.SwapUsagePercent}";
         SwapBar.Value = m.SwapUsagePercent;
+
+        CpuTempText.Text = m.CpuTemperatureC.HasValue ? $"{m.CpuTemperatureC.Value} °C" : "-- °C";
+        GpuTempText.Text = m.GpuTemperatureC.HasValue ? $"{m.GpuTemperatureC.Value} °C" : "-- °C";
     }
 
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
@@ -92,9 +101,15 @@ public partial class SystemSettingsControl : WpfUserControl
         if (_isLoading) return;
         _settings.ShowTaskbarWidget = ShowWidgetCheck.IsChecked == true;
         _settings.ShowOnAllMonitors = ShowAllMonitorsCheck.IsChecked == true;
+        _settings.ShowCpuTemp = ShowCpuTempCheck.IsChecked == true;
+        _settings.ShowGpuTemp = ShowGpuTempCheck.IsChecked == true;
         _settings.ShowPing = ShowPingCheck.IsChecked == true;
         _settings.ShowUploadSpeed = ShowUploadSpeedCheck.IsChecked == true;
+
+        _settings.SuppressNotificationsInFullscreen = FullscreenSuppressCheck.IsChecked == true;
         _settings.NotifyHighCpu = HighCpuNotifyCheck.IsChecked == true;
+        _settings.NotifyHighCpuTemp = HighCpuTempNotifyCheck.IsChecked == true;
+        _settings.NotifyHighGpuTemp = HighGpuTempNotifyCheck.IsChecked == true;
         _onSettingsChanged?.Invoke();
     }
 

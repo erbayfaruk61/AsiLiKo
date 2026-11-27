@@ -11,6 +11,9 @@
     <RootNamespace>AsiLiKo.Module.SystemMonitor</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="System.Management" Version="9.0.0" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\AsiLiKo.Contracts\AsiLiKo.Contracts.csproj" />
     <ProjectReference Include="..\..\AsiLiKo.Core\AsiLiKo.Core.csproj" />
   </ItemGroup>

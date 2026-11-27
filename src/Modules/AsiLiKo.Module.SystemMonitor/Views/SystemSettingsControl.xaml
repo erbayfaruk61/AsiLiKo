@@ -50,7 +50,23 @@
                     <TextBlock Text="SWAP / Sanal Bellek" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
                     <TextBlock x:Name="SwapText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#F59E0B"/>
                 </Grid>
-                <ProgressBar x:Name="SwapBar" Height="5" Maximum="100" Value="0" Foreground="#F59E0B" Background="#1FFFFFFF"/>
+                <ProgressBar x:Name="SwapBar" Height="5" Maximum="100" Value="0" Foreground="#F59E0B" Background="#1FFFFFFF" Margin="0,0,0,12"/>
+
+                <!-- Sıcaklıklar Satırı -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Grid.Column="0">
+                        <TextBlock Text="🌡 CPU Sıcaklığı: " FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock x:Name="CpuTempText" Text="-- °C" FontWeight="Bold" FontSize="12.5" Foreground="#34D399"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Grid.Column="1">
+                        <TextBlock Text="🎮 GPU Sıcaklığı: " FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock x:Name="GpuTempText" Text="-- °C" FontWeight="Bold" FontSize="12.5" Foreground="#38BDF8"/>
+                    </StackPanel>
+                </Grid>
             </StackPanel>
         </Border>
 
@@ -70,9 +86,25 @@
 
                 <CheckBox x:Name="ShowWidgetCheck" Content="Görev çubuğunda CPU/RAM/Ağ widget'ını göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowAllMonitorsCheck" Content="Widget'ı tüm monitörlerin görev çubuğunda göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowCpuTempCheck" Content="İşlemci (CPU) sıcaklığını widget'ta göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowGpuTempCheck" Content="Ekran Kartı (GPU) sıcaklığını widget'ta göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowPingCheck" Content="Google DNS ping gecikmesini göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="ShowUploadSpeedCheck" Content="Yükleme (Upload) hızını da göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowUploadSpeedCheck" Content="Yükleme (Upload) hızını da göster" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
+
+                <TextBlock Text="Uyarı ve Bildirimler"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,10"/>
+
+                <CheckBox x:Name="FullscreenSuppressCheck" Content="Tam ekran uygulama/oyun açıkken bildirimleri sessize al" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="HighCpuTempNotifyCheck" Content="Yüksek CPU sıcaklığında bildirim gönder (85°C+)" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="HighGpuTempNotifyCheck" Content="Yüksek GPU sıcaklığında bildirim gönder (85°C+)" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
 
                 <!-- Widget Yazı Boyutu (Punto) Slider -->
                 <TextBlock x:Name="FontSizeLabel" Text="Yazı Boyutu (Punto): 12.5 pt" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>

@@ -26,6 +26,20 @@
                 <TextBlock x:Name="CpuText" Text="%0" Width="40" TextAlignment="Right" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#34D399" FontSize="12.5" VerticalAlignment="Center"/>
             </StackPanel>
 
+            <!-- CPU Sıcaklığı (Opsiyonel) -->
+            <StackPanel x:Name="CpuTempPanel" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
+                <Rectangle x:Name="SepCpuTemp" Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="CpuTempIcon" Text="🌡" FontSize="12" Margin="0,0,2,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="CpuTempText" Text="--°" Width="36" TextAlignment="Right" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#34D399" FontSize="12.5" VerticalAlignment="Center"/>
+            </StackPanel>
+
+            <!-- GPU Sıcaklığı (Opsiyonel) -->
+            <StackPanel x:Name="GpuTempPanel" Orientation="Horizontal" Margin="0,0,8,0" VerticalAlignment="Center">
+                <Rectangle x:Name="SepGpuTemp" Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="GpuTempIcon" Text="🎮" FontSize="12" Margin="0,0,2,0" VerticalAlignment="Center"/>
+                <TextBlock x:Name="GpuTempText" Text="--°" Width="36" TextAlignment="Right" FontFamily="Segoe UI" FontWeight="Bold" Foreground="#38BDF8" FontSize="12.5" VerticalAlignment="Center"/>
+            </StackPanel>
+
             <Rectangle x:Name="Sep1" Width="1" Height="14" Fill="#20FFFFFF" Margin="0,0,8,0" VerticalAlignment="Center" />
 
             <!-- RAM Bölümü (Sabit genişlik ile titremeyi önler) -->
