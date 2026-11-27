@@ -69,11 +69,23 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
 
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
             {
-                FileName = targetDir,
-                UseShellExecute = true
+                FileName = "explorer.exe",
+                Arguments = $"\"{targetDir}\"",
+                UseShellExecute = false
             });
         }
-        catch { }
+        catch
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = targetDir,
+                    UseShellExecute = true
+                });
+            }
+            catch { }
+        }
     }
 
     private void SoundCheck_Click(object sender, RoutedEventArgs e)
