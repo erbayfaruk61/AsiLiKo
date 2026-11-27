@@ -10,4 +10,8 @@
     <ProjectReference Include="..\..\AsiLiKo.Contracts\AsiLiKo.Contracts.csproj" />
     <ProjectReference Include="..\..\AsiLiKo.Core\AsiLiKo.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Magick.NET-Q8-x64" Version="15.1.1" />
+    <PackageReference Include="SharpHook" Version="8.0.3" />
+  </ItemGroup>
 </Project>

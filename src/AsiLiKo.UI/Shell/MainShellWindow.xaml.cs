@@ -221,9 +221,9 @@ public partial class MainShellWindow : Window
                 new WpfSolidBrush(WpfColor.FromRgb(0x81, 0x8C, 0xF8)), // İndigo / Mor
                 new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x81, 0x8C, 0xF8))
             ),
-            "filee" => (
-                new WpfSolidBrush(WpfColor.FromRgb(0xF4, 0x3F, 0x5E)), // Gül Pembesi / Rose
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0xF4, 0x3F, 0x5E))
+            "ring" or "filee" => (
+                new WpfSolidBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8)), // Açık Gökyüzü Mavisi
+                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x38, 0xBD, 0xF8))
             ),
             _ => (
                 new WpfSolidBrush(WpfColor.FromRgb(0x5E, 0x6A, 0xD2)),

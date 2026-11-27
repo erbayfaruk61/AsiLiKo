@@ -1,0 +1,72 @@
+using System.Windows;
+using AsiLiKo.Contracts;
+using AsiLiKo.Core;
+using AsiLiKo.Module.Ring.Models;
+using AsiLiKo.Module.Ring.Services;
+using AsiLiKo.Module.Ring.Views;
+
+namespace AsiLiKo.Module.Ring;
+
+public sealed class RingModule : IAsilikoModule
+{
+    public string Id          => "ring";
+    public string DisplayName => "Ring";
+    public string Description => "Görsel ve belgeleri sürüklerken tetiklenen radyal halka ile hızlı dönüştürme";
+    public string Version     => "0.1.0";
+    public string IconGlyph   => "\uE8B7"; // Segoe MDL2: File / Format converter
+
+    private bool _isRunning;
+    public bool IsRunning => _isRunning;
+
+    private RingSettings _settings = new();
+    private SettingsManager? _settingsManager;
+    private INotificationService? _notifier;
+    private RingTriggerService? _triggerService;
+
+    public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
+    {
+        _settingsManager = (SettingsManager?)services.GetService(typeof(SettingsManager));
+        _settings = _settingsManager?.LoadModuleSettings<RingSettings>(Id) ?? new RingSettings();
+        _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
+
+        _triggerService = new RingTriggerService(_settings, _notifier);
+        return Task.CompletedTask;
+    }
+
+    public Task StartAsync(CancellationToken ct = default)
+    {
+        if (_isRunning) return Task.CompletedTask;
+
+        _triggerService?.Start();
+        _isRunning = true;
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken ct = default)
+    {
+        if (!_isRunning) return Task.CompletedTask;
+
+        _triggerService?.Stop();
+        _isRunning = false;
+        return Task.CompletedTask;
+    }
+
+    public UIElement? GetTrayMenuExtension() => null;
+    public UIElement? GetPanelWidget() => null;
+
+    public FrameworkElement? GetSettingsView()
+    {
+        return new RingSettingsControl(_settings, () =>
+        {
+            _settingsManager?.SaveModuleSettings(Id, _settings);
+        });
+    }
+
+    public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];
+
+    public void Dispose()
+    {
+        _triggerService?.Dispose();
+        _triggerService = null;
+    }
+}

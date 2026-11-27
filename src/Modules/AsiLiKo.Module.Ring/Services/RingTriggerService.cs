@@ -1,0 +1,182 @@
+using System.Windows;
+using SharpHook;
+using SharpHook.Data;
+using AsiLiKo.Contracts;
+using AsiLiKo.Module.Ring.Models;
+using AsiLiKo.Module.Ring.Views;
+
+namespace AsiLiKo.Module.Ring.Services;
+
+public sealed class RingTriggerService : IDisposable
+{
+    private readonly RingSettings _settings;
+    private readonly INotificationService? _notifier;
+    private SimpleGlobalHook? _hook;
+    private DonutOverlayWindow? _overlayWindow;
+    private bool _isTriggerKeyDown;
+    private bool _isDragging;
+    private System.Drawing.Point _dragStartPos;
+
+    public RingTriggerService(RingSettings settings, INotificationService? notifier = null)
+    {
+        _settings = settings;
+        _notifier = notifier;
+    }
+
+    public void Start()
+    {
+        if (_hook is not null) return;
+
+        Application.Current?.Dispatcher.Invoke(() =>
+        {
+            _overlayWindow = new DonutOverlayWindow(_settings, _notifier);
+        });
+
+        _hook = new SimpleGlobalHook();
+        _hook.KeyPressed += Hook_KeyPressed;
+        _hook.KeyReleased += Hook_KeyReleased;
+        _hook.MouseDragged += Hook_MouseDragged;
+        _hook.MouseReleased += Hook_MouseReleased;
+
+        _hook.RunAsync();
+    }
+
+    public void Stop()
+    {
+        if (_hook is not null)
+        {
+            _hook.KeyPressed -= Hook_KeyPressed;
+            _hook.KeyReleased -= Hook_KeyReleased;
+            _hook.MouseDragged -= Hook_MouseDragged;
+            _hook.MouseReleased -= Hook_MouseReleased;
+            _hook.Dispose();
+            _hook = null;
+        }
+
+        Application.Current?.Dispatcher.Invoke(() =>
+        {
+            _overlayWindow?.Close();
+            _overlayWindow = null;
+        });
+
+        _isTriggerKeyDown = false;
+        _isDragging = false;
+    }
+
+    private void Hook_KeyPressed(object? sender, KeyboardHookEventArgs e)
+    {
+        if (!_settings.IsEnabled) return;
+
+        if (IsTriggerKey(e.Data.KeyCode))
+        {
+            _isTriggerKeyDown = true;
+            if (_isDragging)
+            {
+                ShowOverlayAtCursor();
+            }
+        }
+    }
+
+    private void Hook_KeyReleased(object? sender, KeyboardHookEventArgs e)
+    {
+        if (IsTriggerKey(e.Data.KeyCode))
+        {
+            _isTriggerKeyDown = false;
+            // Tuş bırakıldığında menüyü gizle (eğer henüz drop yapılmadıysa)
+            HideOverlay();
+        }
+    }
+
+    private void Hook_MouseDragged(object? sender, MouseHookEventArgs e)
+    {
+        if (!_settings.IsEnabled) return;
+
+        if (!_isDragging)
+        {
+            _isDragging = true;
+            _dragStartPos = new System.Drawing.Point(e.Data.X, e.Data.Y);
+        }
+
+        // Mesafe eşiği: en az 10 piksel hareket etmişse ve tetikleme tuşu basılıysa menüyü aç
+        int dx = Math.Abs(e.Data.X - _dragStartPos.X);
+        int dy = Math.Abs(e.Data.Y - _dragStartPos.Y);
+
+        if (_isTriggerKeyDown && (dx > 10 || dy > 10))
+        {
+            ShowOverlayAtCursor(new Point(e.Data.X, e.Data.Y));
+        }
+    }
+
+    private void Hook_MouseReleased(object? sender, MouseHookEventArgs e)
+    {
+        _isDragging = false;
+        // Fare bırakıldığında eğer pencere üzerindeyse drop tetiklenir, değilse gizlenir
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            // Drop işlemi gerçekleşmemişse 150ms sonra gizle
+            Task.Delay(150).ContinueWith(_ =>
+            {
+                Application.Current?.Dispatcher.Invoke(HideOverlay);
+            });
+        });
+    }
+
+    private void ShowOverlayAtCursor(Point? pos = null)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_overlayWindow is null) return;
+            if (_overlayWindow.IsVisible) return;
+
+            Point targetPos = pos ?? GetCurrentCursorPosition();
+            _overlayWindow.ShowAtCursor(targetPos);
+        });
+    }
+
+    private void HideOverlay()
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_overlayWindow is not null && _overlayWindow.IsVisible)
+            {
+                _overlayWindow.Hide();
+            }
+        });
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
+    private static extern bool GetCursorPos(out POINT lpPoint);
+
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    private struct POINT
+    {
+        public int X;
+        public int Y;
+    }
+
+    private static Point GetCurrentCursorPosition()
+    {
+        if (GetCursorPos(out var pt))
+        {
+            return new Point(pt.X, pt.Y);
+        }
+        return new Point(0, 0);
+    }
+
+    private bool IsTriggerKey(KeyCode code)
+    {
+        string key = _settings.TriggerKey?.ToUpperInvariant() ?? "CTRL";
+        return key switch
+        {
+            "ALT" => code is KeyCode.VcLeftAlt or KeyCode.VcRightAlt,
+            "SHIFT" => code is KeyCode.VcLeftShift or KeyCode.VcRightShift,
+            _ => code is KeyCode.VcLeftControl or KeyCode.VcRightControl,
+        };
+    }
+
+    public void Dispose()
+    {
+        Stop();
+    }
+}

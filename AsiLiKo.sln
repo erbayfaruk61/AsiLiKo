@@ -21,7 +21,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.ScreenCaptur
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.SystemMonitor", "src\Modules\AsiLiKo.Module.SystemMonitor\AsiLiKo.Module.SystemMonitor.csproj", "{C1BE1556-907F-4876-B7AB-6DAC2145B055}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.Filee", "src\Modules\AsiLiKo.Module.Filee\AsiLiKo.Module.Filee.csproj", "{B725B207-F799-44FE-8DED-A3B0DF3653A4}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AsiLiKo.Module.Ring", "src\Modules\AsiLiKo.Module.Ring\AsiLiKo.Module.Ring.csproj", "{B725B207-F799-44FE-8DED-A3B0DF3653A4}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
