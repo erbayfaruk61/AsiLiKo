@@ -194,29 +194,36 @@ internal static class HardwareMonitorHelper
                             catch { }
                         }
 
-                        // 1. Tercih: Core Average (Çekirdeklerin ortalama sıcaklığı)
+                        // 1. Tercih: CPU Package (En standart ve doğru CPU genel sıcaklığı)
+                        var pkg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase));
+                        if (pkg?.Value.HasValue == true && pkg.Value.Value is > 15 and < 125)
+                        {
+                            return (int)Math.Round(pkg.Value.Value);
+                        }
+
+                        // 2. Tercih: Core Average (Çekirdeklerin ortalama sıcaklığı)
                         var avg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Average", StringComparison.OrdinalIgnoreCase));
-                        if (avg?.Value.HasValue == true && avg.Value.Value is > 10 and < 125)
+                        if (avg?.Value.HasValue == true && avg.Value.Value is > 15 and < 125)
                         {
                             return (int)Math.Round(avg.Value.Value);
                         }
 
-                        // 2. Tercih: Çekirdeklerin ortalaması
-                        var cores = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Name.StartsWith("CPU Core #", StringComparison.OrdinalIgnoreCase) && s.Value.HasValue && s.Value.Value is > 10 and < 125).ToList();
+                        // 3. Tercih: Core Max (En sıcak çekirdek)
+                        var max = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Max", StringComparison.OrdinalIgnoreCase));
+                        if (max?.Value.HasValue == true && max.Value.Value is > 15 and < 125)
+                        {
+                            return (int)Math.Round(max.Value.Value);
+                        }
+
+                        // 4. Tercih: Çekirdeklerin ortalaması
+                        var cores = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Name.StartsWith("CPU Core #", StringComparison.OrdinalIgnoreCase) && s.Value.HasValue && s.Value.Value is > 15 and < 125).ToList();
                         if (cores.Count > 0)
                         {
                             return (int)Math.Round(cores.Average(c => c.Value!.Value));
                         }
 
-                        // 3. Tercih: CPU Package
-                        var pkg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase));
-                        if (pkg?.Value.HasValue == true && pkg.Value.Value is > 10 and < 125)
-                        {
-                            return (int)Math.Round(pkg.Value.Value);
-                        }
-
-                        // 4. Tercih: Herhangi bir çekirdek sıcaklığı
-                        var anyCore = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value is > 10 and < 125).ToList();
+                        // 5. Tercih: Herhangi bir çekirdek sıcaklığı
+                        var anyCore = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value is > 15 and < 125).ToList();
                         if (anyCore.Count > 0)
                         {
                             return (int)Math.Round(anyCore.Average(c => c.Value!.Value));
