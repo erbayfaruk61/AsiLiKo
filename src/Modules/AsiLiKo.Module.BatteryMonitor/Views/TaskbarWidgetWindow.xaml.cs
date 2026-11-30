@@ -182,10 +182,14 @@ public partial class TaskbarWidgetWindow : Window
             trayLeft = taskbarRight - 150;
         }
 
-        double widgetWidth = (ActualWidth > 0 && !double.IsNaN(ActualWidth)) ? ActualWidth : (RootBorder.DesiredSize.Width > 0 ? RootBorder.DesiredSize.Width : 80);
-        double widgetHeight = (ActualHeight > 0 && !double.IsNaN(ActualHeight)) ? ActualHeight : (RootBorder.DesiredSize.Height > 0 ? RootBorder.DesiredSize.Height : 28);
+        double widgetWidth = RootBorder.ActualWidth > 0 ? RootBorder.ActualWidth : (RootBorder.DesiredSize.Width > 0 ? RootBorder.DesiredSize.Width : 60);
+        double widgetHeight = RootBorder.ActualHeight > 0 ? RootBorder.ActualHeight : (RootBorder.DesiredSize.Height > 0 ? RootBorder.DesiredSize.Height : 28);
+        double windowWidth = (ActualWidth > 0 && !double.IsNaN(ActualWidth)) ? ActualWidth : widgetWidth;
 
-        Left = trayLeft - widgetWidth - 8;
+        // Border sağa hizalı olduğu için pencere solunu hesaplarken windowWidth farkını hesaba katıyoruz:
+        // Border'ın sağ kenarı = Left + windowWidth
+        // Hedeflenen Border sağ kenarı = trayLeft - 8
+        Left = trayLeft - windowWidth - 8;
         Top = taskbarBottom - ((taskbarHeight + widgetHeight) / 2);
     }
 

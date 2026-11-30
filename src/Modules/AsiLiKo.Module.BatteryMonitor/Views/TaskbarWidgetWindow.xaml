@@ -16,6 +16,8 @@
             BorderThickness="1"
             CornerRadius="6"
             Padding="8,4"
+            HorizontalAlignment="Right"
+            VerticalAlignment="Center"
             Cursor="Hand">
         <ItemsControl x:Name="DevicesItemsControl">
             <ItemsControl.ItemsPanel>

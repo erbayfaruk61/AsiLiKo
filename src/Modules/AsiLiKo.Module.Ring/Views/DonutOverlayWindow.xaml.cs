@@ -121,11 +121,12 @@ public partial class DonutOverlayWindow : Window
 
             var (fmt, sub, color) = items[i];
 
-            var scaleTransform = new ScaleTransform(1.0, 1.0, CenterX, CenterY);
+            var scaleTransform = new ScaleTransform(0.25, 0.25, CenterX, CenterY);
             var container = new Canvas
             {
                 Width = 310,
                 Height = 310,
+                Opacity = 0.0,
                 IsHitTestVisible = false,
                 RenderTransform = scaleTransform
             };
@@ -288,8 +289,8 @@ public partial class DonutOverlayWindow : Window
         Top = (screenY / dpiScale) - (Height / 2);
 
         ResetHighlight();
-        Show();
         PlayEntranceAnimation();
+        Show();
     }
 
     private void PlayEntranceAnimation()
@@ -303,6 +304,11 @@ public partial class DonutOverlayWindow : Window
             var delay = TimeSpan.FromMilliseconds(i * 26);
             var duration = TimeSpan.FromMilliseconds(200);
 
+            // Başlangıç değerlerini animasyon başlamadan önce kesin olarak 0 ve 0.25 yap
+            slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            slice.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            slice.Container.BeginAnimation(OpacityProperty, null);
+
             slice.Container.Opacity = 0;
             slice.Scale.ScaleX = 0.25;
             slice.Scale.ScaleY = 0.25;
@@ -310,11 +316,13 @@ public partial class DonutOverlayWindow : Window
             var animScale = new DoubleAnimation(0.25, 1.0, duration)
             {
                 BeginTime = delay,
+                FillBehavior = FillBehavior.HoldEnd,
                 EasingFunction = ease
             };
             var animFade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(150))
             {
                 BeginTime = delay,
+                FillBehavior = FillBehavior.HoldEnd,
                 EasingFunction = fadeEase
             };
 
