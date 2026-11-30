@@ -71,8 +71,9 @@ public sealed class RingTriggerService : IDisposable
         if (IsTriggerKey(e.Data.KeyCode))
         {
             _isTriggerKeyDown = true;
-            // Sürükleme yapılıyorsa veya tek tuş tetikleme: Tuşa tıklandığı an ring açılsın
-            if (_isDragging || !_overlayVisibleOrRequested)
+            // Ring SADECE bir nesne/dosya fare ile tutulup sürüklenirken açılsın!
+            // Boşta yazı yazarken veya normal Shift tuşuna basıldığında açılmasını engelliyoruz.
+            if (_isDragging && IsLeftMouseButtonDown())
             {
                 ShowOverlayAtCursor();
             }
@@ -147,6 +148,16 @@ public sealed class RingTriggerService : IDisposable
                 _overlayWindow.HideWithAnimation();
             }
         });
+    }
+
+    private const int VK_LBUTTON = 0x01;
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern short GetAsyncKeyState(int vKey);
+
+    private static bool IsLeftMouseButtonDown()
+    {
+        return (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0;
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
