@@ -1,0 +1,141 @@
+<Window x:Class="AsiLiKo.Module.ScreenCapture.Views.OcrResultWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AsiLiKo - Metin Tanıma (OCR)"
+        Width="540" Height="420"
+        MinWidth="400" MinHeight="280"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F0F14"
+        Foreground="#EEEEF5"
+        Topmost="True"
+        WindowStyle="None"
+        AllowsTransparency="True">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="40" ResizeBorderThickness="5" CornerRadius="0" GlassFrameThickness="0"/>
+    </WindowChrome.WindowChrome>
+
+    <Border Background="#161620" BorderBrush="#2A2A3C" BorderThickness="1" CornerRadius="10">
+        <Grid Margin="16">
+            <Grid.RowDefinitions>
+                <!-- Başlık ve Kapat Butonu -->
+                <RowDefinition Height="Auto"/>
+                <!-- Bilgi / Rozet Çubuğu -->
+                <RowDefinition Height="Auto"/>
+                <!-- Metin İçerik Alanı -->
+                <RowDefinition Height="*"/>
+                <!-- Alt Eylem Butonları -->
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Başlık Satırı -->
+            <Grid Grid.Row="0" Margin="0,0,0,12">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="28" Height="28" CornerRadius="6" Background="#2638BDF8" Margin="0,0,10,0">
+                        <TextBlock Text="&#xE8D2;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Metin Tanıma (OCR)" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock Text="Görüntüden taranan metin" FontSize="11" Foreground="#94A3B8"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Button Content="&#xE8BB;"
+                        FontFamily="Segoe MDL2 Assets"
+                        FontSize="11"
+                        Foreground="#94A3B8"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Width="32" Height="32"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        Cursor="Hand"
+                        Click="CloseBtn_Click"/>
+            </Grid>
+
+            <!-- Bilgi / Rozet Çubuğu -->
+            <Border Grid.Row="1" Background="#0AFFFFFF" BorderBrush="#15FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,12">
+                <Grid>
+                    <TextBlock x:Name="CharacterCountText" Text="0 karakter · 0 kelime" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="StatusBadgeText" Text="✔ Panoya otomatik kopyalandı" FontSize="11" FontWeight="SemiBold" Foreground="#34D399" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                </Grid>
+            </Border>
+
+            <!-- Metin İçerik Alanı -->
+            <Border Grid.Row="2" Background="#0C0C12" BorderBrush="#252538" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,0,0,14">
+                <TextBox x:Name="OcrTextBox"
+                         Background="Transparent"
+                         Foreground="#F1F5F9"
+                         BorderThickness="0"
+                         FontSize="13"
+                         FontFamily="Segoe UI"
+                         AcceptsReturn="True"
+                         AcceptsTab="True"
+                         TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         HorizontalScrollBarVisibility="Disabled"
+                         Padding="8"
+                         TextChanged="OcrTextBox_TextChanged"/>
+            </Border>
+
+            <!-- Alt Butonlar -->
+            <Grid Grid.Row="3">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <Button x:Name="ClearBtn"
+                        Content="Temizle"
+                        Background="#1E1E2A"
+                        Foreground="#94A3B8"
+                        BorderBrush="#2E2E42"
+                        BorderThickness="1"
+                        Padding="14,7"
+                        Cursor="Hand"
+                        Click="ClearBtn_Click">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal">
+                    <Button x:Name="CopyBtn"
+                            Content="📋 Panoya Kopyala"
+                            Background="#2563EB"
+                            Foreground="#FFFFFF"
+                            FontWeight="SemiBold"
+                            BorderThickness="0"
+                            Padding="16,7"
+                            Margin="0,0,8,0"
+                            Cursor="Hand"
+                            Click="CopyBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="6"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+
+                    <Button Content="Kapat"
+                            Background="#1E1E2A"
+                            Foreground="#E2E8F0"
+                            BorderBrush="#2E2E42"
+                            BorderThickness="1"
+                            Padding="16,7"
+                            Cursor="Hand"
+                            Click="CloseBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="6"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

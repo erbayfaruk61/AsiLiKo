@@ -25,6 +25,7 @@ using WpfImage = System.Windows.Controls.Image;
 using WpfCanvas = System.Windows.Controls.Canvas;
 using WpfFontFamily = System.Windows.Media.FontFamily;
 using WpfFlowDirection = System.Windows.FlowDirection;
+using AsiLiKo.Module.ScreenCapture.Services;
 
 namespace AsiLiKo.Module.ScreenCapture.Views;
 
@@ -815,6 +816,38 @@ public partial class ImageEditorWindow : Window
         var finalBmp = RenderCompositeBitmap();
         var pinWin = new PinnedImageWindow(finalBmp);
         pinWin.Show();
+    }
+
+    private async void OcrBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            OcrBtn.IsEnabled = false;
+            OcrBtn.Content = "⏳ Taranıyor...";
+
+            var finalBmp = RenderCompositeBitmap();
+            string text = await OcrService.ExtractTextAsync(finalBmp);
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                WpfMessageBox.Show("Görselde okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                var ocrWindow = new OcrResultWindow(text);
+                ocrWindow.Owner = this;
+                ocrWindow.ShowDialog();
+            }
+        }
+        catch (Exception ex)
+        {
+            WpfMessageBox.Show($"Metin tanıma sırasında hata oluştu:\n{ex.Message}", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+        finally
+        {
+            OcrBtn.IsEnabled = true;
+            OcrBtn.Content = "🔍 Metin Oku (OCR)";
+        }
     }
 
     private void CopyBtn_Click(object sender, RoutedEventArgs e)

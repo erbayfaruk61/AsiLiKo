@@ -73,8 +73,18 @@ public sealed class ScreenCaptureService
         return bmp;
     }
 
-    /// <summary>Belirli bir dikdörtgen alanın görüntüsünü alır.</summary>
+    /// <summary>Belirli bir dikdörtgen alanın görüntüsünü alır ve dosya/pano/toast sürecini işletir.</summary>
     public Bitmap CaptureRegion(Rectangle region)
+    {
+        if (region.Width <= 0 || region.Height <= 0) return new Bitmap(1, 1);
+
+        var bmp = CaptureRegionOnly(region);
+        ProcessCaptureResult(bmp);
+        return bmp;
+    }
+
+    /// <summary>Yalnızca ham bölge görüntüsü alır (dosyaya kaydetmeden veya toast açmadan, örn. doğrudan OCR için).</summary>
+    public Bitmap CaptureRegionOnly(Rectangle region)
     {
         if (region.Width <= 0 || region.Height <= 0) return new Bitmap(1, 1);
 
@@ -83,8 +93,6 @@ public sealed class ScreenCaptureService
         {
             g.CopyFromScreen(region.X, region.Y, 0, 0, region.Size, CopyPixelOperation.SourceCopy);
         }
-
-        ProcessCaptureResult(bmp);
         return bmp;
     }
 

@@ -78,6 +78,33 @@ public partial class CapturePreviewToastWindow : Window
         OpenTargetFolder(selectFile: true);
     }
 
+    private async void OcrBtn_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _closeTimer?.Stop();
+
+        try
+        {
+            string text = await Services.OcrService.ExtractTextAsync(_imageSource);
+            Close();
+
+            if (string.IsNullOrWhiteSpace(text))
+            {
+                System.Windows.MessageBox.Show("Görselde okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            else
+            {
+                var ocrWin = new OcrResultWindow(text);
+                ocrWin.Show();
+                ocrWin.Activate();
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Metin tanıma hatası:\n{ex.Message}", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private void OpenFolderBtn_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;

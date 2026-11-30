@@ -81,6 +81,7 @@
                     </Border>
 
                     <Button Content="↩️ Geri Al" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" Click="UndoBtn_Click"/>
+                    <Button x:Name="OcrBtn" Content="🔍 Metin Oku (OCR)" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" ToolTip="Görseldeki tüm metinleri tara ve kopyala" Click="OcrBtn_Click"/>
                     <Button x:Name="PinToScreenBtn" Content="📌 Sabitle" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" ToolTip="Görseli ekranda pencerelerin üstünde askıda tut" Click="PinToScreenBtn_Click"/>
                     <Button Content="📋 Kopyala" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" Click="CopyBtn_Click"/>
                     <Button Content="💾 Farklı Kaydet" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" Click="SaveAsBtn_Click"/>

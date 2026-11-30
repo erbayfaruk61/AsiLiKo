@@ -16,6 +16,9 @@ public sealed class ScreenCaptureSettings
     /// <summary>Aktif pencereyi yakalama kısayolu (Varsayılan: Alt + Print Screen)</summary>
     public string ActiveWindowHotkey { get; set; } = ScreenCaptureConstants.DefaultActiveWindowHotkey;
 
+    /// <summary>Bölge seçerek metin tanıma kısayolu (Varsayılan: Shift + Print Screen)</summary>
+    public string OcrHotkey { get; set; } = ScreenCaptureConstants.DefaultOcrHotkey;
+
     /// <summary>Çekilen görüntüyü otomatik panoya kopyala</summary>
     public bool CopyToClipboard { get; set; } = true;
 

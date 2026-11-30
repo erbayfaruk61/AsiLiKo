@@ -49,23 +49,41 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusText" Text="Panoya kopyalandı" FontSize="11" Foreground="#A0FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                <Button Grid.Column="1"
-                        Content="📁 Klasöre Git"
-                        FontSize="10.5"
-                        Foreground="#EEEEF5"
-                        Background="#25FFFFFF"
-                        BorderBrush="#35FFFFFF"
-                        BorderThickness="1"
-                        Padding="8,3"
-                        Cursor="Hand"
-                        Margin="6,0,0,0"
-                        Click="OpenFolderBtn_Click">
-                    <Button.Resources>
-                        <Style TargetType="Border">
-                            <Setter Property="CornerRadius" Value="5"/>
-                        </Style>
-                    </Button.Resources>
-                </Button>
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="🔍 OCR"
+                            FontSize="10.5"
+                            Foreground="#EEEEF5"
+                            Background="#2538BDF8"
+                            BorderBrush="#4038BDF8"
+                            BorderThickness="1"
+                            Padding="8,3"
+                            Cursor="Hand"
+                            Margin="6,0,0,0"
+                            ToolTip="Görüntüdeki metni tanı ve panoya kopyala"
+                            Click="OcrBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="5"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                    <Button Content="📁 Klasör"
+                            FontSize="10.5"
+                            Foreground="#EEEEF5"
+                            Background="#25FFFFFF"
+                            BorderBrush="#35FFFFFF"
+                            BorderThickness="1"
+                            Padding="8,3"
+                            Cursor="Hand"
+                            Margin="6,0,0,0"
+                            Click="OpenFolderBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="5"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                </StackPanel>
             </Grid>
         </Grid>
     </Border>

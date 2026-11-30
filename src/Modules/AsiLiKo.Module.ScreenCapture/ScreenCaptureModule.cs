@@ -102,7 +102,14 @@ public sealed class ScreenCaptureModule : IAsilikoModule
                 "Aktif pencereyi yakala",
                 ModifierKeys.Alt,
                 Key.PrintScreen,
-                TriggerActiveWindowCapture)
+                TriggerActiveWindowCapture),
+
+            new HotkeyDescriptor(
+                ScreenCaptureConstants.HotkeyOcr,
+                "Bölge seçerek metin tanı (OCR)",
+                ModifierKeys.Shift,
+                Key.PrintScreen,
+                TriggerOcrCapture)
         ];
     }
 
@@ -124,6 +131,32 @@ public sealed class ScreenCaptureModule : IAsilikoModule
             if (snipWin.ShowDialog() == true && snipWin.SelectedRegion.HasValue)
             {
                 _service?.CaptureRegion(snipWin.SelectedRegion.Value);
+            }
+        });
+    }
+
+    public void TriggerOcrCapture()
+    {
+        System.Windows.Application.Current?.Dispatcher.Invoke(async () =>
+        {
+            var snipWin = new RegionSnippingWindow();
+            if (snipWin.ShowDialog() == true && snipWin.SelectedRegion.HasValue && _service != null)
+            {
+                var bmp = _service.CaptureRegionOnly(snipWin.SelectedRegion.Value);
+                if (bmp != null)
+                {
+                    string text = await OcrService.ExtractTextAsync(bmp);
+                    if (string.IsNullOrWhiteSpace(text))
+                    {
+                        System.Windows.MessageBox.Show("Seçilen bölgede okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                    else
+                    {
+                        var ocrWin = new OcrResultWindow(text);
+                        ocrWin.Show();
+                        ocrWin.Activate();
+                    }
+                }
             }
         });
     }
