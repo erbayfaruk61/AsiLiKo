@@ -260,10 +260,17 @@ public partial class DonutOverlayWindow : Window
             var targetSlice = FindHoveredSlice(clientPos) ?? _highlightedSlice;
             string targetFormat = targetSlice?.Format ?? "PNG";
 
-            Hide();
-            ResetHighlight();
+            // Eğer ortaya (merkez daire) veya geçerli dilim dışına bırakıldıysa işlemi iptal et ve animasyonla kapan
+            if (targetSlice is null)
+            {
+                HideWithAnimation();
+                return;
+            }
 
-            ProcessDroppedFiles(files.ToArray(), targetFormat);
+            HideWithAnimation(() =>
+            {
+                ProcessDroppedFiles(files.ToArray(), targetFormat);
+            });
         }
         finally
         {
@@ -324,6 +331,59 @@ public partial class DonutOverlayWindow : Window
                 BeginTime = delay,
                 FillBehavior = FillBehavior.HoldEnd,
                 EasingFunction = fadeEase
+            };
+
+            slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
+            slice.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, animScale);
+            slice.Container.BeginAnimation(OpacityProperty, animFade);
+        }
+    }
+
+    public void HideWithAnimation(Action? onCompleted = null)
+    {
+        if (!IsVisible)
+        {
+            onCompleted?.Invoke();
+            return;
+        }
+
+        PlayExitAnimation(() =>
+        {
+            Hide();
+            ResetHighlight();
+            onCompleted?.Invoke();
+        });
+    }
+
+    private void PlayExitAnimation(Action onCompleted)
+    {
+        var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        int totalSlices = _slices.Count;
+        int completedCount = 0;
+
+        for (int i = 0; i < totalSlices; i++)
+        {
+            var slice = _slices[i];
+            var duration = TimeSpan.FromMilliseconds(130);
+
+            var animScale = new DoubleAnimation(1.0, 0.2, duration)
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.HoldEnd
+            };
+            var animFade = new DoubleAnimation(1.0, 0.0, duration)
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.HoldEnd
+            };
+
+            animFade.Completed += (_, _) =>
+            {
+                completedCount++;
+                if (completedCount >= totalSlices)
+                {
+                    onCompleted();
+                }
             };
 
             slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
@@ -427,18 +487,24 @@ public partial class DonutOverlayWindow : Window
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop))
         {
-            Hide();
+            HideWithAnimation();
             return;
         }
 
         string[]? files = e.Data.GetData(DataFormats.FileDrop) as string[];
         var targetSlice = _highlightedSlice ?? FindHoveredSlice(e.GetPosition(this));
 
-        Hide();
-        ResetHighlight();
+        // Eğer merkeze veya dilim dışına bırakıldıysa işlemi iptal et ve animasyonla kapan
+        if (targetSlice is null || files is null || files.Length == 0)
+        {
+            HideWithAnimation();
+            return;
+        }
 
-        if (targetSlice is null || files is null || files.Length == 0) return;
-        ProcessDroppedFiles(files, targetSlice.Format);
+        HideWithAnimation(() =>
+        {
+            ProcessDroppedFiles(files, targetSlice.Format);
+        });
     }
 
     private async void ProcessDroppedFiles(string[] files, string targetFormat)

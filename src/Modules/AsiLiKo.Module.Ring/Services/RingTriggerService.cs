@@ -71,7 +71,8 @@ public sealed class RingTriggerService : IDisposable
         if (IsTriggerKey(e.Data.KeyCode))
         {
             _isTriggerKeyDown = true;
-            if (_isDragging)
+            // Sürükleme yapılıyorsa veya tek tuş tetikleme: Tuşa tıklandığı an ring açılsın
+            if (_isDragging || !_overlayVisibleOrRequested)
             {
                 ShowOverlayAtCursor();
             }
@@ -83,8 +84,8 @@ public sealed class RingTriggerService : IDisposable
         if (IsTriggerKey(e.Data.KeyCode))
         {
             _isTriggerKeyDown = false;
-            // Tuş bırakıldığında menüyü gizle (eğer henüz drop yapılmadıysa)
-            HideOverlay();
+            // Tuş bırakıldığında menüyü KAPATMIYORUZ!
+            // Kullanıcı tuşu basılı tutmak zorunda değil; nesneyi bırakana veya iptal edene kadar açık kalır.
         }
     }
 
@@ -100,7 +101,7 @@ public sealed class RingTriggerService : IDisposable
 
         if (_overlayVisibleOrRequested) return;
 
-        // Mesafe eşiği: en az 10 piksel hareket etmişse ve tetikleme tuşu basılıysa menüyü aç
+        // Mesafe eşiği: en az 10 piksel hareket etmişse ve tetikleme tuşuna basılmışsa menüyü aç
         int dx = Math.Abs(e.Data.X - _dragStartPos.X);
         int dy = Math.Abs(e.Data.Y - _dragStartPos.Y);
 
@@ -113,11 +114,11 @@ public sealed class RingTriggerService : IDisposable
     private void Hook_MouseReleased(object? sender, MouseHookEventArgs e)
     {
         _isDragging = false;
-        // Fare bırakıldığında eğer pencere üzerindeyse drop tetiklenir, değilse gizlenir
+        // Fare bırakıldığında (drop ister dilime, ister merkeze/dışarıya yapılsın)
+        // Eğer ring açıksa ve drop olayı yakalanmadıysa 200ms sonra yumuşakça küçülerek kapansın
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            // Drop işlemi gerçekleşmemişse 150ms sonra gizle
-            Task.Delay(150).ContinueWith(_ =>
+            Task.Delay(200).ContinueWith(_ =>
             {
                 Application.Current?.Dispatcher.Invoke(HideOverlay);
             });
@@ -143,7 +144,7 @@ public sealed class RingTriggerService : IDisposable
         {
             if (_overlayWindow is not null && _overlayWindow.IsVisible)
             {
-                _overlayWindow.Hide();
+                _overlayWindow.HideWithAnimation();
             }
         });
     }
