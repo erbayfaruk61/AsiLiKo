@@ -1,76 +1,49 @@
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
-using WpfClipboard = System.Windows.Clipboard;
-using WpfMouseButtonEventArgs = System.Windows.Input.MouseButtonEventArgs;
 
 namespace AsiLiKo.Module.ScreenCapture.Views;
 
 public partial class PinnedImageWindow : Window
 {
-    private readonly BitmapSource _bitmap;
-    private double _currentOpacity = 1.0;
+    private double _scale = 1.0;
+    private readonly double _baseWidth;
+    private readonly double _baseHeight;
 
     public PinnedImageWindow(BitmapSource image)
     {
         InitializeComponent();
-        _bitmap = image;
+
+        double maxW = SystemParameters.WorkArea.Width * 0.65;
+        double maxH = SystemParameters.WorkArea.Height * 0.65;
+
+        double w = image.PixelWidth;
+        double h = image.PixelHeight;
+        double ratio = Math.Min(1.0, Math.Min(maxW / Math.Max(1, w), maxH / Math.Max(1, h)));
+
+        _baseWidth = Math.Max(120, w * ratio);
+        _baseHeight = Math.Max(80, h * ratio);
+
         PinnedImage.Source = image;
+        PinnedImage.Width = _baseWidth;
+        PinnedImage.Height = _baseHeight;
 
-        // Görselin ekran dışına taşmasını engelle
-        double screenWidth = SystemParameters.PrimaryScreenWidth * 0.85;
-        double screenHeight = SystemParameters.PrimaryScreenHeight * 0.85;
-        PinnedImage.MaxWidth = screenWidth;
-        PinnedImage.MaxHeight = screenHeight;
-
-        MouseDoubleClick += Window_MouseDoubleClick;
+        Left = (SystemParameters.WorkArea.Width - _baseWidth) / 2;
+        Top = (SystemParameters.WorkArea.Height - _baseHeight) / 2;
     }
 
-    private void Window_MouseLeftButtonDown(object sender, WpfMouseButtonEventArgs e)
+    private void FrameBorder_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
-        if (e.ButtonState == MouseButtonState.Pressed)
-        {
+        if (e.ChangedButton == MouseButton.Left)
             DragMove();
-        }
     }
 
-    private void Window_MouseDoubleClick(object sender, WpfMouseButtonEventArgs e)
+    private void FrameBorder_MouseWheel(object sender, MouseWheelEventArgs e)
     {
-        Close();
+        _scale = Math.Clamp(_scale + (e.Delta > 0 ? 0.1 : -0.1), 0.3, 3.0);
+        PinnedImage.Width = _baseWidth * _scale;
+        PinnedImage.Height = _baseHeight * _scale;
     }
 
-    private void CopyBtn_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            WpfClipboard.SetImage(_bitmap);
-        }
-        catch { }
-    }
-
-    private void OpacityBtn_Click(object sender, RoutedEventArgs e)
-    {
-        if (_currentOpacity >= 0.99)
-        {
-            _currentOpacity = 0.75;
-            OpacityBtn.Content = "🌓 %75";
-        }
-        else if (_currentOpacity >= 0.74)
-        {
-            _currentOpacity = 0.50;
-            OpacityBtn.Content = "🌓 %50";
-        }
-        else
-        {
-            _currentOpacity = 1.0;
-            OpacityBtn.Content = "🌓 %100";
-        }
-
-        Opacity = _currentOpacity;
-    }
-
-    private void CloseBtn_Click(object sender, RoutedEventArgs e)
-    {
-        Close();
-    }
+    private void CloseBtn_Click(object sender, RoutedEventArgs e) => Close();
 }

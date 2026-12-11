@@ -129,6 +129,8 @@ public sealed class RingTriggerService : IDisposable
     private void ShowOverlayAtCursor(Point? pos = null)
     {
         if (_overlayVisibleOrRequested) return;
+        if (FullscreenGuard.IsSessionLocked || FullscreenGuard.IsRemoteExcluded() || FullscreenGuard.IsForegroundAppFullscreen()) return;
+        if (IsForegroundProcessExcluded()) return;
         _overlayVisibleOrRequested = true;
 
         Application.Current?.Dispatcher.BeginInvoke(() =>
@@ -178,6 +180,40 @@ public sealed class RingTriggerService : IDisposable
             return new Point(pt.X, pt.Y);
         }
         return new Point(0, 0);
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern nint GetForegroundWindow();
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    private bool IsForegroundProcessExcluded()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ExcludedProcesses)) return false;
+
+        try
+        {
+            nint fg = GetForegroundWindow();
+            if (fg == nint.Zero) return false;
+
+            GetWindowThreadProcessId(fg, out uint pid);
+            if (pid == 0) return false;
+
+            using var proc = System.Diagnostics.Process.GetProcessById((int)pid);
+            string procExe = $"{proc.ProcessName}.exe";
+
+            foreach (string raw in _settings.ExcludedProcesses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string pattern = raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || raw.Contains('*') ? raw : $"{raw}.exe";
+                string regex = "^" + System.Text.RegularExpressions.Regex.Escape(pattern).Replace("\\*", ".*").Replace("\\?", ".") + "$";
+                if (System.Text.RegularExpressions.Regex.IsMatch(procExe, regex, System.Text.RegularExpressions.RegexOptions.IgnoreCase))
+                    return true;
+            }
+        }
+        catch { }
+
+        return false;
     }
 
     private bool IsTriggerKey(KeyCode code)

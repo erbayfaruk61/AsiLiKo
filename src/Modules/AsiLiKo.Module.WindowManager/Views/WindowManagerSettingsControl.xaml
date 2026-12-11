@@ -98,14 +98,15 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
                         <TextBlock Text="Orta Tık Aksiyonu"
                                    FontSize="{DynamicResource FontSizeSM}"
                                    FontWeight="Medium"
                                    Foreground="{DynamicResource BrushText0}"/>
                         <TextBlock Text="Tetikleyici tuş + Fare Orta Tık tıklandığında yapılacak işlem"
                                    FontSize="{DynamicResource FontSizeXS}"
-                                   Foreground="{DynamicResource BrushText2}"/>
+                                   Foreground="{DynamicResource BrushText2}"
+                                   TextWrapping="Wrap"/>
                     </StackPanel>
                     <ComboBox x:Name="MiddleClickCombo"
                               Grid.Column="1"
@@ -115,6 +116,133 @@
                         <ComboBoxItem Content="İşlem Yapma" Tag="None" IsSelected="True"/>
                     </ComboBox>
                 </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Kart: İstisnalar -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="İstisnalar"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Virgülle ayırarak pencere yönetiminin devre dışı bırakılacağı uygulama ve pencereleri belirleyin (* joker destekli)."
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText2}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,12"/>
+
+                <TextBlock Text="Bu processlerde çalışmasın (.exe)"
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,4"/>
+                <TextBox x:Name="ExcludedProcessesBox"
+                         MinHeight="34"
+                         Padding="10,6"
+                         VerticalContentAlignment="Center"
+                         Margin="0,0,0,10"
+                         Background="{DynamicResource BrushBg3}"
+                         Foreground="{DynamicResource BrushText0}"
+                         BorderBrush="{DynamicResource BrushBorder1}"
+                         ToolTip="Örn: Photoshop.exe, AdobePremierePro.exe"
+                         TextChanged="ExceptionsBox_TextChanged"/>
+
+                <TextBlock Text="Bu pencerelerde çalışmasın (Başlık|Sınıf)"
+                           FontSize="{DynamicResource FontSizeXS}"
+                           Foreground="{DynamicResource BrushText1}"
+                           Margin="0,0,0,4"/>
+                <TextBox x:Name="ExcludedWindowsBox"
+                         MinHeight="34"
+                         Padding="10,6"
+                         VerticalContentAlignment="Center"
+                         Margin="0,0,0,12"
+                         Background="{DynamicResource BrushBg3}"
+                         Foreground="{DynamicResource BrushText0}"
+                         BorderBrush="{DynamicResource BrushBorder1}"
+                         ToolTip="Örn: Program Manager|Progman, *|MultitaskingViewFrame"
+                         TextChanged="ExceptionsBox_TextChanged"/>
+
+                <!-- Pencere Bul (Hedef Seçici) -->
+                <Border Background="{DynamicResource BrushBg3}"
+                        BorderBrush="{DynamicResource BrushBorder0}"
+                        BorderThickness="1"
+                        CornerRadius="{DynamicResource RadiusMD}"
+                        Padding="12">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel VerticalAlignment="Center" Margin="0,0,10,0">
+                                <TextBlock Text="Pencere Bul"
+                                           FontSize="{DynamicResource FontSizeSM}"
+                                           FontWeight="Medium"
+                                           Foreground="{DynamicResource BrushText0}"/>
+                                <TextBlock x:Name="PickerHintText"
+                                           Text="Butona basıp 3 sn içinde hedef pencerenin üzerine gelin"
+                                           FontSize="{DynamicResource FontSizeXS}"
+                                           Foreground="{DynamicResource BrushText2}"
+                                           TextWrapping="Wrap"/>
+                            </StackPanel>
+                            <Button x:Name="PickWindowBtn"
+                                    Grid.Column="1"
+                                    Content="🎯 Pencere Bul"
+                                    Padding="12,6"
+                                    MinHeight="30"
+                                    Background="{DynamicResource BrushBg2}"
+                                    Foreground="{DynamicResource BrushText0}"
+                                    BorderBrush="{DynamicResource BrushBorder1}"
+                                    BorderThickness="1"
+                                    Cursor="Hand"
+                                    Click="PickWindowBtn_Click"/>
+                        </Grid>
+
+                        <TextBox x:Name="PickedInfoBox"
+                                 IsReadOnly="True"
+                                 MinHeight="32"
+                                 Padding="10,6"
+                                 VerticalContentAlignment="Center"
+                                 Margin="0,0,0,8"
+                                 Background="{DynamicResource BrushBg2}"
+                                 Foreground="{DynamicResource BrushText1}"
+                                 BorderBrush="{DynamicResource BrushBorder0}"
+                                 Text="Henüz pencere seçilmedi"/>
+
+                        <StackPanel x:Name="PickedActionsPanel"
+                                    Orientation="Horizontal"
+                                    HorizontalAlignment="Right"
+                                    Visibility="Collapsed">
+                            <Button x:Name="AddPickedProcessBtn"
+                                    Content="+ Process'e Ekle"
+                                    Padding="10,5"
+                                    MinHeight="28"
+                                    Margin="0,0,8,0"
+                                    Background="{DynamicResource BrushBg2}"
+                                    Foreground="{DynamicResource BrushText0}"
+                                    BorderBrush="{DynamicResource BrushBorder1}"
+                                    BorderThickness="1"
+                                    Cursor="Hand"
+                                    Click="AddPickedProcessBtn_Click"/>
+                            <Button x:Name="AddPickedWindowBtn"
+                                    Content="+ Pencereye Ekle"
+                                    Padding="10,5"
+                                    MinHeight="28"
+                                    Background="{DynamicResource BrushBg2}"
+                                    Foreground="{DynamicResource BrushText0}"
+                                    BorderBrush="{DynamicResource BrushBorder1}"
+                                    BorderThickness="1"
+                                    Cursor="Hand"
+                                    Click="AddPickedWindowBtn_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
             </StackPanel>
         </Border>
 

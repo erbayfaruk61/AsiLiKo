@@ -43,40 +43,7 @@ internal static class HardwareMonitorHelper
 
     private const uint MonitorDefaultToNearest = 2;
 
-    public static bool IsForegroundAppFullscreen()
-    {
-        try
-        {
-            nint fg = GetForegroundWindow();
-            if (fg == nint.Zero) return false;
-
-            var sb = new System.Text.StringBuilder(128);
-            GetClassName(fg, sb, sb.Capacity);
-            string cls = sb.ToString();
-
-            // Masaüstü veya görev çubuğu pencerelerini yoksay
-            if (cls is "Progman" or "WorkerW" or "Shell_TrayWnd" or "Shell_SecondaryTrayWnd")
-                return false;
-
-            if (!GetWindowRect(fg, out var rect)) return false;
-
-            nint monitor = MonitorFromWindow(fg, MonitorDefaultToNearest);
-            if (monitor == nint.Zero) return false;
-
-            var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
-            if (!GetMonitorInfo(monitor, ref mi)) return false;
-
-            // Pencere ekran sınırlarını tamamen kaplıyorsa tam ekran (Oyun/Video vb.)
-            return rect.Left <= mi.rcMonitor.Left &&
-                   rect.Top <= mi.rcMonitor.Top &&
-                   rect.Right >= mi.rcMonitor.Right &&
-                   rect.Bottom >= mi.rcMonitor.Bottom;
-        }
-        catch
-        {
-            return false;
-        }
-    }
+    public static bool IsForegroundAppFullscreen() => AsiLiKo.Contracts.FullscreenGuard.IsForegroundAppFullscreen();
 
     // ─── GPU Temperature (NVIDIA NVML) ──────────────────────────────────────
     [DllImport("nvml.dll", EntryPoint = "nvmlInit_v2")]

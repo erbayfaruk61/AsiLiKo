@@ -22,6 +22,7 @@ public sealed class ScreenCaptureModule : IAsilikoModule
     private ScreenCaptureService? _service;
     private ScreenCaptureSettings _settings = new();
     private SettingsManager? _settingsManager;
+    private HotkeyManager? _hotkeyManager;
     private INotificationService? _notifier;
     private bool _isRunning;
 
@@ -30,6 +31,7 @@ public sealed class ScreenCaptureModule : IAsilikoModule
     public Task InitializeAsync(IServiceProvider services, CancellationToken ct = default)
     {
         _settingsManager = (SettingsManager?)services.GetService(typeof(SettingsManager));
+        _hotkeyManager = (HotkeyManager?)services.GetService(typeof(HotkeyManager));
         _settings = _settingsManager?.LoadModuleSettings<ScreenCaptureSettings>(Id) ?? new ScreenCaptureSettings();
         _service  = new ScreenCaptureService(_settings);
         _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
@@ -73,44 +75,95 @@ public sealed class ScreenCaptureModule : IAsilikoModule
 
     public FrameworkElement? GetSettingsView()
     {
-        return new ScreenCaptureSettingsControl(_settings, () =>
-        {
-            _settingsManager?.SaveModuleSettings(Id, _settings);
-        });
+        return new ScreenCaptureSettingsControl(
+            _settings,
+            () => _settingsManager?.SaveModuleSettings(Id, _settings),
+            paused =>
+            {
+                if (_hotkeyManager != null)
+                    _hotkeyManager.IsPaused = paused;
+            });
     }
 
     public IEnumerable<HotkeyDescriptor> GetHotkeys()
     {
+        var (regMod, regKey) = ParseHotkey(_settings.RegionHotkey, ModifierKeys.Control, Key.PrintScreen);
+        var (fullMod, fullKey) = ParseHotkey(_settings.FullScreenHotkey, ModifierKeys.None, Key.PrintScreen);
+        var (actMod, actKey) = ParseHotkey(_settings.ActiveWindowHotkey, ModifierKeys.Alt, Key.PrintScreen);
+        var (ocrMod, ocrKey) = ParseHotkey(_settings.OcrHotkey, ModifierKeys.Shift, Key.PrintScreen);
+
         return
         [
             new HotkeyDescriptor(
                 ScreenCaptureConstants.HotkeyRegion,
                 "Bölge yakala",
-                ModifierKeys.Control,
-                Key.PrintScreen,
+                regMod,
+                regKey,
                 TriggerRegionCapture),
 
             new HotkeyDescriptor(
                 ScreenCaptureConstants.HotkeyFullScreen,
                 "Tüm ekranı yakala",
-                ModifierKeys.None,
-                Key.PrintScreen,
+                fullMod,
+                fullKey,
                 TriggerFullScreenCapture),
 
             new HotkeyDescriptor(
                 ScreenCaptureConstants.HotkeyActiveWindow,
                 "Aktif pencereyi yakala",
-                ModifierKeys.Alt,
-                Key.PrintScreen,
+                actMod,
+                actKey,
                 TriggerActiveWindowCapture),
 
             new HotkeyDescriptor(
                 ScreenCaptureConstants.HotkeyOcr,
                 "Bölge seçerek metin tanı (OCR)",
-                ModifierKeys.Shift,
-                Key.PrintScreen,
+                ocrMod,
+                ocrKey,
                 TriggerOcrCapture)
         ];
+    }
+
+    private static (ModifierKeys Modifiers, Key Key) ParseHotkey(string? hotkeyStr, ModifierKeys fallbackMod, Key fallbackKey)
+    {
+        if (string.IsNullOrWhiteSpace(hotkeyStr))
+            return (fallbackMod, fallbackKey);
+
+        var mods = ModifierKeys.None;
+        Key key = Key.None;
+
+        foreach (var raw in hotkeyStr.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            switch (raw.ToUpperInvariant())
+            {
+                case "CTRL":
+                case "CONTROL":
+                    mods |= ModifierKeys.Control;
+                    break;
+                case "ALT":
+                    mods |= ModifierKeys.Alt;
+                    break;
+                case "SHIFT":
+                    mods |= ModifierKeys.Shift;
+                    break;
+                case "WIN":
+                case "WINDOWS":
+                    mods |= ModifierKeys.Win;
+                    break;
+                case "PRTSCN":
+                case "PRINT SCREEN":
+                case "PRINTSCREEN":
+                case "SNAPSHOT":
+                    key = Key.PrintScreen;
+                    break;
+                default:
+                    if (Enum.TryParse<Key>(raw, ignoreCase: true, out var parsedKey))
+                        key = parsedKey;
+                    break;
+            }
+        }
+
+        return key != Key.None ? (mods, key) : (fallbackMod, fallbackKey);
     }
 
     public void TriggerFullScreenCapture()

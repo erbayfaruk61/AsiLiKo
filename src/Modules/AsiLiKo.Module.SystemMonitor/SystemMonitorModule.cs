@@ -104,6 +104,19 @@ public sealed class SystemMonitorModule : IAsilikoModule
             if (_settings.ShowTaskbarWidget)
             {
                 EnsureWidgetCreated();
+                nint hwnd = _widget is not null ? new System.Windows.Interop.WindowInteropHelper(_widget).Handle : nint.Zero;
+                bool hideForFullscreen = FullscreenGuard.IsSessionLocked ||
+                    FullscreenGuard.IsRemoteExcluded() ||
+                    (hwnd != nint.Zero
+                        ? FullscreenGuard.IsFullscreenOnSameMonitor(hwnd)
+                        : FullscreenGuard.IsForegroundAppFullscreen());
+
+                if (hideForFullscreen)
+                {
+                    _widget?.Hide();
+                    return;
+                }
+
                 if (_widget?.IsVisible != true) _widget?.Show();
                 _widget?.UpdateMetrics(metrics, _settings);
             }

@@ -29,6 +29,7 @@ public partial class CapturePreviewToastWindow : Window
         else
         {
             StatusText.Text = "Panoya kopyalandı";
+            DeleteBtn.Visibility = Visibility.Collapsed;
         }
 
         PositionBottomRight();
@@ -78,6 +79,15 @@ public partial class CapturePreviewToastWindow : Window
         OpenTargetFolder(selectFile: true);
     }
 
+    private void PinBtn_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _closeTimer?.Stop();
+        Close();
+        var pinWin = new PinnedImageWindow(_imageSource);
+        pinWin.Show();
+    }
+
     private async void OcrBtn_Click(object sender, RoutedEventArgs e)
     {
         e.Handled = true;
@@ -90,7 +100,7 @@ public partial class CapturePreviewToastWindow : Window
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                System.Windows.MessageBox.Show("Görselde okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo OCR", "Görselde okunabilir bir metin tespit edilemedi.");
             }
             else
             {
@@ -101,7 +111,7 @@ public partial class CapturePreviewToastWindow : Window
         }
         catch (Exception ex)
         {
-            System.Windows.MessageBox.Show($"Metin tanıma hatası:\n{ex.Message}", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Error);
+            AsiLiKo.Contracts.NotificationHub.ShowError("AsiLiKo OCR", $"Metin tanıma hatası:\n{ex.Message}");
         }
     }
 
@@ -111,6 +121,26 @@ public partial class CapturePreviewToastWindow : Window
         _closeTimer?.Stop();
         Close();
         OpenTargetFolder(selectFile: false);
+    }
+
+    private void DeleteBtn_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        _closeTimer?.Stop();
+
+        try
+        {
+            if (!string.IsNullOrEmpty(_savedFilePath) && File.Exists(_savedFilePath))
+            {
+                File.Delete(_savedFilePath);
+            }
+        }
+        catch (Exception ex)
+        {
+            AsiLiKo.Contracts.NotificationHub.ShowError("AsiLiKo", $"Dosya silinemedi:\n{ex.Message}");
+        }
+
+        Close();
     }
 
     private void OpenTargetFolder(bool selectFile)

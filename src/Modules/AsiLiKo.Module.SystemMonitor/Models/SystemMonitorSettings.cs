@@ -20,6 +20,7 @@ public sealed class SystemMonitorSettings
     public int HighCpuTempThreshold { get; set; } = 85;
     public bool NotifyHighGpuTemp { get; set; } = false;
     public int HighGpuTempThreshold { get; set; } = 85;
+    public int TempNotifyCooldownSeconds { get; set; } = 30;
 
     public List<string> SelectedNetworkAdapters { get; set; } = [];
 }

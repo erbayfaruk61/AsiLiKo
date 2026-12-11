@@ -102,6 +102,16 @@ public sealed class TrayIconManager : IDisposable
                 SetForegroundWindow();
             }
         };
+
+        Microsoft.Win32.SystemEvents.SessionSwitch += OnSessionSwitch;
+    }
+
+    private static void OnSessionSwitch(object sender, Microsoft.Win32.SessionSwitchEventArgs e)
+    {
+        if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionLock)
+            AsiLiKo.Contracts.FullscreenGuard.IsSessionLocked = true;
+        else if (e.Reason is Microsoft.Win32.SessionSwitchReason.SessionUnlock)
+            AsiLiKo.Contracts.FullscreenGuard.IsSessionLocked = false;
     }
 
     public void SetAlwaysOnTopState(bool isAlwaysOnTop)
@@ -140,26 +150,9 @@ public sealed class TrayIconManager : IDisposable
 
     private static System.Drawing.Icon LoadIcon(string fileName)
     {
-        try
-        {
-            var uri = new Uri($"pack://application:,,,/AsiLiKo;component/Assets/{fileName}");
-            var streamInfo = System.Windows.Application.GetResourceStream(uri);
-            if (streamInfo?.Stream is not null)
-            {
-                return new System.Drawing.Icon(streamInfo.Stream, 32, 32);
-            }
-        }
-        catch { }
-
-        try
-        {
-            string localIco = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", fileName);
-            if (System.IO.File.Exists(localIco))
-            {
-                return new System.Drawing.Icon(localIco, 32, 32);
-            }
-        }
-        catch { }
+        var loaded = AppIconHelper.TryLoadDrawingIcon(fileName);
+        if (loaded is not null)
+            return loaded;
 
         using var bmp = new Bitmap(32, 32);
         using var g = Graphics.FromImage(bmp);
@@ -183,6 +176,7 @@ public sealed class TrayIconManager : IDisposable
 
     public void Dispose()
     {
+        Microsoft.Win32.SystemEvents.SessionSwitch -= OnSessionSwitch;
         if (_notifyIcon is not null)
         {
             _notifyIcon.Visible = false;

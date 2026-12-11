@@ -100,9 +100,66 @@
                            Margin="0,0,0,10"/>
 
                 <CheckBox x:Name="FullscreenSuppressCheck" Content="Tam ekran uygulama/oyun açıkken bildirimleri sessize al" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder (%90+)" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="HighCpuTempNotifyCheck" Content="Yüksek CPU sıcaklığında bildirim gönder (85°C+)" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="HighGpuTempNotifyCheck" Content="Yüksek GPU sıcaklığında bildirim gönder (85°C+)" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder" VerticalAlignment="Center" Click="SettingCheck_Changed"/>
+                    <ComboBox x:Name="HighCpuThresholdCombo" Grid.Column="1" Width="85" Height="26" SelectionChanged="ThresholdCombo_SelectionChanged">
+                        <ComboBoxItem Content="%80+" Tag="80"/>
+                        <ComboBoxItem Content="%85+" Tag="85"/>
+                        <ComboBoxItem Content="%90+" Tag="90" IsSelected="True"/>
+                        <ComboBoxItem Content="%95+" Tag="95"/>
+                    </ComboBox>
+                </Grid>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="HighCpuTempNotifyCheck" Content="Yüksek CPU sıcaklığında bildirim" VerticalAlignment="Center" Click="SettingCheck_Changed"/>
+                            <ComboBox x:Name="HighCpuTempThresholdCombo" Grid.Column="1" Width="85" Height="26" Margin="8,0,0,0" SelectionChanged="ThresholdCombo_SelectionChanged">
+                                <ComboBoxItem Content="75°C+" Tag="75"/>
+                                <ComboBoxItem Content="80°C+" Tag="80"/>
+                                <ComboBoxItem Content="85°C+" Tag="85" IsSelected="True"/>
+                                <ComboBoxItem Content="90°C+" Tag="90"/>
+                                <ComboBoxItem Content="95°C+" Tag="95"/>
+                            </ComboBox>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="HighGpuTempNotifyCheck" Content="Yüksek GPU sıcaklığında bildirim" VerticalAlignment="Center" Click="SettingCheck_Changed"/>
+                            <ComboBox x:Name="HighGpuTempThresholdCombo" Grid.Column="1" Width="85" Height="26" Margin="8,0,0,0" SelectionChanged="ThresholdCombo_SelectionChanged">
+                                <ComboBoxItem Content="75°C+" Tag="75"/>
+                                <ComboBoxItem Content="80°C+" Tag="80"/>
+                                <ComboBoxItem Content="85°C+" Tag="85" IsSelected="True"/>
+                                <ComboBoxItem Content="90°C+" Tag="90"/>
+                                <ComboBoxItem Content="95°C+" Tag="95"/>
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <TextBlock Text="Bildirim Gecikmesi" FontSize="11" Foreground="{DynamicResource BrushText2}" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="TempCooldownCombo" Width="130" Height="28" SelectionChanged="TempCooldownCombo_SelectionChanged">
+                            <ComboBoxItem Content="5 saniye" Tag="5"/>
+                            <ComboBoxItem Content="15 saniye" Tag="15"/>
+                            <ComboBoxItem Content="30 saniye (Önerilen)" Tag="30" IsSelected="True"/>
+                            <ComboBoxItem Content="1 dakika" Tag="60"/>
+                            <ComboBoxItem Content="5 dakika" Tag="300"/>
+                            <ComboBoxItem Content="10 dakika" Tag="600"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
 
                 <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
 

@@ -62,6 +62,14 @@ public sealed class RingModule : IAsilikoModule
         }
 
         _isRunning = true;
+
+        if (!new FfmpegService().IsAvailable())
+        {
+            _notifier?.ShowInfo(
+                "FFmpeg Bulunamadı",
+                "Video ve ses dönüştürme (MP4, MP3, GIF vb.) için FFmpeg gereklidir. Ayarlar > Ring bölümünden tek tıkla indirebilirsiniz.");
+        }
+
         return Task.CompletedTask;
     }
 

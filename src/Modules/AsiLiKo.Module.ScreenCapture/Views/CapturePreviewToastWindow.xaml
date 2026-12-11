@@ -34,7 +34,18 @@
                     <TextBlock Text="&#xE7C5;" FontFamily="Segoe MDL2 Assets" FontSize="13" Foreground="#34D399" Margin="0,0,6,0" VerticalAlignment="Center"/>
                     <TextBlock Text="Ekran Görüntüsü Alındı" FontSize="12" FontWeight="SemiBold" Foreground="#FFFFFF" VerticalAlignment="Center"/>
                 </StackPanel>
-                <Button Content="&#xE8BB;" FontFamily="Segoe MDL2 Assets" FontSize="10" Foreground="#88FFFFFF" Background="Transparent" BorderThickness="0" HorizontalAlignment="Right" Click="CloseBtn_Click" Cursor="Hand"/>
+                <Button Content="✕"
+                        FontSize="12"
+                        FontWeight="SemiBold"
+                        Foreground="#AAFFFFFF"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Padding="6,2"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center"
+                        ToolTip="Kapat"
+                        Click="CloseBtn_Click"
+                        Cursor="Hand"/>
             </Grid>
 
             <!-- Önizleme Görseli -->
@@ -50,6 +61,23 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="StatusText" Text="Panoya kopyalandı" FontSize="11" Foreground="#A0FFFFFF" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <Button Content="📌 Sabitle"
+                            FontSize="10.5"
+                            Foreground="#EEEEF5"
+                            Background="#2510B981"
+                            BorderBrush="#4010B981"
+                            BorderThickness="1"
+                            Padding="8,3"
+                            Cursor="Hand"
+                            Margin="6,0,0,0"
+                            ToolTip="Görseli ekrana sabitle (Her zaman üstte)"
+                            Click="PinBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="5"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
                     <Button Content="🔍 OCR"
                             FontSize="10.5"
                             Foreground="#EEEEF5"
@@ -77,6 +105,24 @@
                             Cursor="Hand"
                             Margin="6,0,0,0"
                             Click="OpenFolderBtn_Click">
+                        <Button.Resources>
+                            <Style TargetType="Border">
+                                <Setter Property="CornerRadius" Value="5"/>
+                            </Style>
+                        </Button.Resources>
+                    </Button>
+                    <Button x:Name="DeleteBtn"
+                            Content="🗑 Sil"
+                            FontSize="10.5"
+                            Foreground="#FCA5A5"
+                            Background="#25EF4444"
+                            BorderBrush="#40EF4444"
+                            BorderThickness="1"
+                            Padding="8,3"
+                            Cursor="Hand"
+                            Margin="6,0,0,0"
+                            ToolTip="Kaydedilen ekran görüntüsü dosyasını sil"
+                            Click="DeleteBtn_Click">
                         <Button.Resources>
                             <Style TargetType="Border">
                                 <Setter Property="CornerRadius" Value="5"/>

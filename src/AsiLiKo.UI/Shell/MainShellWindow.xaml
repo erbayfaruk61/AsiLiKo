@@ -6,11 +6,12 @@
         Background="Transparent"
         ShowInTaskbar="True"
         WindowStartupLocation="CenterScreen"
-        Width="480"
-        Height="650"
+        Width="512"
+        Height="682"
         Title="AsiLiKo">
 
     <Border x:Name="RootBorder"
+            Margin="16"
             Background="{StaticResource BrushBg1}"
             BorderBrush="{StaticResource BrushBorder1}"
             BorderThickness="1"

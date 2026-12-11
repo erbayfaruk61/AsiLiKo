@@ -51,6 +51,10 @@ public sealed class SystemMonitorService : IDisposable
     public event Action<int>? HighGpuTempDetected;
     public SystemMetrics Current { get; } = new();
 
+    private DateTime _lastCpuNotifyUtc = DateTime.MinValue;
+    private DateTime _lastCpuTempNotifyUtc = DateTime.MinValue;
+    private DateTime _lastGpuTempNotifyUtc = DateTime.MinValue;
+
     public SystemMonitorService(SystemMonitorSettings settings)
     {
         _settings = settings;
@@ -114,7 +118,12 @@ public sealed class SystemMonitorService : IDisposable
                 Current.CpuTemperatureC = cpuTemp;
                 if (cpuTemp.HasValue && _settings.NotifyHighCpuTemp && cpuTemp.Value >= _settings.HighCpuTempThreshold)
                 {
-                    HighCpuTempDetected?.Invoke(cpuTemp.Value);
+                    int cooldown = Math.Max(3, _settings.TempNotifyCooldownSeconds);
+                    if ((DateTime.UtcNow - _lastCpuTempNotifyUtc).TotalSeconds >= cooldown)
+                    {
+                        _lastCpuTempNotifyUtc = DateTime.UtcNow;
+                        HighCpuTempDetected?.Invoke(cpuTemp.Value);
+                    }
                 }
             }
             else
@@ -128,7 +137,12 @@ public sealed class SystemMonitorService : IDisposable
                 Current.GpuTemperatureC = gpuTemp;
                 if (gpuTemp.HasValue && _settings.NotifyHighGpuTemp && gpuTemp.Value >= _settings.HighGpuTempThreshold)
                 {
-                    HighGpuTempDetected?.Invoke(gpuTemp.Value);
+                    int cooldown = Math.Max(3, _settings.TempNotifyCooldownSeconds);
+                    if ((DateTime.UtcNow - _lastGpuTempNotifyUtc).TotalSeconds >= cooldown)
+                    {
+                        _lastGpuTempNotifyUtc = DateTime.UtcNow;
+                        HighGpuTempDetected?.Invoke(gpuTemp.Value);
+                    }
                 }
             }
             else
@@ -161,7 +175,14 @@ public sealed class SystemMonitorService : IDisposable
                         Current.CpuHistory.RemoveAt(0);
 
                     if (_settings.NotifyHighCpu && percent >= _settings.HighCpuThreshold)
-                        HighCpuDetected?.Invoke(percent);
+                    {
+                        int cooldown = Math.Max(5, _settings.TempNotifyCooldownSeconds);
+                        if ((DateTime.UtcNow - _lastCpuNotifyUtc).TotalSeconds >= cooldown)
+                        {
+                            _lastCpuNotifyUtc = DateTime.UtcNow;
+                            HighCpuDetected?.Invoke(percent);
+                        }
+                    }
                 }
             }
 

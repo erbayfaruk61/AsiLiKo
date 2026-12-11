@@ -130,7 +130,7 @@ public sealed class WindowHookService : IDisposable
             int msg = (int)wParam;
             bool modifierActive = CheckModifierState();
 
-            if (modifierActive)
+            if (modifierActive && !AsiLiKo.Contracts.FullscreenGuard.IsRemoteExcluded())
             {
                 // 1. Sol Tık: Boyutlandırma Başlat (AltSnap SC_SIZE)
                 if (_settings.EnableResize && msg == WindowManagerConstants.WmLButtonDown)
@@ -195,6 +195,74 @@ public sealed class WindowHookService : IDisposable
         };
     }
 
+    private bool IsWindowExcluded(nint hwnd)
+    {
+        var (procExe, title, cls) = GetWindowIdentity(hwnd);
+
+        if (!string.IsNullOrWhiteSpace(_settings.ExcludedProcesses) && !string.IsNullOrEmpty(procExe))
+        {
+            foreach (string raw in _settings.ExcludedProcesses.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                string pattern = raw.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || raw.Contains('*') ? raw : $"{raw}.exe";
+                if (MatchesWildcard(procExe, pattern))
+                    return true;
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(_settings.ExcludedWindows))
+        {
+            string combined = $"{title}|{cls}";
+            foreach (string raw in _settings.ExcludedWindows.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (raw.Contains('|'))
+                {
+                    if (MatchesWildcard(combined, raw))
+                        return true;
+                }
+                else if (MatchesWildcard(cls, raw) || MatchesWildcard(title, raw))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    public static (string ProcessExe, string Title, string ClassName) GetWindowIdentity(nint hwnd)
+    {
+        string procExe = string.Empty;
+        try
+        {
+            NativeMethods.GetWindowThreadProcessId(hwnd, out uint pid);
+            if (pid != 0)
+            {
+                using var proc = Process.GetProcessById((int)pid);
+                procExe = $"{proc.ProcessName}.exe";
+            }
+        }
+        catch { }
+
+        var clsSb = new System.Text.StringBuilder(256);
+        NativeMethods.GetClassName(hwnd, clsSb, clsSb.Capacity);
+
+        var titleSb = new System.Text.StringBuilder(512);
+        NativeMethods.GetWindowText(hwnd, titleSb, titleSb.Capacity);
+
+        return (procExe, titleSb.ToString(), clsSb.ToString());
+    }
+
+    private static bool MatchesWildcard(string input, string pattern)
+    {
+        if (string.IsNullOrEmpty(pattern)) return false;
+        if (pattern == "*") return true;
+
+        string regexPattern = "^" + System.Text.RegularExpressions.Regex.Escape(pattern)
+            .Replace("\\*", ".*")
+            .Replace("\\?", ".") + "$";
+        return System.Text.RegularExpressions.Regex.IsMatch(input, regexPattern, System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+    }
+
     // ─── Yardımcı Metotlar ─────────────────────────────────────────────────────
 
     private bool TryCaptureTargetWindow(POINT pt)
@@ -210,6 +278,12 @@ public sealed class WindowHookService : IDisposable
         // Masaüstü veya Görev Çubuğunu hareket ettirmeyi engelle
         nint shellHwnd = NativeMethods.GetShellWindow();
         if (_targetHwnd == shellHwnd) return false;
+
+        if (IsWindowExcluded(_targetHwnd))
+        {
+            _targetHwnd = nint.Zero;
+            return false;
+        }
 
         // Eğer pencere Tam Ekran / Ekranı Kapla (Maximized) durumundaysa önce Restore et
         if (NativeMethods.IsZoomed(_targetHwnd))

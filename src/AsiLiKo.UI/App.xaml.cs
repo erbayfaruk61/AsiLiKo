@@ -209,6 +209,8 @@ public partial class App : System.Windows.Application
         };
         _tray.Initialize();
         _tray.SetAlwaysOnTopState(settings.Global.AlwaysOnTop);
+        FullscreenGuard.ExcludeInRemoteDesktop = settings.Global.ExcludeInRemoteDesktop;
+        Services.TrayNotificationService.SoundEnabled = settings.Global.NotificationSoundEnabled;
         Log("TrayIcon kuruldu.");
 
         // ── Modülleri başlat ───────────────────────────────────────────────────────
@@ -259,6 +261,7 @@ public partial class App : System.Windows.Application
         Log("Ring Helper (Normal Yetki) modu başlatılıyor...");
 
         var settingsManager = new SettingsManager();
+        FullscreenGuard.ExcludeInRemoteDesktop = settingsManager.Global.ExcludeInRemoteDesktop;
         var ringSettings = settingsManager.LoadModuleSettings<AsiLiKo.Module.Ring.Models.RingSettings>("ring");
         var notifier = new RingHelperNotifier();
         var triggerService = new AsiLiKo.Module.Ring.Services.RingTriggerService(ringSettings, notifier);
@@ -313,6 +316,8 @@ public partial class App : System.Windows.Application
                 ringSettings.SaveNextToOriginal = updated.SaveNextToOriginal;
                 ringSettings.CustomSaveDirectory = updated.CustomSaveDirectory;
                 ringSettings.PlaySoundOnComplete = updated.PlaySoundOnComplete;
+                ringSettings.ExcludedProcesses = updated.ExcludedProcesses;
+                FullscreenGuard.ExcludeInRemoteDesktop = new SettingsManager().Global.ExcludeInRemoteDesktop;
             };
         }
         catch { }

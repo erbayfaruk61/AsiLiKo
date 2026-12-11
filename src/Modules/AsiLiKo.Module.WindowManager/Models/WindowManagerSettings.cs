@@ -29,4 +29,10 @@ public sealed class WindowManagerSettings
 
     /// <summary>En düşük izin verilen opaklık değeri (Varsayılan 30)</summary>
     public byte MinOpacity { get; set; } = WindowManagerConstants.MinOpacity;
+
+    /// <summary>Pencere yöneticisinin çalışmayacağı process adları (virgülle ayrılmış .exe listesi)</summary>
+    public string ExcludedProcesses { get; set; } = string.Empty;
+
+    /// <summary>Pencere yöneticisinin çalışmayacağı pencere kalıpları (virgülle ayrılmış Başlık|Sınıf listesi)</summary>
+    public string ExcludedWindows { get; set; } = "Program Manager|Progman,*|MultitaskingViewFrame,*|Shell_TrayWnd,*|Shell_SecondaryTrayWnd";
 }

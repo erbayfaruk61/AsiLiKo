@@ -24,6 +24,7 @@ public sealed class TaskbarWidgetManager : IDisposable
 
     private readonly Dictionary<nint, TaskbarWidgetWindow> _widgets = new();
     private readonly DispatcherTimer _zOrderTimer;
+    private bool _isEnabled;
 
     public event Action? LeftClicked;
     public event Action? RightClicked;
@@ -36,13 +37,25 @@ public sealed class TaskbarWidgetManager : IDisposable
         };
         _zOrderTimer.Tick += (_, _) =>
         {
-            foreach (var widget in _widgets.Values)
+            if (!_isEnabled) return;
+
+            foreach (var (taskbarHwnd, widget) in _widgets)
             {
-                if (widget.IsVisible)
+                bool hideForFullscreen = AsiLiKo.Contracts.FullscreenGuard.IsSessionLocked ||
+                    AsiLiKo.Contracts.FullscreenGuard.IsRemoteExcluded() ||
+                    AsiLiKo.Contracts.FullscreenGuard.IsFullscreenOnSameMonitor(taskbarHwnd);
+
+                if (hideForFullscreen)
                 {
-                    widget.PositionForAssignedTaskbar();
-                    widget.EnsureTopmostZOrder();
+                    if (widget.IsVisible) widget.Hide();
+                    continue;
                 }
+
+                if (!widget.IsVisible)
+                    widget.Show();
+
+                widget.PositionForAssignedTaskbar();
+                widget.EnsureTopmostZOrder();
             }
         };
         _zOrderTimer.Start();
@@ -50,6 +63,7 @@ public sealed class TaskbarWidgetManager : IDisposable
 
     public void Sync(IReadOnlyList<BatteryDeviceInfo> devices, BatteryMonitorSettings settings)
     {
+        _isEnabled = settings.ShowTaskbarWidget;
         if (!settings.ShowTaskbarWidget)
         {
             HideAll();
@@ -77,6 +91,16 @@ public sealed class TaskbarWidgetManager : IDisposable
 
             widget.AssignTaskbar(hwnd, isPrimary);
             widget.UpdateDevices(devices, settings);
+
+            bool hideForFullscreen = AsiLiKo.Contracts.FullscreenGuard.IsSessionLocked ||
+                AsiLiKo.Contracts.FullscreenGuard.IsFullscreenOnSameMonitor(hwnd);
+
+            if (hideForFullscreen)
+            {
+                if (widget.IsVisible) widget.Hide();
+                continue;
+            }
+
             if (!widget.IsVisible)
                 widget.Show();
             widget.PositionForAssignedTaskbar();

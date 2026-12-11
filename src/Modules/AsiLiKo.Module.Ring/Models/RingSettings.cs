@@ -28,4 +28,9 @@ public sealed class RingSettings
     /// Dönüştürme tamamlandığında bildirim sesi çal
     /// </summary>
     public bool PlaySoundOnComplete { get; set; } = true;
+
+    /// <summary>
+    /// Ring'in açılmayacağı uygulamalar (virgülle ayrılmış .exe listesi)
+    /// </summary>
+    public string ExcludedProcesses { get; set; } = string.Empty;
 }

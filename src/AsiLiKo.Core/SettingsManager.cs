@@ -11,6 +11,8 @@ public sealed class GlobalSettings
     public string Language { get; set; } = "tr-TR";
     public bool StartWithWindows { get; set; } = false;
     public bool AlwaysOnTop { get; set; } = false;
+    public bool NotificationSoundEnabled { get; set; } = true;
+    public bool ExcludeInRemoteDesktop { get; set; } = true;
     public bool FirstRun { get; set; } = true;
     public int UpdateCheckIntervalHours { get; set; } = 24;
     public DateTimeOffset LastUpdateCheck { get; set; } = DateTimeOffset.MinValue;

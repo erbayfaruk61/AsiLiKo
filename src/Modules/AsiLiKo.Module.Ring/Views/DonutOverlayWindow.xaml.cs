@@ -19,9 +19,10 @@ namespace AsiLiKo.Module.Ring.Views;
 
 public partial class DonutOverlayWindow : Window
 {
-    private readonly ImageConvertService _converter = new();
+    private readonly FileConvertService _converter = new();
     private readonly RingSettings _settings;
     private readonly INotificationService? _notifier;
+    private RingFileCategory _currentCategory = RingFileCategory.Image;
 
     private sealed record DonutSlice(
         string Format,
@@ -94,25 +95,18 @@ public partial class DonutOverlayWindow : Window
         BuildDonutSlices();
     }
 
-    private void BuildDonutSlices()
+    private void BuildDonutSlices(IReadOnlyList<RingSliceOption>? customOptions = null)
     {
         SlicesCanvas.Children.Clear();
         _slices.Clear();
+        _highlightedSlice = null;
 
-        var items = new (string Format, string Sub, WpfColor Color)[]
-        {
-            ("PNG",  "Kayıpsız", WpfColor.FromRgb(0x38, 0xBD, 0xF8)), // Gökyüzü Mavisi
-            ("JPG",  "Standart", WpfColor.FromRgb(0x10, 0xB9, 0x81)), // Zümrüt Yeşili
-            ("WEBP", "Web Hafif", WpfColor.FromRgb(0xF5, 0x9E, 0x0B)), // Kehribar
-            ("PDF",  "Belge",    WpfColor.FromRgb(0xEF, 0x44, 0x44)), // Kırmızı
-            ("ICO",  "Simge",    WpfColor.FromRgb(0x8B, 0x5C, 0xF6)), // İndigo/Mor
-            ("BMP",  "Ham",      WpfColor.FromRgb(0x06, 0xB6, 0xD4)), // Camgöbeği
-        };
+        var items = customOptions ?? _converter.GetSliceOptions(null);
 
-        double step = 360.0 / items.Length; // 60°
+        double step = 360.0 / items.Count;
         double gap = 3.0;
 
-        for (int i = 0; i < items.Length; i++)
+        for (int i = 0; i < items.Count; i++)
         {
             // Üstten başlayarak (-90°) saat yönünde yerleştir
             double centerAngle = -90.0 + (i * step);
@@ -121,12 +115,12 @@ public partial class DonutOverlayWindow : Window
 
             var (fmt, sub, color) = items[i];
 
-            var scaleTransform = new ScaleTransform(0.25, 0.25, CenterX, CenterY);
+            var scaleTransform = new ScaleTransform(1.0, 1.0, CenterX, CenterY);
             var container = new Canvas
             {
                 Width = 310,
                 Height = 310,
-                Opacity = 0.0,
+                Opacity = 1.0,
                 IsHitTestVisible = false,
                 RenderTransform = scaleTransform
             };
@@ -296,42 +290,36 @@ public partial class DonutOverlayWindow : Window
         Top = (screenY / dpiScale) - (Height / 2);
 
         ResetHighlight();
-        PlayEntranceAnimation();
         Show();
+        PlayEntranceAnimation();
     }
 
     private void PlayEntranceAnimation()
     {
-        var ease = new BackEase { EasingMode = EasingMode.EaseOut, Amplitude = 0.35 };
-        var fadeEase = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+        var duration = TimeSpan.FromMilliseconds(140);
 
         for (int i = 0; i < _slices.Count; i++)
         {
             var slice = _slices[i];
-            var delay = TimeSpan.FromMilliseconds(i * 26);
-            var duration = TimeSpan.FromMilliseconds(200);
-
-            // Başlangıç değerlerini animasyon başlamadan önce kesin olarak 0 ve 0.25 yap
             slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
             slice.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
             slice.Container.BeginAnimation(OpacityProperty, null);
 
-            slice.Container.Opacity = 0;
-            slice.Scale.ScaleX = 0.25;
-            slice.Scale.ScaleY = 0.25;
+            var animScale = new DoubleAnimation(0.72, 1.0, duration)
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.Stop
+            };
+            var animFade = new DoubleAnimation(0.0, 1.0, duration)
+            {
+                EasingFunction = ease,
+                FillBehavior = FillBehavior.Stop
+            };
 
-            var animScale = new DoubleAnimation(0.25, 1.0, duration)
-            {
-                BeginTime = delay,
-                FillBehavior = FillBehavior.HoldEnd,
-                EasingFunction = ease
-            };
-            var animFade = new DoubleAnimation(0.0, 1.0, TimeSpan.FromMilliseconds(150))
-            {
-                BeginTime = delay,
-                FillBehavior = FillBehavior.HoldEnd,
-                EasingFunction = fadeEase
-            };
+            slice.Container.Opacity = 1.0;
+            slice.Scale.ScaleX = 1.0;
+            slice.Scale.ScaleY = 1.0;
 
             slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
             slice.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, animScale);
@@ -358,33 +346,38 @@ public partial class DonutOverlayWindow : Window
     private void PlayExitAnimation(Action onCompleted)
     {
         var ease = new CubicEase { EasingMode = EasingMode.EaseIn };
+        var duration = TimeSpan.FromMilliseconds(110);
         int totalSlices = _slices.Count;
-        int completedCount = 0;
+        if (totalSlices == 0)
+        {
+            onCompleted();
+            return;
+        }
 
+        bool fired = false;
         for (int i = 0; i < totalSlices; i++)
         {
             var slice = _slices[i];
-            var duration = TimeSpan.FromMilliseconds(130);
-
-            var animScale = new DoubleAnimation(1.0, 0.2, duration)
+            var animScale = new DoubleAnimation(1.0, 0.65, duration)
             {
                 EasingFunction = ease,
-                FillBehavior = FillBehavior.HoldEnd
+                FillBehavior = FillBehavior.Stop
             };
             var animFade = new DoubleAnimation(1.0, 0.0, duration)
             {
                 EasingFunction = ease,
-                FillBehavior = FillBehavior.HoldEnd
+                FillBehavior = FillBehavior.Stop
             };
 
-            animFade.Completed += (_, _) =>
+            if (i == 0)
             {
-                completedCount++;
-                if (completedCount >= totalSlices)
+                animFade.Completed += (_, _) =>
                 {
+                    if (fired) return;
+                    fired = true;
                     onCompleted();
-                }
-            };
+                };
+            }
 
             slice.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, animScale);
             slice.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, animScale);
@@ -400,6 +393,16 @@ public partial class DonutOverlayWindow : Window
     {
         if (e.Data.GetDataPresent(DataFormats.FileDrop))
         {
+            if (e.Data.GetData(DataFormats.FileDrop) is string[] files && files.Length > 0)
+            {
+                var cat = _converter.DetectCategory(files);
+                if (cat != _currentCategory)
+                {
+                    _currentCategory = cat;
+                    BuildDonutSlices(_converter.GetSliceOptions(files));
+                }
+            }
+
             e.Effects = DragDropEffects.Copy;
             e.Handled = true;
             UpdateHighlight(e.GetPosition(this));
@@ -509,6 +512,11 @@ public partial class DonutOverlayWindow : Window
 
     private async void ProcessDroppedFiles(string[] files, string targetFormat)
     {
+        if (files.Length > 1)
+        {
+            _notifier?.ShowInfo("AsiLiKo Ring", $"{files.Length} dosya {targetFormat} formatına dönüştürülüyor...", 2500);
+        }
+
         await Task.Run(() =>
         {
             try
@@ -517,32 +525,23 @@ public partial class DonutOverlayWindow : Window
                     ? _settings.CustomSaveDirectory
                     : null;
 
-                if (targetFormat == "PDF" && files.Length > 1)
-                {
-                    string pdf = _converter.ConvertImagesToSinglePdf(files, targetDir);
-                    _notifier?.ShowInfo("AsiLiKo Ring", $"{files.Length} görsel tek bir PDF olarak kaydedildi:\n{System.IO.Path.GetFileName(pdf)}");
-                    return;
-                }
+                var outputs = _converter.ConvertFiles(files, targetFormat, _settings.Quality, targetDir);
 
-                int convertedCount = 0;
-                string lastFile = string.Empty;
-
-                foreach (var file in files)
+                if (outputs.Count == 1)
                 {
-                    if (_converter.IsSupported(file))
-                    {
-                        lastFile = _converter.ConvertSingle(file, targetFormat, _settings.Quality, targetDir);
-                        convertedCount++;
-                    }
+                    string outPath = outputs[0];
+                    _notifier?.ShowClickableInfo(
+                        "AsiLiKo Ring",
+                        $"Dönüştürme tamamlandı ({targetFormat}):\n{System.IO.Path.GetFileName(outPath)} (Açmak için tıklayın)",
+                        () => OpenInExplorer(outPath));
                 }
-
-                if (convertedCount == 1)
+                else if (outputs.Count > 1)
                 {
-                    _notifier?.ShowInfo("AsiLiKo Ring", $"Dönüştürme tamamlandı ({targetFormat}):\n{System.IO.Path.GetFileName(lastFile)}");
-                }
-                else if (convertedCount > 1)
-                {
-                    _notifier?.ShowInfo("AsiLiKo Ring", $"{convertedCount} dosya başarıyla {targetFormat} formatına dönüştürüldü.");
+                    string firstOut = outputs[0];
+                    _notifier?.ShowClickableInfo(
+                        "AsiLiKo Ring",
+                        $"{outputs.Count} dosya başarıyla {targetFormat} formatına dönüştürüldü. (Klasörü açmak için tıklayın)",
+                        () => OpenInExplorer(firstOut));
                 }
             }
             catch (Exception ex)
@@ -550,5 +549,21 @@ public partial class DonutOverlayWindow : Window
                 _notifier?.ShowError("AsiLiKo Ring Hatası", $"Dönüştürme sırasında sorun oluştu: {ex.Message}");
             }
         });
+    }
+
+    private static void OpenInExplorer(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\"");
+            }
+            else if (Directory.Exists(path))
+            {
+                System.Diagnostics.Process.Start("explorer.exe", $"\"{path}\"");
+            }
+        }
+        catch { }
     }
 }

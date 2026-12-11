@@ -16,6 +16,7 @@ public sealed record GitHubReleaseInfo(
 public interface INotificationService
 {
     void ShowInfo(string title, string message, int durationMs = 4000);
+    void ShowClickableInfo(string title, string message, Action onClick, int durationMs = 5000) => ShowInfo(title, message, durationMs);
     void ShowWarning(string title, string message, int durationMs = 5000);
     void ShowError(string title, string message, int durationMs = 6000);
     void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload);

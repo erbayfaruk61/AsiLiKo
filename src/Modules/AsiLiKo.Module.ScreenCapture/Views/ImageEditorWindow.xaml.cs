@@ -660,7 +660,7 @@ public partial class ImageEditorWindow : Window
 
         if (!_cropRect.HasValue || _cropRect.Value.Width < 10 || _cropRect.Value.Height < 10)
         {
-            WpfMessageBox.Show("Lütfen önce kırpmak istediğiniz alanı görsel üzerinde sürükleyerek seçin.", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
+            AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo", "Lütfen önce kırpmak istediğiniz alanı görsel üzerinde sürükleyerek seçin.");
             return;
         }
 
@@ -830,7 +830,7 @@ public partial class ImageEditorWindow : Window
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                WpfMessageBox.Show("Görselde okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo OCR", "Görselde okunabilir bir metin tespit edilemedi.");
             }
             else
             {
@@ -841,7 +841,7 @@ public partial class ImageEditorWindow : Window
         }
         catch (Exception ex)
         {
-            WpfMessageBox.Show($"Metin tanıma sırasında hata oluştu:\n{ex.Message}", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Error);
+            AsiLiKo.Contracts.NotificationHub.ShowError("AsiLiKo OCR", $"Metin tanıma sırasında hata oluştu:\n{ex.Message}");
         }
         finally
         {
@@ -854,7 +854,7 @@ public partial class ImageEditorWindow : Window
     {
         var finalBmp = RenderCompositeBitmap();
         WpfClipboard.SetImage(finalBmp);
-        WpfMessageBox.Show("Düzenlenen görsel panoya kopyalandı!", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
+        AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo", "Düzenlenen görsel panoya kopyalandı!");
     }
 
     private void SaveBtn_Click(object sender, RoutedEventArgs e)
@@ -865,7 +865,7 @@ public partial class ImageEditorWindow : Window
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), $"Ekran_Goruntusu_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
 
         SaveToFile(finalBmp, targetPath);
-        WpfMessageBox.Show($"Görsel başarıyla kaydedildi:\n{targetPath}", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
+        AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo", $"Görsel başarıyla kaydedildi:\n{targetPath}");
         Close();
     }
 
@@ -882,7 +882,7 @@ public partial class ImageEditorWindow : Window
         {
             var finalBmp = RenderCompositeBitmap();
             SaveToFile(finalBmp, dlg.FileName);
-            WpfMessageBox.Show($"Görsel kaydedildi:\n{dlg.FileName}", "AsiLiKo", MessageBoxButton.OK, MessageBoxImage.Information);
+            AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo", $"Görsel kaydedildi:\n{dlg.FileName}");
         }
     }
 

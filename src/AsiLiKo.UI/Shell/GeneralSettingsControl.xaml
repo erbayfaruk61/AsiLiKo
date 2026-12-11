@@ -49,7 +49,17 @@
                 <CheckBox x:Name="AlwaysOnTopCheck"
                           Content="Ana pencereyi her zaman üstte tut"
                           Foreground="{StaticResource BrushText0}"
+                          Margin="0,0,0,8"
                           Click="AlwaysOnTopCheck_Click"/>
+                <CheckBox x:Name="NotificationSoundCheck"
+                          Content="Bildirimlerde ses çal"
+                          Foreground="{StaticResource BrushText0}"
+                          Margin="0,0,0,8"
+                          Click="NotificationSoundCheck_Click"/>
+                <CheckBox x:Name="ExcludeInRemoteDesktopCheck"
+                          Content="Uzak Masaüstü (RDP) oturumunda modülleri ve bildirimleri devre dışı bırak"
+                          Foreground="{StaticResource BrushText0}"
+                          Click="ExcludeInRemoteDesktopCheck_Click"/>
             </StackPanel>
         </Border>
 

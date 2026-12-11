@@ -39,6 +39,11 @@ public partial class SystemSettingsControl : WpfUserControl
         HighCpuTempNotifyCheck.IsChecked = _settings.NotifyHighCpuTemp;
         HighGpuTempNotifyCheck.IsChecked = _settings.NotifyHighGpuTemp;
 
+        SelectComboByTag(HighCpuThresholdCombo, _settings.HighCpuThreshold);
+        SelectComboByTag(HighCpuTempThresholdCombo, _settings.HighCpuTempThreshold);
+        SelectComboByTag(HighGpuTempThresholdCombo, _settings.HighGpuTempThreshold);
+        SelectComboByTag(TempCooldownCombo, _settings.TempNotifyCooldownSeconds);
+
         double fs = _settings.WidgetFontSize > 0 ? _settings.WidgetFontSize : 12.5;
         FontSizeSlider.Value = fs;
         FontSizeLabel.Text = $"Yazı Boyutu (Punto): {fs:F1} pt";
@@ -112,6 +117,47 @@ public partial class SystemSettingsControl : WpfUserControl
         _settings.NotifyHighCpuTemp = HighCpuTempNotifyCheck.IsChecked == true;
         _settings.NotifyHighGpuTemp = HighGpuTempNotifyCheck.IsChecked == true;
         _onSettingsChanged?.Invoke();
+    }
+
+    private static void SelectComboByTag(System.Windows.Controls.ComboBox combo, int value)
+    {
+        foreach (System.Windows.Controls.ComboBoxItem item in combo.Items)
+        {
+            if (int.TryParse(item.Tag?.ToString(), out int tagVal) && tagVal == value)
+            {
+                combo.SelectedItem = item;
+                break;
+            }
+        }
+    }
+
+    private void ThresholdCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_isLoading) return;
+        if (HighCpuThresholdCombo?.SelectedItem is System.Windows.Controls.ComboBoxItem cpuItem &&
+            int.TryParse(cpuItem.Tag?.ToString(), out int cpuVal))
+            _settings.HighCpuThreshold = cpuVal;
+
+        if (HighCpuTempThresholdCombo?.SelectedItem is System.Windows.Controls.ComboBoxItem cpuTempItem &&
+            int.TryParse(cpuTempItem.Tag?.ToString(), out int cpuTempVal))
+            _settings.HighCpuTempThreshold = cpuTempVal;
+
+        if (HighGpuTempThresholdCombo?.SelectedItem is System.Windows.Controls.ComboBoxItem gpuTempItem &&
+            int.TryParse(gpuTempItem.Tag?.ToString(), out int gpuTempVal))
+            _settings.HighGpuTempThreshold = gpuTempVal;
+
+        _onSettingsChanged?.Invoke();
+    }
+
+    private void TempCooldownCombo_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (_isLoading) return;
+        if (TempCooldownCombo?.SelectedItem is System.Windows.Controls.ComboBoxItem item &&
+            int.TryParse(item.Tag?.ToString(), out int seconds))
+        {
+            _settings.TempNotifyCooldownSeconds = seconds;
+            _onSettingsChanged?.Invoke();
+        }
     }
 
     private void FontSizeSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)

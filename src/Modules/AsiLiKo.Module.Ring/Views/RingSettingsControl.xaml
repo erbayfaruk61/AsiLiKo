@@ -110,5 +110,98 @@
                 </Grid>
             </StackPanel>
         </Border>
+
+        <!-- ══ Kart 4: Harici Araçlar (FFmpeg) ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,12,0,0">
+            <StackPanel>
+                <TextBlock Text="Harici Araçlar (Video &amp; Ses)" FontSize="{DynamicResource FontSizeMD}" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}" Margin="0,0,0,10"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                        <TextBlock x:Name="FfmpegStatusText" Text="FFmpeg: Kontrol ediliyor..." FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock Text="MP4, MKV, GIF, MP3, WAV, FLAC dönüştürme işlemleri için gereklidir."
+                                   FontSize="10.5" Foreground="{DynamicResource BrushText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+
+                    <Button x:Name="DownloadFfmpegBtn" Grid.Column="1" Content="FFmpeg İndir"
+                            Padding="14,6" Height="30"
+                            Background="{DynamicResource BrushBg3}"
+                            Foreground="{DynamicResource BrushText0}"
+                            BorderBrush="{DynamicResource BrushBorder1}"
+                            BorderThickness="1"
+                            Cursor="Hand"
+                            Click="DownloadFfmpegBtn_Click"/>
+                </Grid>
+
+                <ProgressBar x:Name="FfmpegProgressBar" Height="4" Minimum="0" Maximum="100" Value="0"
+                             Margin="0,10,0,0" Visibility="Collapsed"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Kart 5: İstisnalar (Hariç Tutulan Uygulamalar) ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,12,0,0">
+            <StackPanel>
+                <TextBlock Text="İstisnalar (Hariç Tutulan Uygulamalar)"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Bu uygulamalarda sürükleme yaparken Ring açılmaz (virgülle ayırın, * joker destekli)."
+                           FontSize="10.5"
+                           Foreground="{DynamicResource BrushText2}"
+                           TextWrapping="Wrap"
+                           Margin="0,0,0,10"/>
+
+                <TextBox x:Name="ExcludedProcessesBox"
+                         MinHeight="34"
+                         Padding="10,6"
+                         VerticalContentAlignment="Center"
+                         Margin="0,0,0,10"
+                         Background="{DynamicResource BrushBg3}"
+                         Foreground="{DynamicResource BrushText0}"
+                         BorderBrush="{DynamicResource BrushBorder1}"
+                         ToolTip="Örn: Photoshop.exe, Blender.exe"
+                         TextChanged="ExcludedProcessesBox_TextChanged"/>
+
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="RingPickerHintText"
+                               Text="Butona basıp 3 sn içinde hariç tutulacak uygulamanın üzerine gelin"
+                               FontSize="10.5"
+                               Foreground="{DynamicResource BrushText2}"
+                               TextWrapping="Wrap"
+                               VerticalAlignment="Center"
+                               Margin="0,0,10,0"/>
+                    <Button x:Name="PickAppBtn"
+                            Grid.Column="1"
+                            Content="🎯 Uygulama Bul"
+                            Padding="12,6"
+                            MinHeight="30"
+                            Background="{DynamicResource BrushBg3}"
+                            Foreground="{DynamicResource BrushText0}"
+                            BorderBrush="{DynamicResource BrushBorder1}"
+                            BorderThickness="1"
+                            Cursor="Hand"
+                            Click="PickAppBtn_Click"/>
+                </Grid>
+            </StackPanel>
+        </Border>
     </StackPanel>
 </UserControl>

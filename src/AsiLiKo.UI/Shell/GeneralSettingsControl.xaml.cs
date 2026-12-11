@@ -34,6 +34,8 @@ public partial class GeneralSettingsControl : WpfUserControl
     {
         StartWithWindowsCheck.IsChecked = _settings.Global.StartWithWindows;
         AlwaysOnTopCheck.IsChecked = _settings.Global.AlwaysOnTop;
+        NotificationSoundCheck.IsChecked = _settings.Global.NotificationSoundEnabled;
+        ExcludeInRemoteDesktopCheck.IsChecked = _settings.Global.ExcludeInRemoteDesktop;
 
         var modules = _loader.Modules.Values.Select(m => new ModuleToggleVm
         {
@@ -63,6 +65,22 @@ public partial class GeneralSettingsControl : WpfUserControl
         {
             shell.SetAlwaysOnTop(isTop);
         }
+    }
+
+    private void NotificationSoundCheck_Click(object sender, RoutedEventArgs e)
+    {
+        bool enabled = NotificationSoundCheck.IsChecked == true;
+        _settings.Global.NotificationSoundEnabled = enabled;
+        _settings.Save();
+        Services.TrayNotificationService.SoundEnabled = enabled;
+    }
+
+    private void ExcludeInRemoteDesktopCheck_Click(object sender, RoutedEventArgs e)
+    {
+        bool exclude = ExcludeInRemoteDesktopCheck.IsChecked == true;
+        _settings.Global.ExcludeInRemoteDesktop = exclude;
+        _settings.Save();
+        FullscreenGuard.ExcludeInRemoteDesktop = exclude;
     }
 
     private async void ModuleToggle_Click(object sender, RoutedEventArgs e)
