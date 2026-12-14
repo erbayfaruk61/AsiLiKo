@@ -60,7 +60,8 @@ public partial class DeviceDiagnosticsWindow : Window
             SummaryText.Text = _last.Count == 0
                 ? "Bağlı Bluetooth veya kablosuz giriş cihazı bulunamadı."
                 : $"{_last.Count} cihaz bulundu, {read} tanesinin pili okunabiliyor. " +
-                  "Pil bilgisi göndermeyen cihazları hiçbir yazılım okuyamaz; bu, cihazın kendi sınırlamasıdır.";
+                  "Pil bilgisi göndermeyen cihazları hiçbir yazılım okuyamaz; bu, cihazın kendi sınırlamasıdır." +
+                  $"\n(Tarama: {DeviceDiagnostics.LastTimings})";
         }
         catch (Exception ex)
         {

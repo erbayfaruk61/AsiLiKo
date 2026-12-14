@@ -116,16 +116,28 @@ public static class HidBatteryScanner
     private static extern bool SetupDiGetDeviceInterfaceDetail(nint set, ref SpDeviceInterfaceData iface, nint detail, int size, out int required, nint data);
     [DllImport("setupapi.dll", SetLastError = true)]
     private static extern bool SetupDiDestroyDeviceInfoList(nint set);
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool CancelIoEx(SafeFileHandle h, nint overlapped);
+
+    /// <summary>
+    /// Koleksiyon bilgileri (VID/PID, adı, pil alanları) cihaz takılı kaldıkça değişmez; her taramada
+    /// cihazlara yeniden sormamak için yol bazında saklanır. Okunamayanlar null olarak tutulur.
+    /// </summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, HidScanEntry?> ProbeCache = new();
+
+    /// <summary>Yanıt vermeyen koleksiyonlar: bir süre tekrar sorgulanmaz (her taramada takılmasın).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, DateTime> Unresponsive = new();
+
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFile(string name, uint access, uint share, nint sec, uint disposition, uint flags, nint template);
 
     /// <summary>Sistemdeki tüm HID koleksiyonlarını, varsa pil alanlarıyla birlikte listeler.</summary>
     public static IReadOnlyList<HidScanEntry> ScanAll()
     {
-        var results = new List<HidScanEntry>();
+        var paths = new List<string>();
         HidD_GetHidGuid(out var hidGuid);
         var set = SetupDiGetClassDevs(ref hidGuid, null, nint.Zero, DigcfPresent | DigcfDeviceInterface);
-        if (set == nint.Zero || set == new nint(-1)) return results;
+        if (set == nint.Zero || set == new nint(-1)) return [];
 
         try
         {
@@ -133,60 +145,116 @@ public static class HidBatteryScanner
             for (int i = 0; SetupDiEnumDeviceInterfaces(set, nint.Zero, ref hidGuid, i, ref iface); i++)
             {
                 string? path = GetInterfacePath(set, ref iface);
-                if (string.IsNullOrEmpty(path)) continue;
-
-                // Erişim hakkı istemeden açmak klavye/fare gibi sistemin kilitlediği koleksiyonlarda da çalışır
-                using var handle = CreateFile(path, 0, FileShareReadWrite, nint.Zero, OpenExisting, 0, nint.Zero);
-                if (handle.IsInvalid) continue;
-
-                var attrs = new HiddAttributes { Size = Marshal.SizeOf<HiddAttributes>() };
-                if (!HidD_GetAttributes(handle, ref attrs)) continue;
-                if (!HidD_GetPreparsedData(handle, out nint preparsed)) continue;
-
-                try
-                {
-                    if (HidP_GetCaps(preparsed, out var caps) != HidpStatusSuccess) continue;
-
-                    var fields = new List<HidBatteryField>();
-                    fields.AddRange(FindBatteryFields(preparsed, HidpFeature, caps.NumberFeatureValueCaps));
-                    fields.AddRange(FindBatteryFields(preparsed, HidpInput, caps.NumberInputValueCaps));
-
-                    results.Add(new HidScanEntry(
-                        path,
-                        attrs.VendorID,
-                        attrs.ProductID,
-                        caps.UsagePage,
-                        caps.Usage,
-                        ReadString(handle, HidD_GetProductString),
-                        ReadString(handle, HidD_GetManufacturerString),
-                        GetTransport(path),
-                        fields,
-                        caps.FeatureReportByteLength,
-                        caps.InputReportByteLength));
-                }
-                finally
-                {
-                    HidD_FreePreparsedData(preparsed);
-                }
+                if (!string.IsNullOrEmpty(path)) paths.Add(path);
             }
         }
         finally
         {
             SetupDiDestroyDeviceInfoList(set);
         }
-        return results;
+
+        var results = new System.Collections.Concurrent.ConcurrentBag<HidScanEntry>();
+
+        // Önbellekte olmayan koleksiyonları paralel sorgula: yanıt vermeyen birkaç cihaz taramayı uzatmasın
+        Parallel.ForEach(paths, new ParallelOptions { MaxDegreeOfParallelism = 8 }, path =>
+        {
+            if (ProbeCache.TryGetValue(path, out var cached))
+            {
+                if (cached is not null) results.Add(cached);
+                return;
+            }
+            if (Unresponsive.TryGetValue(path, out var until) && until > DateTime.UtcNow) return;
+
+            // Erişim hakkı istemeden açmak klavye/fare gibi sistemin kilitlediği koleksiyonlarda da çalışır
+            using var handle = CreateFile(path, 0, FileShareReadWrite, nint.Zero, OpenExisting, 0, nint.Zero);
+            if (handle.IsInvalid) return;
+
+            // Ürün adı gibi istekler cihaza gider ve yanıt vermeyen cihazda asılı kalabilir
+            var probe = Task.Factory.StartNew(() => Probe(path, handle), TaskCreationOptions.LongRunning);
+            bool done;
+            try { done = probe.Wait(500); }
+            catch { ProbeCache[path] = null; return; }
+
+            if (done)
+            {
+                ProbeCache[path] = probe.Result;
+                if (probe.Result is { } entry) results.Add(entry);
+            }
+            else
+            {
+                CancelIoEx(handle, nint.Zero);
+                Unresponsive[path] = DateTime.UtcNow.AddMinutes(30);
+            }
+        });
+
+        return results.ToList();
+    }
+
+    private static HidScanEntry? Probe(string path, SafeFileHandle handle)
+    {
+        var attrs = new HiddAttributes { Size = Marshal.SizeOf<HiddAttributes>() };
+        if (!HidD_GetAttributes(handle, ref attrs)) return null;
+        if (!HidD_GetPreparsedData(handle, out nint preparsed)) return null;
+
+        try
+        {
+            if (HidP_GetCaps(preparsed, out var caps) != HidpStatusSuccess) return null;
+
+            var fields = new List<HidBatteryField>();
+            fields.AddRange(FindBatteryFields(preparsed, HidpFeature, caps.NumberFeatureValueCaps));
+            fields.AddRange(FindBatteryFields(preparsed, HidpInput, caps.NumberInputValueCaps));
+
+            return new HidScanEntry(
+                path,
+                attrs.VendorID,
+                attrs.ProductID,
+                caps.UsagePage,
+                caps.Usage,
+                ReadString(handle, HidD_GetProductString),
+                ReadString(handle, HidD_GetManufacturerString),
+                GetTransport(path),
+                fields,
+                caps.FeatureReportByteLength,
+                caps.InputReportByteLength);
+        }
+        finally
+        {
+            HidD_FreePreparsedData(preparsed);
+        }
     }
 
     /// <summary>
     /// Koleksiyonun pil alanını okuyup 0-100 yüzdeye çevirir. Okunamazsa null.
     /// Önce özellik (feature) raporu, sonra giriş raporu istenir.
     /// </summary>
-    public static int? TryReadPercent(HidScanEntry entry)
+    public static int? TryReadPercent(HidScanEntry entry, int timeoutMs = 700)
     {
         if (entry.BatteryFields.Count == 0) return null;
+        if (Unresponsive.TryGetValue(entry.DevicePath, out var until) && until > DateTime.UtcNow) return null;
 
+        // HID rapor istekleri senkron çalışır ve bazı cihazlar hiç yanıt vermez.
+        // İsteği ayrı iş parçacığında yapıp süre aşılırsa iptal ediyoruz ki tarama asılı kalmasın.
         using var handle = OpenForQuery(entry.DevicePath);
         if (handle is null) return null;
+
+        var task = Task.Factory.StartNew(() => ReadPercentCore(entry, handle), TaskCreationOptions.LongRunning);
+        try
+        {
+            if (task.Wait(timeoutMs)) return task.Result;
+        }
+        catch
+        {
+            return null;
+        }
+
+        CancelIoEx(handle, nint.Zero);
+        task.Wait(300);
+        Unresponsive[entry.DevicePath] = DateTime.UtcNow.AddMinutes(30);
+        return null;
+    }
+
+    private static int? ReadPercentCore(HidScanEntry entry, SafeFileHandle handle)
+    {
         if (!HidD_GetPreparsedData(handle, out nint preparsed)) return null;
 
         try

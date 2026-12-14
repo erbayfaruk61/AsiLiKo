@@ -126,45 +126,37 @@ public sealed class BluetoothDeviceReader : IDeviceReader
         return results;
     }
 
-    private const string ClassicBluetoothProtocol = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}";
-    private const string LowEnergyProtocol = "{bb7bb05e-5972-42b5-94fc-76eaa7084d49}";
-    private const string AepContainerId = "System.Devices.Aep.ContainerId";
-    private const string AepCodMajor = "System.Devices.Aep.Bluetooth.Cod.Major";
-    private const string AepCodMinor = "System.Devices.Aep.Bluetooth.Cod.Minor";
-    private const string AepLeCategory = "System.Devices.Aep.Bluetooth.Le.Appearance.Category";
-    private const string AepLeSubcategory = "System.Devices.Aep.Bluetooth.Le.Appearance.Subcategory";
+    // Bağlı cihaz listesini birkaç dakika sakla (pil taraması her 30 sn'de bir çalışıyor)
+    private static readonly TimeSpan EndpointCacheDuration = TimeSpan.FromMinutes(3);
+    private IReadOnlyList<ConnectedBluetoothDevice> _connectedCache = [];
+    private DateTime _connectedCacheTime = DateTime.MinValue;
 
     private async Task AddConnectedWithoutBatteryAsync(
         List<BatteryDeviceInfo> results,
         Dictionary<string, BatteryDeviceInfo> seenByContainer,
         CancellationToken ct)
     {
-        string selector =
-            $"(System.Devices.Aep.ProtocolId:=\"{ClassicBluetoothProtocol}\" OR System.Devices.Aep.ProtocolId:=\"{LowEnergyProtocol}\")" +
-            " AND System.Devices.Aep.IsConnected:=System.StructuredQueryType.Boolean#True";
-
-        var endpoints = await DeviceInformation
-            .FindAllAsync(selector, [AepContainerId, AepCodMajor, AepCodMinor, AepLeCategory, AepLeSubcategory],
-                DeviceInformationKind.AssociationEndpoint)
-            .AsTask(ct);
-
-        foreach (var ep in endpoints)
+        if (DateTime.UtcNow - _connectedCacheTime > EndpointCacheDuration)
         {
-            if (!ep.Properties.TryGetValue(AepContainerId, out var cidObj) || cidObj is not Guid cid) continue;
-            string containerId = cid.ToString("N");
+            _connectedCache = await BluetoothPeripherals.GetConnectedAsync(ct);
+            _connectedCacheTime = DateTime.UtcNow;
+        }
+
+        foreach (var dev in _connectedCache)
+        {
+            if (dev.Kind is null) continue; // telefon, bilgisayar vb. pil izleme dışı
+            string containerId = dev.ContainerId?.ToString("N") ?? $"addr{dev.Address:X12}";
             if (seenByContainer.ContainsKey(containerId)) continue;
 
-            string name = CleanDeviceName(ep.Name);
+            string name = CleanDeviceName(dev.Name);
             if (string.IsNullOrWhiteSpace(name)) continue;
-
-            DeviceKind? kind = ClassifyEndpoint(ep);
-            if (kind is null) continue; // telefon, hoparlör vb. pil izleme dışı
+            if (results.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))) continue;
 
             var info = new BatteryDeviceInfo
             {
                 Key = $"bt:{containerId}",
                 Name = name,
-                Kind = kind.Value,
+                Kind = dev.Kind == DeviceKind.Other ? InferKind(name) : dev.Kind.Value,
                 ConnectionVia = BatteryMonitorConstants.ViaBluetooth,
                 Percent = null,
                 IsConnected = true,
@@ -174,46 +166,6 @@ public sealed class BluetoothDeviceReader : IDeviceReader
             seenByContainer[containerId] = info;
             results.Add(info);
         }
-    }
-
-    /// <summary>Bluetooth sınıf/görünüm bilgisinden giriş ve ses cihazlarını ayırt eder.</summary>
-    private static DeviceKind? ClassifyEndpoint(DeviceInformation ep)
-    {
-        uint? Get(string key) => ep.Properties.TryGetValue(key, out var v) && v is not null
-            ? Convert.ToUInt32(v)
-            : null;
-
-        // Klasik Bluetooth: ana sınıf 5 = çevre birimi, 4 = ses/görüntü
-        uint? major = Get(AepCodMajor);
-        uint? minor = Get(AepCodMinor);
-        if (major == 5)
-        {
-            uint m = minor ?? 0;
-            if ((m & 0x30) == 0x10) return DeviceKind.Keyboard;
-            if ((m & 0x30) == 0x20) return DeviceKind.Mouse;
-            if ((m & 0x30) == 0x30) return DeviceKind.Keyboard; // klavye + fare
-            if ((m & 0x0F) is 1 or 2) return DeviceKind.Gamepad;
-            return InferKind(ep.Name);
-        }
-        if (major == 4)
-        {
-            var k = InferKind(ep.Name);
-            return k == DeviceKind.Earbuds ? k : DeviceKind.Headset;
-        }
-
-        // Bluetooth LE: görünüm kategorisi 0x0F = HID (klavye, fare, kumanda)
-        uint? category = Get(AepLeCategory);
-        if (category == 0x0F)
-        {
-            return Get(AepLeSubcategory) switch
-            {
-                1 => DeviceKind.Keyboard,
-                2 => DeviceKind.Mouse,
-                3 or 4 => DeviceKind.Gamepad,
-                _ => InferKind(ep.Name)
-            };
-        }
-        return null;
     }
 
     private static string CleanDeviceName(string raw)

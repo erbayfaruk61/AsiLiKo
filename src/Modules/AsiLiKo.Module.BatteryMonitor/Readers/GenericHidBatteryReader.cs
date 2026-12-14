@@ -45,7 +45,8 @@ public sealed class GenericHidBatteryReader : IDeviceReader
             int? percent = null;
             foreach (var entry in group.Where(e => e.BatteryFields.Count > 0))
             {
-                percent = HidBatteryScanner.TryReadPercent(entry);
+                try { percent = HidBatteryScanner.TryReadPercent(entry); }
+                catch { percent = null; }
                 if (percent.HasValue) break;
             }
             if (!percent.HasValue) continue;

@@ -32,9 +32,9 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Foreground" Value="{StaticResource BrushText0}"/>
             <Setter Property="FontSize" Value="{StaticResource FontSizeSM}"/>
-                        <Setter Property="Padding" Value="8,12"/>
+                        <Setter Property="Padding" Value="6,8"/>
             <Setter Property="Margin" Value="4,0,4,8"/>
-            <Setter Property="MinHeight" Value="72"/>
+            <Setter Property="MinHeight" Value="60"/>
         </Style>
     </Window.Resources>
 
@@ -293,8 +293,8 @@
                             <Button x:Name="QuickSetupBtn" Style="{StaticResource QuickActionBtn}" Click="QuickSetupBtn_Click"
                                     ToolTip="Kullanılacak araçları yeniden seç" AutomationProperties.Name="Kurulum Sihirbazı">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="&#xE8FD;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="QuickSetupBtnText" Text="Kurulum Sihirbazı" HorizontalAlignment="Center"
                                                TextAlignment="Center" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -302,8 +302,8 @@
                             <Button x:Name="QuickShortcutsBtn" Style="{StaticResource QuickActionBtn}" Click="QuickShortcutsBtn_Click"
                                     ToolTip="Tüm araçların kısayollarını göster" AutomationProperties.Name="Klavye Kısayolları">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE765;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="&#xE765;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="QuickShortcutsBtnText" Text="Kısayollar" HorizontalAlignment="Center"
                                                TextAlignment="Center" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -311,8 +311,8 @@
                             <Button x:Name="QuickUpdateBtn" Style="{StaticResource QuickActionBtn}" Click="QuickUpdateBtn_Click"
                                     ToolTip="GitHub'da yeni sürüm var mı bak" AutomationProperties.Name="Güncellemeleri Denetle">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="&#xE895;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="QuickUpdateBtnText" Text="Güncelleme Denetle" HorizontalAlignment="Center"
                                                TextAlignment="Center" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -320,8 +320,8 @@
                             <Button x:Name="QuickScreenshotsBtn" Style="{StaticResource QuickActionBtn}" Click="QuickScreenshotsBtn_Click"
                                     ToolTip="Ekran görüntüsü klasörünü aç" AutomationProperties.Name="Ekran Görüntüleri">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="&#xE838;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="QuickScreenshotsBtnText" Text="Ekran Görüntüleri" HorizontalAlignment="Center"
                                                TextAlignment="Center" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -329,8 +329,8 @@
                             <Button x:Name="QuickDataFolderBtn" Style="{StaticResource QuickActionBtn}" Click="QuickDataFolderBtn_Click"
                                     ToolTip="Ayar ve günlük (log) klasörünü aç" AutomationProperties.Name="Ayar ve Günlükler">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="QuickDataFolderBtnText" Text="Ayar Klasörü" HorizontalAlignment="Center"
                                                TextAlignment="Center" TextWrapping="Wrap"/>
                                 </StackPanel>
@@ -338,8 +338,8 @@
                             <Button x:Name="QuickSettingsBtn" Style="{StaticResource QuickActionBtn}" Click="QuickSettingsBtn_Click"
                                     ToolTip="Başlangıç ve modül ayarları" AutomationProperties.Name="Genel Ayarlar">
                                 <StackPanel>
-                                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="18"
-                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,6"/>
+                                    <TextBlock Text="&#xE713;" FontFamily="Segoe MDL2 Assets" FontSize="16"
+                                               Foreground="{StaticResource BrushAccentHover}" HorizontalAlignment="Center" Margin="0,0,0,4"/>
                                     <TextBlock x:Name="QuickSettingsBtnText" Text="Genel Ayarlar" HorizontalAlignment="Center"
                                                TextAlignment="Center" TextWrapping="Wrap"/>
                                 </StackPanel>

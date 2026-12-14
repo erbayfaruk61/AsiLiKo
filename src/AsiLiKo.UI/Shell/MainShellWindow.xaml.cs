@@ -51,6 +51,12 @@ public partial class MainShellWindow : Window
     public void CenterOnPrimaryScreen()
     {
         var workArea = SystemParameters.WorkArea;
+
+        // Küçük veya yüksek ölçekli ekranlarda pencere ekrana sığsın
+        double maxHeight = Math.Max(480, workArea.Height - 40);
+        if (Height > maxHeight) Height = maxHeight;
+        MaxHeight = workArea.Height;
+
         double w = (ActualWidth > 0 && !double.IsNaN(ActualWidth)) ? ActualWidth : Width;
         double h = (ActualHeight > 0 && !double.IsNaN(ActualHeight)) ? ActualHeight : Height;
         Left = workArea.Left + (workArea.Width - w) / 2.0;

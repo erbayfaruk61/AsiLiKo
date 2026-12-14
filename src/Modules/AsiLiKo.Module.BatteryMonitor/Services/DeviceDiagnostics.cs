@@ -32,6 +32,9 @@ public sealed class DiagnosticDevice
 /// </summary>
 public static class DeviceDiagnostics
 {
+    /// <summary>Son taramanın adım süreleri (rapora eklenir; yavaşlık tespiti için).</summary>
+    public static string LastTimings { get; private set; } = string.Empty;
+
     public static async Task<IReadOnlyList<DiagnosticDevice>> CollectAsync(
         IReadOnlyList<BatteryDeviceInfo> trackedDevices, CancellationToken ct = default)
     {
@@ -41,40 +44,33 @@ public static class DeviceDiagnostics
             .GroupBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.OrdinalIgnoreCase);
 
-        // 1) Bluetooth (eşleştirilmiş ve bağlı cihazlar)
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+
+        // 1) Bağlı Bluetooth cihazları
         try
         {
-            string selector =
-                "(System.Devices.Aep.ProtocolId:=\"{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}\" OR " +
-                "System.Devices.Aep.ProtocolId:=\"{bb7bb05e-5972-42b5-94fc-76eaa7084d49}\")" +
-                " AND System.Devices.Aep.IsConnected:=System.StructuredQueryType.Boolean#True";
-            var endpoints = await DeviceInformation
-                .FindAllAsync(selector, ["System.Devices.Aep.DeviceAddress", "System.Devices.Aep.ProtocolId"],
-                    DeviceInformationKind.AssociationEndpoint)
-                .AsTask(ct);
-
-            foreach (var ep in endpoints)
+            var connected = await BluetoothPeripherals.GetConnectedAsync(ct);
+            foreach (var bt in connected)
             {
-                if (string.IsNullOrWhiteSpace(ep.Name)) continue;
-                bool isLe = ep.Properties.TryGetValue("System.Devices.Aep.ProtocolId", out var proto) &&
-                            proto?.ToString()?.Contains("bb7bb05e", StringComparison.OrdinalIgnoreCase) == true;
-                string address = ep.Properties.TryGetValue("System.Devices.Aep.DeviceAddress", out var a) ? a?.ToString() ?? "" : "";
+                if (string.IsNullOrWhiteSpace(bt.Name)) continue;
+                string name = bt.Name.Trim();
+                trackedByName.TryGetValue(name, out var tracked);
+                var kind = tracked?.Kind ?? bt.Kind;
 
-                trackedByName.TryGetValue(ep.Name.Trim(), out var tracked);
                 list.Add(new DiagnosticDevice
                 {
-                    Name = ep.Name.Trim(),
-                    Kind = tracked is not null ? GenericHidBatteryReader.KindLabel(tracked.Kind) : "Bluetooth cihazı",
-                    Connection = isLe ? "Bluetooth LE" : "Bluetooth",
-                    Identifier = address,
-                    Status = tracked switch
-                    {
-                        { Percent: not null } => DiagnosticStatus.BatteryRead,
-                        _ => DiagnosticStatus.NoBatteryInfo
-                    },
+                    Name = name,
+                    Kind = kind is null ? "Diğer Bluetooth cihazı" : GenericHidBatteryReader.KindLabel(kind.Value),
+                    Connection = bt.IsLowEnergy ? "Bluetooth LE" : "Bluetooth",
+                    Identifier = FormatAddress(bt.Address),
+                    Status = tracked is { Percent: not null } ? DiagnosticStatus.BatteryRead
+                           : kind is null ? DiagnosticStatus.Info
+                           : DiagnosticStatus.NoBatteryInfo,
                     StatusText = tracked is { Percent: not null }
                         ? $"Pil %{tracked.Percent} ({tracked.SourceReader})"
-                        : "Windows bu cihaz için pil bilgisi almıyor",
+                        : kind is null
+                            ? "Pil izleme kapsamı dışında (telefon, bilgisayar vb.)"
+                            : "Windows bu cihaz için pil bilgisi almıyor",
                 });
             }
         }
@@ -83,23 +79,90 @@ public static class DeviceDiagnostics
             // Bluetooth kapalı olabilir
         }
 
-        // 2) HID aygıtları (USB alıcılar ve Bluetooth HID)
-        IReadOnlyList<HidScanEntry> hid = [];
-        try { hid = await Task.Run(() => HidBatteryScanner.ScanAll(), ct); }
-        catch { /* yok say */ }
+        long btMs = sw.ElapsedMilliseconds;
 
-        foreach (var group in hid.GroupBy(HidBatteryScanner.GetDeviceGroupKey))
+        // HID taraması ve pil okuması arayüzü kilitlemesin: tamamı arka planda
+        var hidRows = await Task.Run(() => CollectHid(trackedByName), ct);
+
+        // Bluetooth cihazı HID listesinde de görünür: tek satırda birleştir (HID ayrıntıları korunur)
+        foreach (var row in hidRows)
+        {
+            int btIndex = row.Connection.StartsWith("Bluetooth", StringComparison.Ordinal)
+                ? list.FindIndex(b => string.Equals(b.Name, row.Name, StringComparison.OrdinalIgnoreCase))
+                : -1;
+            if (btIndex < 0) { list.Add(row); continue; }
+
+            var bt = list[btIndex];
+            list[btIndex] = new DiagnosticDevice
+            {
+                Name = bt.Name,
+                Kind = row.Kind,
+                Connection = bt.Connection,
+                Identifier = $"{bt.Identifier} · {row.Identifier}",
+                Status = bt.Status <= row.Status ? bt.Status : row.Status,
+                StatusText = bt.Status <= row.Status ? bt.StatusText : row.StatusText,
+                Details = row.Details
+            };
+        }
+        LastTimings = $"Bluetooth {btMs} ms, HID {sw.ElapsedMilliseconds - btMs} ms";
+
+        return list
+            .OrderBy(d => d.Status)
+            .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    /// <summary>Özel okuyucusu olan üreticiler ve okuyucu adları.</summary>
+    private static readonly Dictionary<ushort, string> DedicatedReaders = new()
+    {
+        [0x046D] = "Logitech HID++",
+        [0x1532] = "Razer HID",
+        [0x1B1C] = "Corsair HID",
+        [0x1038] = "SteelSeries HID",
+        [0x03F0] = "HyperX HID",
+        [0x0951] = "HyperX HID",
+        [0x054C] = "PlayStation HID",
+        [0x045E] = "Xbox / XInput",
+    };
+
+    /// <summary>HID ürün adı boşsa (çoğu Bluetooth LE cihazında) Windows'un verdiği cihaz adını kullan.</summary>
+    private static string? TryGetWindowsName(string devicePath)
+    {
+        try
+        {
+            var task = DeviceInformation.CreateFromIdAsync(devicePath).AsTask();
+            if (!task.Wait(800)) return null;
+            string? n = task.Result?.Name?.Trim();
+            return string.IsNullOrWhiteSpace(n) || n.StartsWith("HID", StringComparison.OrdinalIgnoreCase) ? null : n;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static List<DiagnosticDevice> CollectHid(Dictionary<string, BatteryDeviceInfo> trackedByName)
+    {
+        var list = new List<DiagnosticDevice>();
+        IReadOnlyList<HidScanEntry> hid = [];
+        try { hid = HidBatteryScanner.ScanAll(); }
+        catch { return list; }
+
+        // Aynı cihazın farklı arayüzleri (ör. klavye + medya tuşları) tek satırda gösterilsin
+        foreach (var group in hid.GroupBy(e => (e.VendorId, e.ProductId, e.Transport)))
         {
             var entries = group.ToList();
             var first = entries[0];
             var kind = GenericHidBatteryReader.InferKind(entries);
 
-            // Yalnızca giriş aygıtları ve pil alanı olanlar (sistem içi sanal HID'leri gizle)
+            // Yalnızca giriş aygıtları ve pil alanı olanlar (sürücülerin oluşturduğu sanal HID'leri gizle)
+            if (entries.All(e => e.DevicePath.Contains("virtualdevice", StringComparison.OrdinalIgnoreCase))) continue;
             bool interesting = kind != DeviceKind.Other || entries.Any(e => e.BatteryFields.Count > 0);
             if (!interesting) continue;
 
             string name = entries.Select(e => e.ProductName).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n))
-                          ?? "(adsız HID aygıtı)";
+                          ?? entries.Select(e => TryGetWindowsName(e.DevicePath)).FirstOrDefault(n => n is not null)
+                          ?? "(adı bildirilmeyen HID cihazı)";
             string manufacturer = entries.Select(e => e.Manufacturer).FirstOrDefault(n => !string.IsNullOrWhiteSpace(n)) ?? "";
             var fields = entries.SelectMany(e => e.BatteryFields).ToList();
 
@@ -111,6 +174,10 @@ public static class DeviceDiagnostics
             }
 
             trackedByName.TryGetValue(name, out var tracked);
+            DedicatedReaders.TryGetValue(first.VendorId, out var dedicatedReader);
+            if (tracked is null && dedicatedReader is not null)
+                tracked = trackedByName.Values.FirstOrDefault(t => t.SourceReader == dedicatedReader && t.Percent.HasValue);
+
             DiagnosticStatus status;
             string statusText;
             if (tracked is { Percent: not null })
@@ -122,6 +189,11 @@ public static class DeviceDiagnostics
             {
                 status = DiagnosticStatus.BatteryRead;
                 statusText = $"Pil %{percent} (Standart HID)";
+            }
+            else if (dedicatedReader is not null)
+            {
+                status = DiagnosticStatus.BatteryNotRead;
+                statusText = $"Bu marka için özel okuyucu var ({dedicatedReader}) ama cihaz şu an okunamadı. Cihaz kapalı/uykuda olabilir ya da bu model henüz desteklenmiyor.";
             }
             else if (fields.Count > 0)
             {
@@ -157,14 +229,24 @@ public static class DeviceDiagnostics
                 Identifier = $"VID {first.VendorId:X4} · PID {first.ProductId:X4}",
                 Status = status,
                 StatusText = statusText,
-                Details = $"Koleksiyonlar: {usages} · Pil alanları: {fieldText}"
+                Details = $"Koleksiyonlar: {usages} · Pil alanları: {fieldText} · Yol: {ShortPath(first.DevicePath)}"
             });
         }
 
-        return list
-            .OrderBy(d => d.Status)
-            .ThenBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+        return list;
+    }
+
+    private static string FormatAddress(ulong address)
+    {
+        var hex = address.ToString("X12");
+        return string.Join(":", Enumerable.Range(0, 6).Select(i => hex.Substring(i * 2, 2)));
+    }
+
+    private static string ShortPath(string path)
+    {
+        // \\?\hid#vid_xxxx&pid_yyyy...#örnek#{guid} → ilk iki bölüm (kişisel bilgi içermez)
+        var parts = path.Split('#');
+        return parts.Length >= 2 ? $"{parts[0].TrimStart('\\', '?')}#{parts[1]}" : path;
     }
 
     /// <summary>Destek istemek için kopyalanabilir düz metin rapor.</summary>
@@ -173,6 +255,7 @@ public static class DeviceDiagnostics
         var sb = new StringBuilder();
         sb.AppendLine($"AsiLiKo {appVersion} — Cihaz Tanılama Raporu");
         sb.AppendLine($"Tarih: {DateTime.Now:dd.MM.yyyy HH:mm}  ·  Windows {Environment.OSVersion.Version}");
+        if (!string.IsNullOrEmpty(LastTimings)) sb.AppendLine($"Tarama süresi: {LastTimings}");
         sb.AppendLine(new string('-', 60));
         foreach (var d in devices)
         {

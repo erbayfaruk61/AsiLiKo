@@ -3,6 +3,16 @@
 Sürüm numarası `Directory.Build.props` dosyasından yönetilir.
 Hata düzeltmelerinde son hane, yeni özelliklerde ortadaki hane artırılır.
 
+## 1.3.1
+
+### Düzeltilen
+- Cihaz Tanılama ekranı bazı bilgisayarlarda "taranıyor" durumunda takılı kalıyordu: yanıt vermeyen HID cihazlarına yapılan istekler artık 0,5 saniyede iptal ediliyor ve tarama arayüzü kilitlemeden arka planda yapılıyor.
+- Aynı sebeple pil taraması da asılı kalıp pil göstergesinin güncellenmesini durdurabiliyordu.
+- HID cihaz bilgileri her taramada cihazlara yeniden sorulmuyor (daha az iş yükü).
+- **Bluetooth sorgusu 30 saniyeden 0,1 saniyeye indi:** 1.2.0'da eklenen "bağlı Bluetooth cihazları" sorgusu Windows'ta Bluetooth taramasını tetikleyip her pil taramasında ~30 saniye sürüyordu. Bu, pil göstergesinin geç güncellenmesine ve Bluetooth cihazlarında takılmalara yol açabiliyordu. Artık doğrudan bağlı cihaz listesi kullanılıyor.
+- Cihaz Tanılama'da aynı Bluetooth cihazı iki kez listelenmiyor; adı bildirilmeyen cihazlarda Windows'taki adı gösteriliyor; iCUE gibi sürücülerin sanal cihazları gizleniyor; özel okuyucusu olan markalar için açıklama eklendi.
+- Ana pencere küçük veya yüksek ölçekli ekranlarda ekrana sığacak şekilde kısalıyor; hızlı erişim düğmeleri daha kompakt.
+
 ## 1.3.0
 
 ### Yeni
