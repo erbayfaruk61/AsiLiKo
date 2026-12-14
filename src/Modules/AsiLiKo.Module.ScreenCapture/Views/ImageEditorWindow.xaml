@@ -1,0 +1,230 @@
+<Window x:Class="AsiLiKo.Module.ScreenCapture.Views.ImageEditorWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AsiLiKo - Görsel Düzenleyici"
+        Width="1020" Height="650"
+        MinWidth="700" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="#0F0F14"
+        Foreground="#EEEEF5"
+        Focusable="True"
+        KeyDown="Window_KeyDown"
+        KeyUp="Window_KeyUp">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <!-- Üst Araç Çubuğu -->
+            <RowDefinition Height="50"/>
+            <!-- Çizim / Düzenleme Alanı -->
+            <RowDefinition Height="*"/>
+            <!-- Alt Durum Çubuğu -->
+            <RowDefinition Height="36"/>
+        </Grid.RowDefinitions>
+
+        <!-- ══ Üst Araç Çubuğu ══ -->
+        <Border Grid.Row="0" Background="#181822" BorderBrush="#252532" BorderThickness="0,0,0,1" Padding="12,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Araç Seçenekleri (Kalem, Dikdörtgen, Ok, Mozaik, Metin, Kırpma) -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="ToolPenRadio" Style="{DynamicResource ToolRadioStyle}" IsChecked="True" Click="ToolRadio_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Kalem" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ToolRectRadio" Style="{DynamicResource ToolRadioStyle}" Margin="5,0,0,0" Click="ToolRadio_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE739;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Dikdörtgen" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ToolArrowRadio" Style="{DynamicResource ToolRadioStyle}" Margin="5,0,0,0" Click="ToolRadio_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8AD;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Ok" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ToolMosaicRadio" Style="{DynamicResource ToolRadioStyle}" Margin="5,0,0,0" Click="ToolRadio_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE80A;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Mozaik" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ToolTextRadio" Style="{DynamicResource ToolRadioStyle}" Margin="5,0,0,0" Click="ToolRadio_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8D2;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Metin" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <RadioButton x:Name="ToolCropRadio" Style="{DynamicResource ToolRadioStyle}" Margin="5,0,0,0" Click="ToolRadio_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7A8;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Kırp" VerticalAlignment="Center"/></StackPanel></RadioButton>
+                    <Button x:Name="ApplyCropBtn" Style="{DynamicResource ActionBtnStyle}" Margin="6,0,0,0" Visibility="Collapsed" Click="ApplyCropBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Kırpmayı Uygula" VerticalAlignment="Center"/></StackPanel></Button>
+                </StackPanel>
+
+                <!-- Renk ve Boyut Seçimi -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#EF4444" Margin="0,0,5,0" Cursor="Hand" MouseLeftButtonUp="ColorBorder_MouseLeftButtonUp" Tag="#EF4444"/>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#3B82F6" Margin="0,0,5,0" Cursor="Hand" MouseLeftButtonUp="ColorBorder_MouseLeftButtonUp" Tag="#3B82F6"/>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#10B981" Margin="0,0,5,0" Cursor="Hand" MouseLeftButtonUp="ColorBorder_MouseLeftButtonUp" Tag="#10B981"/>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#F59E0B" Margin="0,0,5,0" Cursor="Hand" MouseLeftButtonUp="ColorBorder_MouseLeftButtonUp" Tag="#F59E0B"/>
+                    <Border Width="22" Height="22" CornerRadius="11" Background="#FFFFFF" Margin="0,0,5,0" Cursor="Hand" MouseLeftButtonUp="ColorBorder_MouseLeftButtonUp" Tag="#FFFFFF"/>
+
+                    <!-- Çizgi / Boyut Kalınlığı -->
+                    <TextBlock Text="Boyut:" FontSize="12" Foreground="#9898B0" VerticalAlignment="Center" Margin="8,0,5,0"/>
+                    <ComboBox x:Name="StrokeThicknessCombo" Width="58" SelectionChanged="StrokeThickness_Changed">
+                        <ComboBoxItem Content="2px" Tag="2"/>
+                        <ComboBoxItem Content="4px" Tag="4" IsSelected="True"/>
+                        <ComboBoxItem Content="6px" Tag="6"/>
+                        <ComboBoxItem Content="8px" Tag="8"/>
+                    </ComboBox>
+                </StackPanel>
+
+                <!-- Sağ Eylemler: Yakınlaştır/Uzaklaştır, Geri Al, Sabitle, Panoya Kopyala, Kaydet -->
+                <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+                    <!-- Zoom Kontrolleri -->
+                    <Border Background="#1F1F2A" BorderBrush="#2E2E3E" BorderThickness="1" CornerRadius="6" Padding="5,2" Margin="0,0,8,0">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Width="24" Height="24" Style="{DynamicResource ActionBtnStyle}" Padding="0" Margin="0" ToolTip="Uzaklaştır" Click="ZoomOutBtn_Click"><TextBlock Text="&#xE738;" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/></Button>
+                            <Slider x:Name="ZoomSlider"
+                                    Width="70"
+                                    Minimum="20"
+                                    Maximum="300"
+                                    Value="100"
+                                    Margin="4,0"
+                                    VerticalAlignment="Center"
+                                    ValueChanged="ZoomSlider_ValueChanged"/>
+                            <TextBlock x:Name="ZoomPercentText" Text="100%" Width="40" TextAlignment="Center" FontSize="11" FontWeight="SemiBold" Foreground="#EEEEF5" VerticalAlignment="Center"/>
+                            <Button Width="24" Height="24" Style="{DynamicResource ActionBtnStyle}" Padding="0" Margin="0" ToolTip="Yakınlaştır" Click="ZoomInBtn_Click"><TextBlock Text="&#xE710;" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/></Button>
+                            <Button Style="{DynamicResource ActionBtnStyle}" Padding="5,2" Margin="3,0,0,0" ToolTip="Ekrana Tam Sığdır" Click="ZoomFitBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE740;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Sığdır" VerticalAlignment="Center"/></StackPanel></Button>
+                        </StackPanel>
+                    </Border>
+
+                    <Button Content="↩️ Geri Al" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" Click="UndoBtn_Click"/>
+                    <Button x:Name="OcrBtn" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" ToolTip="Görseldeki tüm metinleri tara ve kopyala" Click="OcrBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Metin Oku (OCR)" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Button x:Name="PinToScreenBtn" Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" ToolTip="Görseli ekranda pencerelerin üstünde askıda tut" Click="PinToScreenBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE718;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Sabitle" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Button Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" Click="CopyBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE8C8;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Kopyala" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Button Style="{DynamicResource ActionBtnStyle}" Margin="0,0,6,0" Click="SaveAsBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE74E;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Farklı Kaydet" VerticalAlignment="Center"/></StackPanel></Button>
+                    <Button Style="{DynamicResource PrimaryBtnStyle}" Click="SaveBtn_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="&#xE73E;" FontFamily="Segoe MDL2 Assets" FontSize="12" VerticalAlignment="Center" Margin="0,0,6,0"/><TextBlock Text="Kaydet" VerticalAlignment="Center"/></StackPanel></Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ══ Çizim ve Görsel Alanı ══ -->
+        <ScrollViewer x:Name="ImageScrollViewer"
+                      Grid.Row="1"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      Background="#0A0A0F"
+                      PreviewMouseWheel="ImageScrollViewer_PreviewMouseWheel">
+            <Grid x:Name="CanvasContainer" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="20">
+                <Grid.LayoutTransform>
+                    <ScaleTransform x:Name="CanvasScaleTransform" ScaleX="1.0" ScaleY="1.0"/>
+                </Grid.LayoutTransform>
+
+                <!-- Orijinal Görsel -->
+                <Image x:Name="BaseImage" Stretch="None"/>
+
+                <!-- Mozaik (Pixelate) Katmanı -->
+                <Canvas x:Name="MosaicCanvas"
+                        Width="{Binding ActualWidth, ElementName=BaseImage}"
+                        Height="{Binding ActualHeight, ElementName=BaseImage}"
+                        IsHitTestVisible="False"/>
+
+                <!-- Serbest Çizim ve Şekiller (InkCanvas) -->
+                <InkCanvas x:Name="EditorInkCanvas"
+                           Background="Transparent"
+                           Width="{Binding ActualWidth, ElementName=BaseImage}"
+                           Height="{Binding ActualHeight, ElementName=BaseImage}"
+                           MouseDown="EditorInkCanvas_MouseDown"
+                           MouseMove="EditorInkCanvas_MouseMove"
+                           MouseUp="EditorInkCanvas_MouseUp"/>
+
+                <!-- Metin Katmanı -->
+                <Canvas x:Name="TextCanvas"
+                        Width="{Binding ActualWidth, ElementName=BaseImage}"
+                        Height="{Binding ActualHeight, ElementName=BaseImage}"/>
+
+                <!-- Seçim Kutuları (Kırpma ve Mozaik Seçimi) -->
+                <Canvas x:Name="CropCanvas"
+                        Width="{Binding ActualWidth, ElementName=BaseImage}"
+                        Height="{Binding ActualHeight, ElementName=BaseImage}"
+                        IsHitTestVisible="False">
+                    <Border x:Name="CropSelectionBox"
+                            BorderBrush="#38BDF8"
+                            BorderThickness="1.5"
+                            Background="#2538BDF8"
+                            Visibility="Collapsed"/>
+                    <Border x:Name="MosaicSelectionBox"
+                            BorderBrush="#A855F7"
+                            BorderThickness="1.5"
+                            Background="#25A855F7"
+                            Visibility="Collapsed"/>
+                </Canvas>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- ══ Alt Durum Çubuğu ══ -->
+        <Border Grid.Row="2" Background="#14141C" BorderBrush="#20202A" BorderThickness="0,1,0,0" Padding="16,0">
+            <Grid VerticalAlignment="Center">
+                <TextBlock x:Name="DimensionText" Text="Ölçü: 0 x 0 px" FontSize="11" Foreground="#7A7A90"/>
+                <TextBlock x:Name="PathText" Text="" FontSize="11" Foreground="#7A7A90" HorizontalAlignment="Right" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+        </Border>
+    </Grid>
+
+    <Window.Resources>
+        <Style x:Key="ToolRadioStyle" TargetType="RadioButton">
+            <Setter Property="Foreground" Value="#EEEEF5"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Bd" Background="#1F1F2A" BorderBrush="#2E2E3E" BorderThickness="1" CornerRadius="6" Padding="9,5">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#305E6AD2"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#5E6AD2"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#5E6AD2"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="ActionBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#1F1F2A"/>
+            <Setter Property="BorderBrush" Value="#2E2E3E"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="#EEEEF5"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="10,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#272736"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryBtnStyle" TargetType="Button">
+            <Setter Property="Background" Value="#5E6AD2"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="13,5"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+</Window>

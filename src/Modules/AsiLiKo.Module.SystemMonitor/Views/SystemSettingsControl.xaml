@@ -1,0 +1,207 @@
+<UserControl x:Class="AsiLiKo.Module.SystemMonitor.Views.SystemSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource BrushText0}"
+             Background="Transparent">
+
+    <StackPanel Margin="4">
+        <!-- ══ Canlı Metrikler Kartı ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Sistem Kaynak Kullanımı"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,12"/>
+
+                <!-- CPU -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="CPU Kullanımı" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                    <TextBlock x:Name="CpuText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#34D399"/>
+                </Grid>
+                <ProgressBar x:Name="CpuBar" Height="5" Maximum="100" Value="0" Foreground="#34D399" Background="#1FFFFFFF" Margin="0,0,0,12"/>
+
+                <!-- RAM -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="RAM Kullanımı" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                    <TextBlock x:Name="RamText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#60A5FA"/>
+                </Grid>
+                <ProgressBar x:Name="RamBar" Height="5" Maximum="100" Value="0" Foreground="#60A5FA" Background="#1FFFFFFF" Margin="0,0,0,12"/>
+
+                <!-- SWAP / Disk Belleği -->
+                <Grid Margin="0,0,0,4">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBlock Text="SWAP / Sanal Bellek" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                    <TextBlock x:Name="SwapText" Grid.Column="1" Text="%0" FontWeight="Bold" FontSize="13" Foreground="#F59E0B"/>
+                </Grid>
+                <ProgressBar x:Name="SwapBar" Height="5" Maximum="100" Value="0" Foreground="#F59E0B" Background="#1FFFFFFF" Margin="0,0,0,12"/>
+
+                <!-- Sıcaklıklar Satırı -->
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" Grid.Column="0">
+                        <TextBlock Text="CPU Sıcaklığı: " FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock x:Name="CpuTempText" Text="-- °C" FontWeight="Bold" FontSize="12.5" Foreground="#34D399"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Grid.Column="1">
+                        <TextBlock Text="GPU Sıcaklığı: " FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock x:Name="GpuTempText" Text="-- °C" FontWeight="Bold" FontSize="12.5" Foreground="#38BDF8"/>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Ayarlar Kartı ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Görev Çubuğu ve Widget Seçenekleri"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,12"/>
+
+                <CheckBox x:Name="ShowWidgetCheck" Content="Görev çubuğunda CPU/RAM/Ağ widget'ını göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowAllMonitorsCheck" Content="Widget'ı tüm monitörlerin görev çubuğunda göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowCpuTempCheck" Content="İşlemci (CPU) sıcaklığını widget'ta göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowGpuTempCheck" Content="Ekran Kartı (GPU) sıcaklığını widget'ta göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowPingCheck" Content="Google DNS ping gecikmesini göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <CheckBox x:Name="ShowUploadSpeedCheck" Content="Yükleme (Upload) hızını da göster" Margin="0,0,0,14" Click="SettingCheck_Changed"/>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
+
+                <TextBlock Text="Uyarı ve Bildirimler"
+                           FontSize="13"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,10"/>
+
+                <CheckBox x:Name="FullscreenSuppressCheck" Content="Tam ekran uygulama/oyun açıkken bildirimleri sessize al" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <Grid Margin="0,0,0,10">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox x:Name="HighCpuNotifyCheck" Content="Yüksek CPU kullanımında bildirim gönder" VerticalAlignment="Center" Click="SettingCheck_Changed"/>
+                    <ComboBox x:Name="HighCpuThresholdCombo" Grid.Column="1" Width="85" Height="26" SelectionChanged="ThresholdCombo_SelectionChanged">
+                        <ComboBoxItem Content="%80+" Tag="80"/>
+                        <ComboBoxItem Content="%85+" Tag="85"/>
+                        <ComboBoxItem Content="%90+" Tag="90" IsSelected="True"/>
+                        <ComboBoxItem Content="%95+" Tag="95"/>
+                    </ComboBox>
+                </Grid>
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="HighCpuTempNotifyCheck" Content="Yüksek CPU sıcaklığında bildirim" VerticalAlignment="Center" Click="SettingCheck_Changed"/>
+                            <ComboBox x:Name="HighCpuTempThresholdCombo" Grid.Column="1" Width="85" Height="26" Margin="8,0,0,0" SelectionChanged="ThresholdCombo_SelectionChanged">
+                                <ComboBoxItem Content="75°C+" Tag="75"/>
+                                <ComboBoxItem Content="80°C+" Tag="80"/>
+                                <ComboBoxItem Content="85°C+" Tag="85" IsSelected="True"/>
+                                <ComboBoxItem Content="90°C+" Tag="90"/>
+                                <ComboBoxItem Content="95°C+" Tag="95"/>
+                            </ComboBox>
+                        </Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <CheckBox x:Name="HighGpuTempNotifyCheck" Content="Yüksek GPU sıcaklığında bildirim" VerticalAlignment="Center" Click="SettingCheck_Changed"/>
+                            <ComboBox x:Name="HighGpuTempThresholdCombo" Grid.Column="1" Width="85" Height="26" Margin="8,0,0,0" SelectionChanged="ThresholdCombo_SelectionChanged">
+                                <ComboBoxItem Content="75°C+" Tag="75"/>
+                                <ComboBoxItem Content="80°C+" Tag="80"/>
+                                <ComboBoxItem Content="85°C+" Tag="85" IsSelected="True"/>
+                                <ComboBoxItem Content="90°C+" Tag="90"/>
+                                <ComboBoxItem Content="95°C+" Tag="95"/>
+                            </ComboBox>
+                        </Grid>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="16,0,0,0">
+                        <TextBlock Text="Bildirim Gecikmesi" FontSize="11" Foreground="{DynamicResource BrushText2}" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="TempCooldownCombo" Width="130" Height="28" SelectionChanged="TempCooldownCombo_SelectionChanged">
+                            <ComboBoxItem Content="5 saniye" Tag="5"/>
+                            <ComboBoxItem Content="15 saniye" Tag="15"/>
+                            <ComboBoxItem Content="30 saniye (Önerilen)" Tag="30" IsSelected="True"/>
+                            <ComboBoxItem Content="1 dakika" Tag="60"/>
+                            <ComboBoxItem Content="5 dakika" Tag="300"/>
+                            <ComboBoxItem Content="10 dakika" Tag="600"/>
+                        </ComboBox>
+                    </StackPanel>
+                </Grid>
+
+                <Separator Background="{DynamicResource BrushBorder0}" Margin="0,0,0,12"/>
+
+                <!-- Widget Yazı Boyutu (Punto) Slider -->
+                <TextBlock x:Name="FontSizeLabel" Text="Yazı Boyutu (Punto): 12.5 pt" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                <Slider x:Name="FontSizeSlider" Minimum="8" Maximum="24" TickFrequency="0.5" IsSnapToTickEnabled="True" Margin="0,0,0,12"/>
+
+                <!-- Sol Kenar Boşluğu Slider -->
+                <TextBlock x:Name="OffsetLabel" Text="Sol Kenar Boşluğu: 12 px" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,4"/>
+                <Slider x:Name="OffsetSlider" Minimum="0" Maximum="200" TickFrequency="4" IsSnapToTickEnabled="True" Margin="0,0,0,12" ValueChanged="OffsetSlider_ValueChanged"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Ağ Bağdaştırıcıları Seçimi Kartı ══ -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16">
+            <StackPanel>
+                <TextBlock Text="Gösterilecek Ağ Bağdaştırıcıları"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,4,6"/>
+                <TextBlock Text="İşaretlenmezse tüm bağdaştırıcıların toplam indirme/yükleme hızı gösterilir."
+                           FontSize="11.5"
+                           Foreground="{DynamicResource BrushText2}"
+                           Margin="0,0,0,10"/>
+
+                <ItemsControl x:Name="AdaptersItemsControl">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <CheckBox Content="{Binding Name}"
+                                      IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                      Tag="{Binding Name}"
+                                      Margin="0,0,0,6"
+                                      Click="AdapterCheck_Click"/>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

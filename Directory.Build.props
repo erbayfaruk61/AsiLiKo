@@ -1,0 +1,13 @@
+<Project>
+  <!--
+    AsiLiKo sürüm numarası TEK yerden buradan yönetilir.
+    Kural: hata düzeltmesi -> son haneyi artır (1.1.0 -> 1.1.1),
+           yeni özellik    -> ortadaki haneyi artır (1.1.1 -> 1.2.0).
+    Yayın için aynı numarayla etiket at: git tag v1.1.0 && git push origin v1.1.0
+  -->
+  <PropertyGroup>
+    <Version>1.1.0</Version>
+    <Company>AsiLiKo</Company>
+    <Product>AsiLiKo</Product>
+  </PropertyGroup>
+</Project>
