@@ -20,6 +20,7 @@ public sealed class BatteryMonitorService : IDisposable
     private readonly XboxControllerReader   _xbox       = new();
     private readonly BluetoothDeviceReader  _bluetooth  = new();
     private readonly BleGattBatteryReader   _bleGatt    = new();
+    private readonly GenericHidBatteryReader _genericHid = new();
 
     private readonly Dictionary<string, BatteryDeviceInfo> _trackedDevices = [];
     private readonly HashSet<string> _notifiedLowKeys      = [];
@@ -93,6 +94,7 @@ public sealed class BatteryMonitorService : IDisposable
         if (r.Xbox)        yield return _xbox;
         if (r.Bluetooth)   yield return _bluetooth;
         if (r.BleGatt)     yield return _bleGatt;
+        if (r.GenericHid)  yield return _genericHid;
     }
 
     private async Task RunLoopAsync(CancellationToken ct)
@@ -128,11 +130,34 @@ public sealed class BatteryMonitorService : IDisposable
             {
                 if (bleByName.TryGetValue(btDevice.Name, out var bleMatch))
                 {
+                    // Windows pil bilgisini vermiyor ama GATT ile okunabildiyse GATT kaydı kalsın
+                    if (btDevice.BatteryUnsupported && bleMatch.Percent.HasValue)
+                    {
+                        liveByKey.Remove(btDevice.Key);
+                        continue;
+                    }
                     if (bleMatch.SubBatteries.Count > 0 && btDevice.SubBatteries.Count == 0)
                         btDevice.SubBatteries.AddRange(bleMatch.SubBatteries);
                     liveByKey.Remove(bleMatch.Key);
                 }
             }
+
+            // Standart HID okuyucusu, Bluetooth okuyucularının zaten bulduğu bir cihazı tekrar eklemesin
+            var namesWithBattery = liveByKey.Values
+                .Where(d => d.SourceReader != _genericHid.Name && d.Percent.HasValue)
+                .Select(d => d.Name)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var hidNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var hidDevice in liveByKey.Values.Where(d => d.SourceReader == _genericHid.Name).ToList())
+            {
+                if (namesWithBattery.Contains(hidDevice.Name))
+                    liveByKey.Remove(hidDevice.Key);
+                else
+                    hidNames.Add(hidDevice.Name);
+            }
+            // HID üzerinden pili okunabilen cihazın "pil göndermiyor" kaydını kaldır
+            foreach (var unsupported in liveByKey.Values.Where(d => d.BatteryUnsupported && hidNames.Contains(d.Name)).ToList())
+                liveByKey.Remove(unsupported.Key);
 
             var now = DateTime.Now;
 
@@ -163,6 +188,7 @@ public sealed class BatteryMonitorService : IDisposable
                     existing.LastUpdated = now;
                     if (live.Percent == 100) existing.LastFullyCharged = now;
                     existing.SourceReader = live.SourceReader;
+                    existing.BatteryUnsupported = live.BatteryUnsupported;
                     existing.SubBatteries.Clear();
                     existing.SubBatteries.AddRange(live.SubBatteries);
                     AppendHistory(existing, now);
@@ -175,6 +201,9 @@ public sealed class BatteryMonitorService : IDisposable
                 }
 
                 var current = _trackedDevices[key];
+
+                // Pil göndermeyen cihazlar yalnızca bilgi amaçlı listelenir: önbellek ve bildirim yok
+                if (current.BatteryUnsupported) continue;
 
                 // Önbellek güncelle
                 _settings.CachedDevices[key] = new CachedDeviceState

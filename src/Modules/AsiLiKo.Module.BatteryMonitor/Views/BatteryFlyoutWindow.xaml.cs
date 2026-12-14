@@ -66,6 +66,7 @@ public partial class BatteryFlyoutWindow : Window
         var visible = _settings.ShowDisconnectedDevices
             ? devices
             : devices.Where(d => d.IsConnected).ToList();
+        visible = visible.Where(d => !d.BatteryUnsupported).ToList();
 
         if (visible.Count == 0)
         {

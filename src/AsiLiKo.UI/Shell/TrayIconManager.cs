@@ -33,6 +33,9 @@ public sealed class TrayIconManager : IDisposable
     private WinForms.ToolStripMenuItem? _pauseItem;
     private System.Drawing.Icon? _activeIcon;
     private System.Drawing.Icon? _pausedIcon;
+    private System.Drawing.Icon? _updateIcon;
+    private bool _isPaused;
+    private string? _updateVersion;
 
     public event Action? OpenRequested;
     public event Action? OpenScreenshotsFolderRequested;
@@ -132,14 +135,74 @@ public sealed class TrayIconManager : IDisposable
 
     public void SetPauseState(bool isPaused)
     {
+        _isPaused = isPaused;
         if (_pauseItem is not null)
         {
             _pauseItem.Text = isPaused ? "Programı Sürdür" : "Programı Duraklat";
         }
-        if (_notifyIcon is not null)
+        RefreshIconState();
+    }
+
+    /// <summary>Yeni sürüm varken tepsi simgesine küçük bir nokta ve açıklama ekler.</summary>
+    public void SetUpdateAvailable(string? version)
+    {
+        _updateVersion = version;
+        if (version is not null && _updateIcon is null && _activeIcon is not null)
+            _updateIcon = CreateBadgedIcon(_activeIcon);
+        RefreshIconState();
+    }
+
+    private void RefreshIconState()
+    {
+        if (_notifyIcon is null) return;
+
+        if (_isPaused)
         {
-            _notifyIcon.Text = isPaused ? "AsiLiKo (Duraklatıldı)" : "AsiLiKo";
-            _notifyIcon.Icon = isPaused ? (_pausedIcon ?? _activeIcon) : _activeIcon;
+            _notifyIcon.Text = "AsiLiKo (Duraklatıldı)";
+            _notifyIcon.Icon = _pausedIcon ?? _activeIcon;
+        }
+        else if (_updateVersion is not null)
+        {
+            // NotifyIcon metni en fazla 63 karakter olabilir
+            string text = $"AsiLiKo — Yeni sürüm: {_updateVersion}";
+            _notifyIcon.Text = text.Length > 63 ? text[..63] : text;
+            _notifyIcon.Icon = _updateIcon ?? _activeIcon;
+        }
+        else
+        {
+            _notifyIcon.Text = "AsiLiKo";
+            _notifyIcon.Icon = _activeIcon;
+        }
+    }
+
+    /// <summary>Simgenin sağ alt köşesine güncelleme noktası çizer.</summary>
+    private static System.Drawing.Icon CreateBadgedIcon(System.Drawing.Icon baseIcon)
+    {
+        int size = Math.Max(16, baseIcon.Width);
+        using var bmp = new Bitmap(size, size);
+        using (var g = Graphics.FromImage(bmp))
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(Color.Transparent);
+            g.DrawIcon(baseIcon, new Rectangle(0, 0, size, size));
+
+            float d = size * 0.42f;
+            float x = size - d - 0.5f, y = size - d - 0.5f;
+            using var ring = new SolidBrush(Color.FromArgb(17, 17, 24));
+            g.FillEllipse(ring, x - size * 0.06f, y - size * 0.06f, d + size * 0.12f, d + size * 0.12f);
+            using var dot = new SolidBrush(Color.FromArgb(52, 211, 153));
+            g.FillEllipse(dot, x, y, d, d);
+        }
+
+        nint hIcon = bmp.GetHicon();
+        try
+        {
+            using var tempIcon = System.Drawing.Icon.FromHandle(hIcon);
+            return (System.Drawing.Icon)tempIcon.Clone();
+        }
+        finally
+        {
+            DestroyIcon(hIcon);
         }
     }
 

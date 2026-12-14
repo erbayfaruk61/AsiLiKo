@@ -12,7 +12,7 @@ Kurulum gerekmez, tek dosyalık taşınabilir bir `.exe` olarak çalışır.
 
 1. [Releases](../../releases/latest) sayfasından `AsiLiKo-<sürüm>-win-x64.exe` dosyasını indirin.
 2. Dosyayı kalıcı bir klasöre koyup çalıştırın (ör. `D:\Araçlar\AsiLiKo.exe`).
-3. Açılan **kurulum sihirbazında** her aracın ne işe yaradığını okuyup kullanacaklarınızı seçin.
+3. Açılan **kurulum sihirbazında** her aracın ne işe yaradığını okuyup kullanacaklarınızı seçin. Sihirbaz masaüstüne ve Başlat menüsüne kısayol da ekler.
 
 AsiLiKo saatin yanındaki sistem tepsisinde çalışır. Simgesine tıklayınca ana pencere açılır.
 
@@ -49,7 +49,12 @@ Kısayollar ayarlardan değiştirilebilir. Yakalanan görüntü kalem, şekil, m
 Görev çubuğunda canlı CPU, RAM, ağ hızı, ping ve CPU/GPU sıcaklığı göstergesi. Yüksek kullanım ve sıcaklık için ayarlanabilir uyarılar. Tam ekran oyun ve videolarda kendini gizler.
 
 ### Kablosuz Pil İzleyici
-Bluetooth, BLE ve 2.4 GHz alıcılı fare, klavye, kulaklık ve oyun kumandalarının (Logitech, Razer, Corsair, SteelSeries, HyperX, Xbox, PlayStation) pil seviyesini görev çubuğunda gösterir; düşük pil ve şarj tamamlandı bildirimleri verir.
+Bluetooth, BLE ve 2.4 GHz alıcılı fare, klavye, kulaklık ve oyun kumandalarının pil seviyesini görev çubuğunda gösterir; düşük pil ve şarj tamamlandı bildirimleri verir.
+- **Marka desteği:** Logitech, Razer, Corsair, SteelSeries, HyperX, Xbox, PlayStation
+- **Standart HID:** Diğer markalar, pil seviyesini HID standardıyla bildiriyorsa otomatik okunur
+- **Cihaz Tanılama:** Ayarlar'daki "Cihaz Tanılama" bağlı tüm cihazları ve pil bilgisi gönderip göndermediklerini listeler; rapor tek tuşla kopyalanabilir
+
+> Bazı (özellikle markasız 2.4 GHz alıcılı) cihazlar pil bilgisini bilgisayara hiç göndermez. Bu cihazlar listede "Pil bilgisi göndermiyor" olarak görünür; hiçbir yazılım bunları okuyamaz.
 
 ### Pencere Yöneticisi
 | Kısayol | İşlem |
@@ -65,6 +70,7 @@ Tetik tuşu Alt, Ctrl veya Win olarak değiştirilebilir; istenen uygulama ve pe
 - **Duraklat:** Tepsi menüsünden tüm araçları ve kısayolları tek tıkla durdurma
 - Tam ekran oyun/film sırasında ve Uzak Masaüstü (RDP) oturumunda göstergeleri ve bildirimleri otomatik gizleme
 - Tıklanabilir, sesli (kapatılabilir) bildirimler
+- Koyu, açık veya Windows'u izleyen tema; klavyeyle tam gezinme
 
 Ayarlar ve günlükler `%APPDATA%\AsiLiKo` klasöründe tutulur.
 

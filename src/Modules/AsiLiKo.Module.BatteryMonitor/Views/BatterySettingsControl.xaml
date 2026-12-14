@@ -314,7 +314,22 @@
                         <CheckBox x:Name="ReaderHyperXCheck" Content="HyperX" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
                         <CheckBox x:Name="ReaderXboxCheck" Content="Xbox" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
                         <CheckBox x:Name="ReaderPlayStationCheck" Content="PlayStation" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
+                        <CheckBox x:Name="ReaderGenericHidCheck" Content="Standart HID (diğer markalar)" Margin="0,0,14,8" Click="ReaderCheck_Changed"/>
                     </WrapPanel>
+
+                    <Separator Background="{DynamicResource BrushBorder0}" Margin="0,6,0,12"/>
+                    <TextBlock Text="Cihazım görünmüyor"
+                               FontSize="{DynamicResource FontSizeSM}"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushText1}"
+                               Margin="0,0,0,4"/>
+                    <TextBlock Text="Bağlı tüm cihazları ve pil bilgisi gönderip göndermediklerini listeler."
+                               TextWrapping="Wrap"
+                               FontSize="{DynamicResource FontSizeXS}"
+                               Foreground="{DynamicResource BrushText2}"
+                               Margin="0,0,0,8"/>
+                    <Button Content="Cihaz Tanılama" Style="{DynamicResource BtnSecondary}"
+                            HorizontalAlignment="Left" Click="DiagnosticsBtn_Click"/>
                 </StackPanel>
             </StackPanel>
         </Border>

@@ -5,6 +5,43 @@
              Background="Transparent">
 
     <StackPanel Margin="4">
+        <!-- ══ Görünüm ══ -->
+        <Border Background="{StaticResource BrushBg2}"
+                BorderBrush="{StaticResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Görünüm"
+                           FontSize="{StaticResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Sistem seçeneği Windows'un açık/koyu ayarını izler."
+                           FontSize="{StaticResource FontSizeXS}"
+                           Foreground="{StaticResource BrushText2}"
+                           Margin="0,0,0,12"/>
+                <StackPanel Orientation="Horizontal">
+                    <RadioButton x:Name="ThemeDarkRadio" Content="Koyu" GroupName="Theme" Tag="Dark"
+                                 Style="{StaticResource SegmentRadio}" Checked="ThemeRadio_Checked"/>
+                    <RadioButton x:Name="ThemeLightRadio" Content="Açık" GroupName="Theme" Tag="Light"
+                                 Style="{StaticResource SegmentRadio}" Checked="ThemeRadio_Checked"/>
+                    <RadioButton x:Name="ThemeSystemRadio" Content="Sistem" GroupName="Theme" Tag="System"
+                                 Style="{StaticResource SegmentRadio}" Checked="ThemeRadio_Checked"/>
+                </StackPanel>
+                <StackPanel x:Name="ThemeRestartPanel" Orientation="Horizontal" Margin="0,12,0,0" Visibility="Collapsed">
+                    <TextBlock Text="Tema yeniden başlatınca uygulanır."
+                               VerticalAlignment="Center"
+                               FontSize="{StaticResource FontSizeSM}"
+                               Foreground="{StaticResource BrushText1}"
+                               Margin="0,0,10,0"/>
+                    <Button Content="Şimdi yeniden başlat" Style="{StaticResource BtnAccent}"
+                            Click="RestartBtn_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
         <!-- ══ Sistem Başlangıcı ══ -->
         <Border Background="{StaticResource BrushBg2}"
                 BorderBrush="{StaticResource BrushBorder1}"
@@ -26,6 +63,12 @@
                           Content="Windows ile birlikte başlat"
                           Foreground="{StaticResource BrushText0}"
                           Click="StartWithWindowsCheck_Click"/>
+                <Button x:Name="DesktopShortcutBtn"
+                        Content="Masaüstüne kısayol oluştur"
+                        Style="{StaticResource BtnSecondary}"
+                        HorizontalAlignment="Left"
+                        Margin="0,12,0,0"
+                        Click="DesktopShortcutBtn_Click"/>
             </StackPanel>
         </Border>
 

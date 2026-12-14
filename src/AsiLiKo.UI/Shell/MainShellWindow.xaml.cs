@@ -171,7 +171,7 @@ public partial class MainShellWindow : Window
         {
             var release = await _update.CheckNowAsync();
             if (release is not null)
-                ShowUpdateBanner(release);
+                { ShowUpdateBanner(release); _tray?.SetUpdateAvailable(release.TagName); }
             else
                 NotificationHub.ShowInfo("AsiLiKo güncel", $"En son sürümü kullanıyorsunuz (v{_update.GetCurrentVersion()}).");
         }
@@ -292,7 +292,7 @@ public partial class MainShellWindow : Window
     private void UpdateBannerClose_Click(object sender, RoutedEventArgs e) => UpdateBanner.Visibility = Visibility.Collapsed;
     private void SettingsBtn_Click(object sender, RoutedEventArgs e) => NavigateToGeneralSettings();
 
-    private void ModuleCard_MouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    private void ModuleCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement fe && fe.DataContext is ModuleCardVm vm)
         {

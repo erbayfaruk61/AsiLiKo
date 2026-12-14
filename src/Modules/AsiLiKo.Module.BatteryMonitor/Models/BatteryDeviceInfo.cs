@@ -48,16 +48,19 @@ public sealed class BatteryDeviceInfo
     public DateTime? LastFullyCharged { get; set; }
     public string SourceReader { get; set; } = string.Empty;
 
+    /// <summary>Cihaz bağlı ama pil bilgisini bilgisayara göndermiyor (yalnızca listede bilgi amaçlı gösterilir).</summary>
+    public bool BatteryUnsupported { get; set; }
+
     public List<SubBatteryInfo> SubBatteries { get; } = [];
     public List<BatteryHistoryPoint> History { get; } = [];
 
     public string DisplayPercentText =>
-        Percent.HasValue ? $"%{Percent.Value}" : (CoarseLevelText ?? "--");
+        Percent.HasValue ? $"%{Percent.Value}" : BatteryUnsupported ? "—" : (CoarseLevelText ?? "--");
 
     public string SubBatteriesText =>
         SubBatteries.Count == 0
             ? string.Empty
-            : string.Join(" · ", SubBatteries.Select(b => $"{b.Label}: %{b.Percent}{(b.IsCharging ? "⚡" : string.Empty)}"));
+            : string.Join(" · ", SubBatteries.Select(b => $"{b.Label}: %{b.Percent}{(b.IsCharging ? " (şarj)" : string.Empty)}"));
 
     /// <summary>
     /// Saatlik deşarj/şarj hızına veya tipik cihaz tüketim profiline göre kalan tahmini süreyi ve tam dolum bilgisini üretir.
@@ -66,6 +69,7 @@ public sealed class BatteryDeviceInfo
     {
         get
         {
+            if (BatteryUnsupported) return "Bu cihaz pil bilgisini bilgisayara göndermiyor";
             if (!Percent.HasValue) return "Pil bilinmiyor";
             if (!IsConnected) return "Bağlantı kesildi";
 
@@ -74,19 +78,19 @@ public sealed class BatteryDeviceInfo
             // Şarj halindeyse
             if (IsCharging)
             {
-                if (p >= 100) return "⚡ Tam Dolu (%100)";
+                if (p >= 100) return "Tam dolu (%100), şarjda";
 
                 double ratePerHour = CalculateChargeRatePerHour();
                 double hoursLeft = (100 - p) / ratePerHour;
-                return $"⚡ %100'e ~{FormatDuration(TimeSpan.FromHours(hoursLeft))}";
+                return $"Şarj oluyor, %100'e ~{FormatDuration(TimeSpan.FromHours(hoursLeft))}";
             }
 
             // Deşarj (Pilde kullanım) halindeyse
             if (p >= 100)
             {
                 if (LastFullyCharged.HasValue)
-                    return $"🔋 Tam Dolu ({FormatRelativeTime(LastFullyCharged.Value)})";
-                return "🔋 Tam Dolu (%100)";
+                    return $"Tam dolu ({FormatRelativeTime(LastFullyCharged.Value)})";
+                return "Tam dolu (%100)";
             }
 
             double drainPerHour = CalculateDrainRatePerHour();

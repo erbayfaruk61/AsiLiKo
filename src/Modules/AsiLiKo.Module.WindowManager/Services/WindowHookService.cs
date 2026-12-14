@@ -30,42 +30,59 @@ public sealed class WindowHookService : IDisposable
         _settings = settings;
     }
 
+    private Thread? _hookThread;
+    private uint _hookThreadId;
+
+    /// <summary>
+    /// Kancalar kendi iş parçacığında ve kendi mesaj döngüsünde çalışır. Düşük seviyeli fare/klavye
+    /// kancası arayüz iş parçacığında olursa, arayüz meşgulken sistem genelinde imleç takılır.
+    /// </summary>
     public void Start()
     {
-        if (_mouseHook != nint.Zero || _keyboardHook != nint.Zero) return;
+        if (_hookThread is not null) return;
 
+        using var ready = new ManualResetEventSlim(false);
+        _hookThread = new Thread(() => HookThreadMain(ready))
+        {
+            IsBackground = true,
+            Name = "AsiLiKo.WindowManager.Hooks",
+            Priority = ThreadPriority.AboveNormal
+        };
+        _hookThread.Start();
+        ready.Wait(TimeSpan.FromSeconds(3));
+    }
+
+    private void HookThreadMain(ManualResetEventSlim ready)
+    {
+        _hookThreadId = NativeMethods.GetCurrentThreadId();
         _mouseProc = MouseHookCallback;
         _keyboardProc = KeyboardHookCallback;
 
-        using var process = Process.GetCurrentProcess();
-        using var module = process.MainModule;
-        nint hMod = NativeMethods.GetModuleHandle(module?.ModuleName);
+        using (var process = Process.GetCurrentProcess())
+        using (var module = process.MainModule)
+        {
+            nint hMod = NativeMethods.GetModuleHandle(module?.ModuleName);
+            _mouseHook = NativeMethods.SetWindowsHookEx(WindowManagerConstants.WhMouseLl, _mouseProc, hMod, 0);
+            _keyboardHook = NativeMethods.SetWindowsHookEx(WindowManagerConstants.WhKeyboardLl, _keyboardProc, hMod, 0);
+        }
+        ready.Set();
 
-        _mouseHook = NativeMethods.SetWindowsHookEx(
-            WindowManagerConstants.WhMouseLl,
-            _mouseProc,
-            hMod,
-            0);
+        // Kanca geri çağrıları bu döngü sayesinde bu iş parçacığında çalışır
+        while (NativeMethods.GetMessage(out _, nint.Zero, 0, 0) > 0)
+        {
+        }
 
-        _keyboardHook = NativeMethods.SetWindowsHookEx(
-            WindowManagerConstants.WhKeyboardLl,
-            _keyboardProc,
-            hMod,
-            0);
+        if (_mouseHook != nint.Zero) { NativeMethods.UnhookWindowsHookEx(_mouseHook); _mouseHook = nint.Zero; }
+        if (_keyboardHook != nint.Zero) { NativeMethods.UnhookWindowsHookEx(_keyboardHook); _keyboardHook = nint.Zero; }
     }
 
     public void Stop()
     {
-        if (_mouseHook != nint.Zero)
+        if (_hookThread is not null)
         {
-            NativeMethods.UnhookWindowsHookEx(_mouseHook);
-            _mouseHook = nint.Zero;
-        }
-
-        if (_keyboardHook != nint.Zero)
-        {
-            NativeMethods.UnhookWindowsHookEx(_keyboardHook);
-            _keyboardHook = nint.Zero;
+            NativeMethods.PostThreadMessage(_hookThreadId, NativeMethods.WmQuit, nint.Zero, nint.Zero);
+            _hookThread.Join(TimeSpan.FromSeconds(2));
+            _hookThread = null;
         }
 
         _isModifierDown = false;

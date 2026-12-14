@@ -40,7 +40,13 @@ public sealed class BatteryDeviceCardItem
         ProgressValue = device.Percent ?? 0;
 
         int pct = device.Percent ?? 0;
-        if (!device.IsConnected || isUntracked)
+        if (device.BatteryUnsupported)
+        {
+            MetaText = $"{device.ConnectionVia} · Bağlı · Pil bilgisi göndermiyor";
+            AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x8A, 0x8A, 0x9E));
+            CardOpacity = 0.75;
+        }
+        else if (!device.IsConnected || isUntracked)
         {
             AccentBrush = new WpfSolidColorBrush(WpfColor.FromRgb(0x8A, 0x8A, 0x9E)); // Pasif / Gri
             CardOpacity = isUntracked ? 0.45 : 0.65;
@@ -168,8 +174,15 @@ public partial class BatterySettingsControl : WpfUserControl
         ReaderHyperXCheck.IsChecked = r.HyperX;
         ReaderXboxCheck.IsChecked = r.Xbox;
         ReaderPlayStationCheck.IsChecked = r.PlayStation;
+        ReaderGenericHidCheck.IsChecked = r.GenericHid;
 
         _isLoading = false;
+    }
+
+    private void DiagnosticsBtn_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        var window = new DeviceDiagnosticsWindow(() => _service?.CurrentDevices ?? []);
+        window.Show();
     }
 
     public void RefreshDevices()
@@ -372,6 +385,7 @@ public partial class BatterySettingsControl : WpfUserControl
         r.HyperX = ReaderHyperXCheck.IsChecked == true;
         r.Xbox = ReaderXboxCheck.IsChecked == true;
         r.PlayStation = ReaderPlayStationCheck.IsChecked == true;
+        r.GenericHid = ReaderGenericHidCheck.IsChecked == true;
         _onSettingsChanged?.Invoke();
 
         if (_service is not null)

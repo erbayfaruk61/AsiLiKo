@@ -34,7 +34,8 @@
                                    Foreground="{Binding AccentBrush}"
                                    VerticalAlignment="Center"
                                    Margin="0,0,4,0" />
-                        <TextBlock Text="⚡"
+                        <TextBlock Text="&#xE945;"
+                                   FontFamily="Segoe MDL2 Assets"
                                    FontSize="11"
                                    Foreground="#60A5FA"
                                    VerticalAlignment="Center"

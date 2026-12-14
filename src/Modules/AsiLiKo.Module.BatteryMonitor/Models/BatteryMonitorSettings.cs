@@ -49,6 +49,7 @@ public sealed class EnabledReaderFlags
     public bool HyperX      { get; set; } = true;
     public bool Xbox        { get; set; } = true;
     public bool PlayStation { get; set; } = true;
+    public bool GenericHid  { get; set; } = true;
 }
 
 /// <summary>

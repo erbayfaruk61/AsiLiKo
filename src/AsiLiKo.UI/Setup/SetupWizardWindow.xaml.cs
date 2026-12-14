@@ -127,6 +127,14 @@ public partial class SetupWizardWindow : Window
 
         _settings.Global.FirstRun = false;
         Completed = true;
+
+        // Kısayollar: hata kurulumu engellemesin
+        _settings.Global.ShortcutsOffered = true;
+        try { if (DesktopShortcutCheck.IsChecked == true) Services.ShortcutHelper.CreateDesktopShortcut(); }
+        catch (Exception ex) { App.Log($"Masaüstü kısayolu oluşturulamadı: {ex.Message}"); }
+        try { if (StartMenuShortcutCheck.IsChecked == true) Services.ShortcutHelper.CreateStartMenuShortcut(); }
+        catch (Exception ex) { App.Log($"Başlat menüsü kısayolu oluşturulamadı: {ex.Message}"); }
+
         try
         {
             _settings.SetStartupEnabled(StartupCheck.IsChecked == true); // kaydeder
@@ -137,6 +145,7 @@ public partial class SetupWizardWindow : Window
             _settings.Global.StartWithWindows = StartupCheck.IsChecked == true;
             _settings.Save();
         }
+
         Close();
     }
 

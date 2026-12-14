@@ -14,6 +14,9 @@ public sealed class GlobalSettings
     public bool NotificationSoundEnabled { get; set; } = true;
     public bool ExcludeInRemoteDesktop { get; set; } = true;
     public bool FirstRun { get; set; } = true;
+
+    /// <summary>Masaüstü/Başlat menüsü kısayolu bir kez sunuldu mu (eski kurulumlara bir kez eklenir).</summary>
+    public bool ShortcutsOffered { get; set; } = false;
     public int UpdateCheckIntervalHours { get; set; } = 24;
     public DateTimeOffset LastUpdateCheck { get; set; } = DateTimeOffset.MinValue;
     public string LastSeenVersion { get; set; } = string.Empty;

@@ -82,6 +82,10 @@ public partial class App : System.Windows.Application
                 Log($"UnhandledException: {ex.Message}\n{ex.StackTrace}");
         };
 
+        // "Yeniden başlat" ile açıldıysa eski sürecin kapanmasını bekle
+        if (int.TryParse(GetArgValue(e.Args, "--wait-pid"), out int waitPid))
+            WaitForProcessExitAsync(waitPid, TimeSpan.FromSeconds(10)).GetAwaiter().GetResult();
+
         // ── Tek örnek ──────────────────────────────────────────────────────────────
         Log("Mutex kontrolü...");
         try
@@ -116,6 +120,8 @@ public partial class App : System.Windows.Application
         Log("DI kuruldu.");
 
         var settings = _services.GetRequiredService<SettingsManager>();
+        // Tema, pencereler oluşturulmadan önce uygulanmalı (stiller açılışta çözülür)
+        ThemeManager.Apply(settings.Global.Theme);
         var loader   = _services.GetRequiredService<ModuleLoader>();
         var update   = _services.GetRequiredService<UpdateService>();
         var hotkeys  = _services.GetRequiredService<HotkeyManager>();
@@ -165,7 +171,11 @@ public partial class App : System.Windows.Application
         // ── Güncelleme servisi başlat ──────────────────────────────────────────────
         update.UpdateAvailable += info =>
         {
-            Dispatcher.Invoke(() => _shell.ShowUpdateBanner(info));
+            Dispatcher.Invoke(() =>
+            {
+                _shell.ShowUpdateBanner(info);
+                _tray?.SetUpdateAvailable(info.TagName);
+            });
         };
         update.Start();
         Log("Update servisi başlatıldı.");
@@ -239,6 +249,24 @@ public partial class App : System.Windows.Application
         {
             try { settings.RepairStartupPathIfMissing(); }
             catch (Exception ex) { Log($"Başlangıç kaydı güncellenemedi: {ex.Message}"); }
+        }
+
+        // Kısayollar: eski kurulumlara bir kez masaüstü + Başlat menüsü kısayolu ekle,
+        // uygulama taşındıysa var olan kısayolları yeni yola yönlendir
+        if (!settings.Global.FirstRun && !settings.Global.ShortcutsOffered)
+        {
+            try
+            {
+                Services.ShortcutHelper.CreateDesktopShortcut();
+                Services.ShortcutHelper.CreateStartMenuShortcut();
+            }
+            catch (Exception ex) { Log($"Kısayol oluşturulamadı: {ex.Message}"); }
+            settings.Global.ShortcutsOffered = true;
+            settings.Save();
+        }
+        else
+        {
+            Services.ShortcutHelper.RepairExistingShortcuts();
         }
 
         // Güncellemeden sonra ilk açılış: geçici güncelleme dosyasını temizle
@@ -638,6 +666,23 @@ public partial class App : System.Windows.Application
     }
 
     private bool _isExiting;
+
+    /// <summary>Uygulamayı kapatıp yeniden açar (ör. tema değişikliğinden sonra).</summary>
+    public static void RequestRestart()
+    {
+        try
+        {
+            var psi = new ProcessStartInfo(Environment.ProcessPath!) { UseShellExecute = false };
+            psi.ArgumentList.Add("--wait-pid");
+            psi.ArgumentList.Add(Environment.ProcessId.ToString());
+            Process.Start(psi);
+            RequestExit();
+        }
+        catch (Exception ex)
+        {
+            NotificationHub.ShowError("Yeniden başlatılamadı", ex.Message);
+        }
+    }
 
     /// <summary>Uygulamayı düzgünce kapatır (ör. güncelleme indirildikten sonra).</summary>
     public static void RequestExit()

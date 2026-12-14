@@ -12,6 +12,20 @@
 
     <Window.Resources>
         <!-- Ana ekrandaki hızlı erişim düğmeleri -->
+        <!-- Modül kartı: klavyeyle de seçilebilsin diye düğme, görünüm tamamen içerikten -->
+        <Style x:Key="CardButton" TargetType="Button">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="FocusVisualStyle" Value="{StaticResource AccentFocusVisual}"/>
+            <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter HorizontalAlignment="Stretch"/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="QuickActionBtn" TargetType="Button" BasedOn="{StaticResource BtnBase}">
             <Setter Property="Background" Value="{StaticResource BrushBg2}"/>
             <Setter Property="BorderBrush" Value="{StaticResource BrushBorder1}"/>
@@ -191,14 +205,16 @@
                         <ItemsControl x:Name="ModuleCardsControl">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
+                                    <Button Style="{StaticResource CardButton}"
+                                            Margin="0,0,0,10"
+                                            Click="ModuleCard_Click"
+                                            AutomationProperties.Name="{Binding DisplayName}"
+                                            ToolTip="{Binding Description}">
                                     <Border Background="{StaticResource BrushBg2}"
                                             BorderBrush="{StaticResource BrushBorder1}"
                                             BorderThickness="1"
                                             CornerRadius="{StaticResource RadiusLG}"
-                                            Padding="14,12"
-                                            Margin="0,0,0,10"
-                                            Cursor="Hand"
-                                            MouseLeftButtonUp="ModuleCard_MouseLeftButtonUp">
+                                            Padding="14,12">
                                         <Border.Style>
                                             <Style TargetType="Border">
                                                 <Style.Triggers>
@@ -243,7 +259,7 @@
                                                            TextWrapping="Wrap"
                                                            MaxHeight="32"
                                                            TextTrimming="CharacterEllipsis"
-                                                           ToolTip="{Binding Description}"/>
+                                                           />
                                             </StackPanel>
 
                                             <!-- Durum Göstergesi -->
@@ -262,6 +278,7 @@
                                                        VerticalAlignment="Center"/>
                                         </Grid>
                                     </Border>
+                                    </Button>
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>

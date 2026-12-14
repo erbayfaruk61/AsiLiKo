@@ -47,7 +47,30 @@ public partial class GeneralSettingsControl : WpfUserControl
         }).ToList();
 
         ModuleToggleList.ItemsSource = modules;
+
+        _loadingTheme = true;
+        (_settings.Global.Theme switch
+        {
+            ThemeManager.Light => ThemeLightRadio,
+            ThemeManager.SystemTheme => ThemeSystemRadio,
+            _ => ThemeDarkRadio
+        }).IsChecked = true;
+        _loadingTheme = false;
     }
+
+    private bool _loadingTheme;
+
+    private void ThemeRadio_Checked(object sender, RoutedEventArgs e)
+    {
+        if (_loadingTheme || sender is not FrameworkElement { Tag: string theme }) return;
+        _settings.Global.Theme = theme;
+        _settings.Save();
+        // Görünen tema gerçekten değişecekse yeniden başlatma öner
+        bool changes = ThemeManager.Resolve(theme) != ThemeManager.Applied;
+        ThemeRestartPanel.Visibility = changes ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void RestartBtn_Click(object sender, RoutedEventArgs e) => App.RequestRestart();
 
     private void StartWithWindowsCheck_Click(object sender, RoutedEventArgs e)
     {
@@ -112,6 +135,19 @@ public partial class GeneralSettingsControl : WpfUserControl
             }
             _settings.Save();
             _onSettingsChanged?.Invoke();
+        }
+    }
+
+    private void DesktopShortcutBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            AsiLiKo.UI.Services.ShortcutHelper.CreateDesktopShortcut();
+            DesktopShortcutBtn.Content = "Masaüstü kısayolu oluşturuldu";
+        }
+        catch (Exception ex)
+        {
+            NotificationHub.ShowError("Kısayol oluşturulamadı", ex.Message);
         }
     }
 }

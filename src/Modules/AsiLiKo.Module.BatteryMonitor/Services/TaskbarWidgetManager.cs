@@ -63,6 +63,7 @@ public sealed class TaskbarWidgetManager : IDisposable
 
     public void Sync(IReadOnlyList<BatteryDeviceInfo> devices, BatteryMonitorSettings settings)
     {
+        devices = devices.Where(d => !d.BatteryUnsupported).ToList(); // göstergede yalnızca pili okunanlar
         _isEnabled = settings.ShowTaskbarWidget;
         if (!settings.ShowTaskbarWidget)
         {

@@ -66,9 +66,10 @@ public sealed class WindowManagerModule : IAsilikoModule
 
     private void OnAlwaysOnTopToggled(nint hwnd, bool isTopmost)
     {
-        _notifier?.ShowInfo(
+        // Kanca kendi iş parçacığında çalışıyor; bildirimi arayüz iş parçacığında göster
+        System.Windows.Application.Current?.Dispatcher.BeginInvoke(() => _notifier?.ShowInfo(
             "Pencere Sabitleme",
-            isTopmost ? "Pencere en üste sabitlendi." : "Pencere sabitlemesi kaldırıldı.");
+            isTopmost ? "Pencere en üste sabitlendi." : "Pencere sabitlemesi kaldırıldı."));
     }
 
     public UIElement? GetPanelWidget() => null;
