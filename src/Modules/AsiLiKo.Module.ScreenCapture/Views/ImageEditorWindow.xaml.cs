@@ -333,7 +333,7 @@ public partial class ImageEditorWindow : Window
 
         _shapeStartPoint = e.GetPosition(EditorInkCanvas);
 
-        if (_currentTool == "Crop")
+        if (_currentTool is "Crop" or "Ocr")
         {
             _isCropping = true;
             WpfCanvas.SetLeft(CropSelectionBox, _shapeStartPoint.X);
@@ -478,6 +478,7 @@ public partial class ImageEditorWindow : Window
         {
             _isCropping = false;
             EditorInkCanvas.ReleaseMouseCapture();
+            if (_currentTool == "Ocr") _ = RunOcrAsync(_cropRect);
             return;
         }
 
@@ -818,19 +819,60 @@ public partial class ImageEditorWindow : Window
         pinWin.Show();
     }
 
-    private async void OcrBtn_Click(object sender, RoutedEventArgs e)
+    private string? _toolBeforeOcr;
+
+    /// <summary>OCR düğmesi alan seçimini başlatır; tekrar basmak iptal eder. Seçmeden tıklamak tüm görseli tarar.</summary>
+    private void OcrBtn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_currentTool == "Ocr")
+        {
+            EndOcrSelection();
+            return;
+        }
+
+        CommitActiveText();
+        _toolBeforeOcr = _currentTool;
+        _currentTool = "Ocr";
+        _cropRect = null;
+        ApplyCropBtn.Visibility = Visibility.Collapsed;
+        EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.None;
+        EditorInkCanvas.Cursor = WpfCursors.Cross;
+        OcrBtnText.Text = "Alan seçin (iptal: tekrar bas)";
+    }
+
+    private void EndOcrSelection()
+    {
+        CropSelectionBox.Visibility = Visibility.Collapsed;
+        _cropRect = null;
+        EditorInkCanvas.Cursor = null;
+        OcrBtnText.Text = "Metin Oku (OCR)";
+        _currentTool = _toolBeforeOcr ?? "Pen";
+        if (_currentTool == "Pen") EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.Ink;
+    }
+
+    private async Task RunOcrAsync(Rect? selection)
     {
         try
         {
             OcrBtn.IsEnabled = false;
-            OcrBtn.Content = "Taranıyor...";
+            OcrBtnText.Text = "Taranıyor...";
 
-            var finalBmp = RenderCompositeBitmap();
-            string text = await OcrService.ExtractTextAsync(finalBmp);
+            BitmapSource source = RenderCompositeBitmap();
+            if (selection is { Width: >= 8, Height: >= 8 } r)
+            {
+                double sx = BaseImage.ActualWidth > 0 ? source.PixelWidth / BaseImage.ActualWidth : 1.0;
+                double sy = BaseImage.ActualHeight > 0 ? source.PixelHeight / BaseImage.ActualHeight : 1.0;
+                int x = (int)Math.Max(0, r.X * sx), y = (int)Math.Max(0, r.Y * sy);
+                int w = (int)Math.Min(source.PixelWidth - x, r.Width * sx), h = (int)Math.Min(source.PixelHeight - y, r.Height * sy);
+                if (w > 0 && h > 0) source = new CroppedBitmap(source, new Int32Rect(x, y, w, h));
+            }
+
+            string text = await OcrService.ExtractTextAsync(source);
+            EndOcrSelection();
 
             if (string.IsNullOrWhiteSpace(text))
             {
-                AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo OCR", "Görselde okunabilir bir metin tespit edilemedi.");
+                AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo OCR", "Seçilen alanda okunabilir bir metin bulunamadı.");
             }
             else
             {
@@ -841,12 +883,12 @@ public partial class ImageEditorWindow : Window
         }
         catch (Exception ex)
         {
+            EndOcrSelection();
             AsiLiKo.Contracts.NotificationHub.ShowError("AsiLiKo OCR", $"Metin tanıma sırasında hata oluştu:\n{ex.Message}");
         }
         finally
         {
             OcrBtn.IsEnabled = true;
-            OcrBtn.Content = "Metin Oku (OCR)";
         }
     }
 

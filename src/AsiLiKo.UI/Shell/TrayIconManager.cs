@@ -206,11 +206,6 @@ public sealed class TrayIconManager : IDisposable
         }
     }
 
-    public void ShowNotification(string title, string message, WinForms.ToolTipIcon icon = WinForms.ToolTipIcon.None, int durationMs = 4000)
-    {
-        _notifyIcon?.ShowBalloonTip(durationMs, title, message, icon);
-    }
-
     private static System.Drawing.Icon LoadIcon(string fileName)
     {
         var loaded = AppIconHelper.TryLoadDrawingIcon(fileName);

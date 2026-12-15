@@ -69,6 +69,9 @@ public partial class SystemWidgetWindow : Window
 
     public event Action? LeftClicked;
 
+    /// <summary>Widget'ın oturduğu görev çubuğu; boşsa ana görev çubuğu.</summary>
+    public nint TaskbarHwnd { get; set; }
+
     public SystemWidgetWindow()
     {
         InitializeComponent();
@@ -285,7 +288,7 @@ public partial class SystemWidgetWindow : Window
     {
         try
         {
-            nint taskbarHwnd = FindWindow("Shell_TrayWnd", null);
+            nint taskbarHwnd = TaskbarHwnd != nint.Zero ? TaskbarHwnd : FindWindow("Shell_TrayWnd", null);
             if (taskbarHwnd == nint.Zero || !GetWindowRect(taskbarHwnd, out var rect)) return;
 
             var source = PresentationSource.FromVisual(this);

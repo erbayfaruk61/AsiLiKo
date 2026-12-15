@@ -26,7 +26,8 @@ public sealed class ScreenCaptureModule : IAsilikoModule
         "Not: Açıkken PrintScreen tuşunu Windows Ekran Alıntısı Aracı yerine AsiLiKo kullanır"
     ];
     public string Version     => "1.0.0";
-    public string IconGlyph   => "\uE7C5"; // Segoe MDL2: Screen / Snipping Tool
+    public string IconGlyph   => "\uE722"; // Segoe MDL2: Camera
+    public string AccentColor => "#FBBF24";
 
     private ScreenCaptureService? _service;
     private ScreenCaptureSettings _settings = new();

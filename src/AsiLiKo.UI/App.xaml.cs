@@ -70,7 +70,7 @@ public partial class App : System.Windows.Application
             var notifier = new RingHelperNotifier();
             _ = AsiLiKo.Module.Ring.Views.RingCommandLine.RunAsync(e.Args, notifier, Log, async () =>
             {
-                await Task.Delay(e.Args.Contains("--convert") ? 0 : 4000); // son bildirim görünsün
+                await Task.Delay(4000); // son bildirim görünsün
                 notifier.Dispose();
                 Shutdown();
             });
@@ -250,12 +250,12 @@ public partial class App : System.Windows.Application
             if (_isPaused)
             {
                 await loader.StopAllAsync();
-                _tray.ShowNotification("AsiLiKo Duraklatıldı", "Tüm modüller ve kısayollar geçici olarak durduruldu.");
+                NotificationHub.ShowInfo("AsiLiKo Duraklatıldı", "Tüm modüller ve kısayollar geçici olarak durduruldu.");
             }
             else
             {
                 await loader.StartEnabledAsync();
-                _tray.ShowNotification("AsiLiKo Aktif", "Modüller ve kısayollar yeniden çalışmaya başladı.");
+                NotificationHub.ShowInfo("AsiLiKo Aktif", "Modüller ve kısayollar yeniden çalışmaya başladı.");
             }
         });
         _tray.ExitRequested    += () => Dispatcher.Invoke(() => ExitApp());
@@ -563,7 +563,7 @@ public partial class App : System.Windows.Application
         string dir = GetArgValue(args, "--readme-shots") ?? Path.Combine(Environment.CurrentDirectory, "docs", "images");
         try
         {
-            ThemeManager.Apply(ThemeManager.Dark);
+            ThemeManager.Apply(args.Contains("--light") ? ThemeManager.Light : ThemeManager.Dark);
             await AsiLiKo.Module.Ring.Views.ReadmeShots.RenderAllAsync(dir);
             Log($"README görselleri üretildi: {dir}");
         }
@@ -643,51 +643,20 @@ public partial class App : System.Windows.Application
         catch { }
     }
 
+    /// <summary>
+    /// Yardımcı süreçlerin (Ring yardımcısı, sağ tık işlemleri, PDF düzenleyici) bildirimleri: ana uygulamayla aynı
+    /// AsiLiKo bildirim penceresi. Windows bildirimi (balon) kullanılmaz.
+    /// </summary>
     private sealed class RingHelperNotifier : INotificationService, IDisposable
     {
-        private readonly System.Windows.Forms.NotifyIcon _icon;
+        private readonly TrayNotificationService _toast = new(null!);
 
-        public RingHelperNotifier()
-        {
-            System.Drawing.Icon? appIcon = null;
-            try
-            {
-                var uri = new Uri("pack://application:,,,/AsiLiKo;component/Assets/app.ico");
-                var streamInfo = System.Windows.Application.GetResourceStream(uri);
-                if (streamInfo?.Stream is not null)
-                {
-                    appIcon = new System.Drawing.Icon(streamInfo.Stream, 32, 32);
-                }
-            }
-            catch { }
-
-            _icon = new System.Windows.Forms.NotifyIcon
-            {
-                Icon = appIcon ?? System.Drawing.SystemIcons.Application,
-                Text = "AsiLiKo",
-                Visible = false
-            };
-        }
-
-        public void ShowInfo(string title, string message, int durationMs = 4000) => ShowBalloon(title, message, durationMs);
-        public void ShowWarning(string title, string message, int durationMs = 5000) => ShowBalloon(title, message, durationMs);
-        public void ShowError(string title, string message, int durationMs = 6000) => ShowBalloon(title, message, durationMs);
+        public void ShowInfo(string title, string message, int durationMs = 4000) => _toast.ShowInfo(title, message, durationMs);
+        public void ShowClickableInfo(string title, string message, Action onClick, int durationMs = 5000) => _toast.ShowClickableInfo(title, message, onClick, durationMs);
+        public void ShowWarning(string title, string message, int durationMs = 5000) => _toast.ShowWarning(title, message, durationMs);
+        public void ShowError(string title, string message, int durationMs = 6000) => _toast.ShowError(title, message, durationMs);
         public void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload) { }
-
-        private void ShowBalloon(string title, string message, int durationMs)
-        {
-            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-            {
-                _icon.Visible = true;
-                _icon.ShowBalloonTip(durationMs, title, message, System.Windows.Forms.ToolTipIcon.Info);
-                _ = Task.Delay(durationMs + 500).ContinueWith(_ =>
-                {
-                    System.Windows.Application.Current?.Dispatcher.Invoke(() => _icon.Visible = false);
-                });
-            });
-        }
-
-        public void Dispose() => _icon.Dispose();
+        public void Dispose() { }
     }
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]

@@ -163,6 +163,16 @@ public partial class WindowManagerSettingsControl : WpfUserControl
         PickedActionsPanel.Visibility = hasAny ? Visibility.Visible : Visibility.Collapsed;
         AddPickedProcessBtn.Visibility = !string.IsNullOrWhiteSpace(_pickedProcess) ? Visibility.Visible : Visibility.Collapsed;
         AddPickedWindowBtn.Visibility = !string.IsNullOrWhiteSpace(_pickedWindowPattern) ? Visibility.Visible : Visibility.Collapsed;
+
+        // Bulunanı bildirimle sor; tıklanırsa (onay) ilgili istisna listesine ekle
+        if (!string.IsNullOrWhiteSpace(procExe))
+            AsiLiKo.Contracts.NotificationHub.ShowClickableInfo("İşlem bulundu",
+                $"{procExe} — işlem istisnalarına eklemek için tıklayın.",
+                () => Dispatcher.Invoke(() => AddPickedProcessBtn_Click(this, new RoutedEventArgs())), 8000);
+        else if (!string.IsNullOrWhiteSpace(_pickedWindowPattern))
+            AsiLiKo.Contracts.NotificationHub.ShowClickableInfo("Pencere bulundu",
+                $"{_pickedWindowPattern} — pencere istisnalarına eklemek için tıklayın.",
+                () => Dispatcher.Invoke(() => AddPickedWindowBtn_Click(this, new RoutedEventArgs())), 8000);
     }
 
     private void AddPickedProcessBtn_Click(object sender, RoutedEventArgs e)

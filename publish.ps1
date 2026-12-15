@@ -1,4 +1,4 @@
-param(
+﻿param(
     # Bos birakilirsa Directory.Build.props icindeki <Version> kullanilir
     [string]$Version = ""
 )
@@ -9,8 +9,10 @@ Write-Host "=> AsiLiKo publish baslatiliyor..." -ForegroundColor Cyan
 
 Stop-Process -Name AsiLiKo -Force -ErrorAction SilentlyContinue
 # Kapanan sürecin exe dosyasını bırakmasını bekle (aksi halde paketleme "dosya kullanımda" hatası verir)
-Wait-Process -Name AsiLiKo -Timeout 10 -ErrorAction SilentlyContinue
-Start-Sleep -Milliseconds 500
+# Yönetici yetkili sıcaklık yardımcısı kapatılamaz ve Wait-Process onu bekleyemez; AsiLiKo kapanınca
+# kendisi en geç 3 sn'de çıkar. Tüm AsiLiKo süreçleri gidene kadar (en fazla 15 sn) bekle.
+for ($i = 0; $i -lt 30 -and (Get-Process -Name AsiLiKo -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+Start-Sleep -Milliseconds 300
 
 if ([string]::IsNullOrWhiteSpace($Version)) {
     [xml]$props = Get-Content (Join-Path $PSScriptRoot "Directory.Build.props")

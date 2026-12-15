@@ -5,8 +5,8 @@
         Width="540" Height="420"
         MinWidth="400" MinHeight="280"
         WindowStartupLocation="CenterScreen"
-        Background="#0F0F14"
-        Foreground="#EEEEF5"
+        Background="{DynamicResource BrushBg1}"
+        Foreground="{DynamicResource BrushText0}"
         Topmost="True"
         WindowStyle="None"
         AllowsTransparency="True">
@@ -15,7 +15,7 @@
         <WindowChrome CaptionHeight="40" ResizeBorderThickness="5" CornerRadius="0" GlassFrameThickness="0"/>
     </WindowChrome.WindowChrome>
 
-    <Border Background="#161620" BorderBrush="#2A2A3C" BorderThickness="1" CornerRadius="10">
+    <Border Background="{DynamicResource BrushBg2}" BorderBrush="{DynamicResource BrushBorder2}" BorderThickness="1" CornerRadius="10">
         <Grid Margin="16">
             <Grid.RowDefinitions>
                 <!-- Başlık ve Kapat Butonu -->
@@ -35,15 +35,15 @@
                         <TextBlock Text="&#xE8D2;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="Metin Tanıma (OCR)" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
-                        <TextBlock Text="Görüntüden taranan metin" FontSize="11" Foreground="#94A3B8"/>
+                        <TextBlock Text="Metin Tanıma (OCR)" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource BrushText0}"/>
+                        <TextBlock Text="Görüntüden taranan metin" FontSize="11" Foreground="{DynamicResource BrushText1}"/>
                     </StackPanel>
                 </StackPanel>
 
                 <Button Content="&#xE8BB;"
                         FontFamily="Segoe MDL2 Assets"
                         FontSize="11"
-                        Foreground="#94A3B8"
+                        Foreground="{DynamicResource BrushText1}"
                         Background="Transparent"
                         BorderThickness="0"
                         Width="32" Height="32"
@@ -54,18 +54,18 @@
             </Grid>
 
             <!-- Bilgi / Rozet Çubuğu -->
-            <Border Grid.Row="1" Background="#0AFFFFFF" BorderBrush="#15FFFFFF" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,12">
+            <Border Grid.Row="1" Background="{DynamicResource BrushBg3}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1" CornerRadius="6" Padding="10,6" Margin="0,0,0,12">
                 <Grid>
-                    <TextBlock x:Name="CharacterCountText" Text="0 karakter · 0 kelime" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="CharacterCountText" Text="0 karakter · 0 kelime" FontSize="11" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"/>
                     <TextBlock x:Name="StatusBadgeText" Text="Panoya otomatik kopyalandı" FontSize="11" FontWeight="SemiBold" Foreground="#34D399" HorizontalAlignment="Right" VerticalAlignment="Center"/>
                 </Grid>
             </Border>
 
             <!-- Metin İçerik Alanı -->
-            <Border Grid.Row="2" Background="#0C0C12" BorderBrush="#252538" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,0,0,14">
+            <Border Grid.Row="2" Background="{DynamicResource BrushBg1}" BorderBrush="{DynamicResource BrushBorder2}" BorderThickness="1" CornerRadius="8" Padding="4" Margin="0,0,0,14">
                 <TextBox x:Name="OcrTextBox"
                          Background="Transparent"
-                         Foreground="#F1F5F9"
+                         Foreground="{DynamicResource BrushText0}"
                          BorderThickness="0"
                          FontSize="13"
                          FontFamily="Segoe UI"
@@ -88,9 +88,9 @@
 
                 <Button x:Name="ClearBtn"
                         Content="Temizle"
-                        Background="#1E1E2A"
-                        Foreground="#94A3B8"
-                        BorderBrush="#2E2E42"
+                        Background="{DynamicResource BrushBg3}"
+                        Foreground="{DynamicResource BrushText1}"
+                        BorderBrush="{DynamicResource BrushBorder2}"
                         BorderThickness="1"
                         Padding="14,7"
                         Cursor="Hand"
@@ -122,9 +122,9 @@
                     </Button>
 
                     <Button Content="Kapat"
-                            Background="#1E1E2A"
-                            Foreground="#E2E8F0"
-                            BorderBrush="#2E2E42"
+                            Background="{DynamicResource BrushBg3}"
+                            Foreground="{DynamicResource BrushText0}"
+                            BorderBrush="{DynamicResource BrushBorder2}"
                             BorderThickness="1"
                             Padding="16,7"
                             Cursor="Hand"

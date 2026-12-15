@@ -21,6 +21,9 @@ public interface IAsilikoModule : IDisposable
     /// <summary>Kurulum sihirbazında madde madde gösterilen öne çıkan özellikler ve kısayollar.</summary>
     IReadOnlyList<string> Highlights => [];
 
+    /// <summary>Modülün simge rengi (#RRGGBB). Tüm ekranlarda aynı simge ve renk kullanılır.</summary>
+    string AccentColor => "#5E6AD2";
+
     // ── Durum ───────────────────────────────────────────────────────────────
     bool IsRunning { get; }
 

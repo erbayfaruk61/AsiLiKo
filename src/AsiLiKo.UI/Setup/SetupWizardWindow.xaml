@@ -149,12 +149,12 @@
                                         </Grid.ColumnDefinitions>
                                         <Border Width="40" Height="40" CornerRadius="10"
                                                 VerticalAlignment="Top"
-                                                Background="{StaticResource BrushAccentGlow}"
+                                                Background="{Binding IconBgBrush}"
                                                 Margin="0,0,14,0">
                                             <TextBlock Text="{Binding IconGlyph}"
                                                        FontFamily="Segoe MDL2 Assets"
                                                        FontSize="18"
-                                                       Foreground="{StaticResource BrushAccentHover}"
+                                                       Foreground="{Binding IconBrush}"
                                                        HorizontalAlignment="Center"
                                                        VerticalAlignment="Center"/>
                                         </Border>
@@ -218,7 +218,7 @@
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                                     <TextBlock Text="{Binding IconGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="14"
-                                               Foreground="{StaticResource BrushAccentHover}" Width="24" VerticalAlignment="Center"/>
+                                               Foreground="{Binding IconBrush}" Width="24" VerticalAlignment="Center"/>
                                     <TextBlock Text="{Binding DisplayName}" FontSize="{StaticResource FontSizeMD}"
                                                Foreground="{StaticResource BrushText0}" VerticalAlignment="Center"/>
                                 </StackPanel>

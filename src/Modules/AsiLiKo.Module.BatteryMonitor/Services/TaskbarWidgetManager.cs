@@ -1,5 +1,3 @@
-using System.Runtime.InteropServices;
-using System.Text;
 using System.Windows.Threading;
 using AsiLiKo.Module.BatteryMonitor.Models;
 using AsiLiKo.Module.BatteryMonitor.Views;
@@ -11,17 +9,6 @@ namespace AsiLiKo.Module.BatteryMonitor.Services;
 /// </summary>
 public sealed class TaskbarWidgetManager : IDisposable
 {
-    private delegate bool EnumWindowsProc(nint hWnd, nint lParam);
-
-    [DllImport("user32.dll")]
-    private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, nint lParam);
-
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    private static extern int GetClassName(nint hWnd, StringBuilder lpClassName, int nMaxCount);
-
-    [DllImport("user32.dll")]
-    private static extern bool IsWindowVisible(nint hWnd);
-
     private readonly Dictionary<nint, TaskbarWidgetWindow> _widgets = new();
     private readonly DispatcherTimer _zOrderTimer;
     private bool _isEnabled;
@@ -71,7 +58,9 @@ public sealed class TaskbarWidgetManager : IDisposable
             return;
         }
 
-        var targets = FindTaskbars(settings.ShowOnAllMonitors);
+        var targets = AsiLiKo.Contracts.TaskbarScreens.All()
+            .Where(t => AsiLiKo.Contracts.TaskbarScreens.IsSelected(t, true, settings.WidgetScreens, settings.ShowOnAllMonitors))
+            .Select(t => (Hwnd: t.TaskbarHwnd, t.IsPrimary)).ToList();
         var targetSet = targets.Select(t => t.Hwnd).ToHashSet();
 
         foreach (var hwnd in _widgets.Keys.Where(k => !targetSet.Contains(k)).ToList())
@@ -113,27 +102,6 @@ public sealed class TaskbarWidgetManager : IDisposable
     {
         foreach (var widget in _widgets.Values)
             widget.Hide();
-    }
-
-    private static List<(nint Hwnd, bool IsPrimary)> FindTaskbars(bool includeSecondary)
-    {
-        var list = new List<(nint Hwnd, bool IsPrimary)>();
-        EnumWindows((hwnd, _) =>
-        {
-            if (!IsWindowVisible(hwnd)) return true;
-            var sb = new StringBuilder(64);
-            GetClassName(hwnd, sb, sb.Capacity);
-            string cls = sb.ToString();
-
-            if (cls == "Shell_TrayWnd")
-                list.Add((hwnd, true));
-            else if (includeSecondary && cls == "Shell_SecondaryTrayWnd")
-                list.Add((hwnd, false));
-
-            return true;
-        }, 0);
-
-        return list;
     }
 
     public void Dispose()

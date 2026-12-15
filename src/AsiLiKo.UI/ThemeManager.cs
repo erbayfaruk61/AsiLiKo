@@ -30,19 +30,25 @@ public static class ThemeManager
         Applied = Resolve(setting);
         if (Applied != Light) return; // Colors.xaml zaten koyu tema
 
-        var dictionaries = WpfApp.Current.Resources.MergedDictionaries;
-        var colors = dictionaries.FirstOrDefault(d =>
-            d.Source?.OriginalString.EndsWith("Styles/Colors.xaml", StringComparison.OrdinalIgnoreCase) == true);
-        if (colors is null) return;
-
-        // Açık tema sözlüğü kendi içinde tutarlı; değerlerini mevcut renk sözlüğünün üzerine yaz.
-        // Controls.xaml'deki stiller ilk kullanıldıklarında oluşturulduğu için yeni renkleri alır.
+        // Açık tema sözlüğü kendi içinde tutarlı; değerlerini renk sözlüğünün üzerine yaz.
+        // Controls.xaml de Colors.xaml'i ayrıca yüklüyor ve o kopya öncelikli; bu yüzden tüm kopyalara yaz.
         var light = new System.Windows.ResourceDictionary
         {
             Source = new Uri("/AsiLiKo;component/Styles/Colors.Light.xaml", UriKind.Relative)
         };
-        foreach (var key in light.Keys.Cast<object>().ToList())
-            colors[key] = light[key];
+        var keys = light.Keys.Cast<object>().ToList();
+        foreach (var colors in ColorDictionaries(WpfApp.Current.Resources))
+            foreach (var key in keys)
+                colors[key] = light[key];
+    }
+
+    private static IEnumerable<System.Windows.ResourceDictionary> ColorDictionaries(System.Windows.ResourceDictionary root)
+    {
+        foreach (var d in root.MergedDictionaries)
+        {
+            if (d.Source?.OriginalString.EndsWith("Colors.xaml", StringComparison.OrdinalIgnoreCase) == true) yield return d;
+            foreach (var inner in ColorDictionaries(d)) yield return inner;
+        }
     }
 
     private static bool IsWindowsLightTheme()

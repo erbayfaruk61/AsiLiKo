@@ -2,6 +2,20 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.4.1
+
+- **Huawei/Honor kulaklıklar:** Windows pil bilgisini göstermediğinde bile FreeBuds pili okunuyor; sol, sağ ve kutu ayrı ayrı görünüyor.
+- Renk Seçici kısayolu başka bir programda kullanılıyorsa boş bir kısayola kendiliğinden geçiyor; bildirime tıklayınca Renk Seçici açılıyor.
+- **PDF sağ tık menüsü:** Dosya Gezgini'nde PDF'e sağ tıklayınca "AsiLiKo" altında düzenle, JPG'ye çevir ve sayfalara ayır (Windows 11'de "Diğer seçenekleri göster" altında).
+- **Açık tema düzeltildi:** Seçilse de bazı ekranlar (Ring, PDF düzenleyici) koyu kalıyordu; artık her yerde uygulanıyor.
+- **Bildirimler:** PDF/sağ tık işlemleri ve duraklatma bildirimleri artık Windows bildirimi değil, AsiLiKo'nun kendi bildirimi olarak çıkıyor.
+- **Modül simgeleri yenilendi:** Her modülün amacına uygun kendi simgesi ve rengi var; ana ekran, ayarlar, kurulum ve kısayollarda aynı görünüyor. Genel Ayarlar'daki modül açıklamaları artık sığıyor.
+- **Görsel düzenleyicide OCR:** "Metin Oku" artık okunacak alanı sürükleyerek seçtiriyor; tüm görsel için yalnızca tıklamak yeterli.
+- Metin tanıma, görsel düzenleyici, ekran görüntüsü bildirimi, genel bildirimler ve pil penceresi açık temaya uyuyor.
+- **Pencere Bul / Uygulama Bul:** pencere yöneticisi ve Ring'de bulunan uygulama bildirimle soruluyor; tıklayınca istisnalara ekleniyor.
+- **Sistem izleyici ve pil widget'ları:** hangi ekranların görev çubuğunda görüneceği tek tek seçilebiliyor (eski "tüm monitörler" seçeneği çalışmıyordu).
+- CPU sıcaklık yardımcısı AsiLiKo kapanınca hemen kapanıyor (güncellemeleri engellemiyor).
+
 ## 1.4.0
 
 - **Ring yenilendi:** Filee'den esinlenen yeni halka tasarımı; tema renkleri, ön/arka yüz (Tab veya fare tekerleği) ve bıraktıktan sonra ilerleme göstergesi.

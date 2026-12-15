@@ -152,17 +152,29 @@ public sealed class BluetoothDeviceReader : IDeviceReader
             if (string.IsNullOrWhiteSpace(name)) continue;
             if (results.Any(r => string.Equals(r.Name, name, StringComparison.OrdinalIgnoreCase))) continue;
 
+            // Huawei/Honor kulaklıklar pili Windows'a her zaman bildirmez; kendi kanallarından sor
+            var huawei = !dev.IsLowEnergy && HuaweiSppBattery.IsHuawei(name)
+                ? await HuaweiSppBattery.ReadAsync(dev.Address, ct)
+                : null;
+
             var info = new BatteryDeviceInfo
             {
                 Key = $"bt:{containerId}",
                 Name = name,
                 Kind = dev.Kind == DeviceKind.Other ? InferKind(name) : dev.Kind.Value,
                 ConnectionVia = BatteryMonitorConstants.ViaBluetooth,
-                Percent = null,
+                Percent = huawei?.Global,
+                IsCharging = huawei?.Charging ?? false,
                 IsConnected = true,
-                BatteryUnsupported = true,
+                BatteryUnsupported = huawei is null,
                 SourceReader = Name
             };
+            if (huawei is not null)
+            {
+                if (huawei.Left is int l) info.SubBatteries.Add(new SubBatteryInfo("Sol", l));
+                if (huawei.Right is int r) info.SubBatteries.Add(new SubBatteryInfo("Sağ", r));
+                if (huawei.Case is int c) info.SubBatteries.Add(new SubBatteryInfo("Kutu", c));
+            }
             seenByContainer[containerId] = info;
             results.Add(info);
         }

@@ -9,6 +9,7 @@ public sealed class ShortcutGroupVm
 {
     public required string DisplayName { get; init; }
     public required string IconGlyph { get; init; }
+    public System.Windows.Media.Brush? IconBrush { get; init; }
     public required bool IsEnabled { get; init; }
     public required IReadOnlyList<ShortcutInfo> Items { get; init; }
     public string StatusText => IsEnabled ? "Açık" : "Kapalı";
@@ -34,6 +35,7 @@ public partial class ShortcutsControl : WpfUserControl
                 {
                     DisplayName = m.DisplayName,
                     IconGlyph = m.IconGlyph,
+                    IconBrush = ModuleVisuals.IconBrush(m),
                     IsEnabled = enabledIds.Contains(m.Id),
                     Items = items
                 };

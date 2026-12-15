@@ -15,6 +15,8 @@ public sealed class ModuleSelectionVm : INotifyPropertyChanged
     public required string LongDescription { get; init; }
     public required IReadOnlyList<string> Highlights { get; init; }
     public required string IconGlyph { get; init; }
+    public required System.Windows.Media.Brush IconBrush { get; init; }
+    public required System.Windows.Media.Brush IconBgBrush { get; init; }
 
     public bool IsEnabled
     {
@@ -71,6 +73,8 @@ public partial class SetupWizardWindow : Window
             LongDescription = m.LongDescription,
             Highlights = m.Highlights,
             IconGlyph = m.IconGlyph,
+            IconBrush = AsiLiKo.UI.Shell.ModuleVisuals.IconBrush(m),
+            IconBgBrush = AsiLiKo.UI.Shell.ModuleVisuals.BackgroundBrush(m),
             IsEnabled = _settings.Global.EnabledModuleIds.Contains(m.Id)
         }).ToList();
 

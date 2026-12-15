@@ -24,12 +24,13 @@ public sealed class SystemMonitorModule : IAsilikoModule
         "Tam ekran oyun ve videolarda kendini gizler"
     ];
     public string Version     => "1.0.0";
-    public string IconGlyph   => "\uE9D9"; // Segoe MDL2: Diagnostic / Speed
+    public string IconGlyph   => "\uEC4A"; // Segoe MDL2: Speed gauge
+    public string AccentColor => "#38BDF8";
 
     private SystemMonitorService? _service;
     private SystemMonitorSettings _settings = new();
     private SettingsManager?      _settingsManager;
-    private SystemWidgetWindow?   _widget;
+    private readonly Dictionary<string, SystemWidgetWindow> _widgets = new(StringComparer.OrdinalIgnoreCase); // ekran → widget
     private INotificationService? _notifier;
     private bool _isRunning;
 
@@ -86,58 +87,53 @@ public sealed class SystemMonitorModule : IAsilikoModule
 
         System.Windows.Application.Current?.Dispatcher.Invoke(async () =>
         {
-            if (_settings.ShowTaskbarWidget)
-            {
-                EnsureWidgetCreated();
-                _widget?.Show();
-                if (_service is not null)
-                {
-                    await _service.PollAsync();
-                    _widget?.UpdateMetrics(_service.Current, _settings);
-                }
-                _widget?.PositionNearStartButton();
-                _widget?.EnsureTopmostZOrder();
-            }
+            if (_service is null) return;
+            await _service.PollAsync();
+            SyncWidgets(_service.Current);
         });
 
         return Task.CompletedTask;
     }
 
-    private void EnsureWidgetCreated()
-    {
-        if (_widget is not null) return;
-        _widget = new SystemWidgetWindow();
-        _widget.LeftClicked += () => OpenModuleRequested?.Invoke();
-    }
-
     private void OnMetricsUpdated(SystemMetrics metrics)
+        => System.Windows.Application.Current?.Dispatcher.Invoke(() => SyncWidgets(metrics));
+
+    /// <summary>Seçili her ekranın görev çubuğunda bir widget tutar; seçilmeyenleri kapatır.</summary>
+    private void SyncWidgets(SystemMetrics metrics)
     {
-        System.Windows.Application.Current?.Dispatcher.Invoke(() =>
+        var targets = _isRunning && _settings.ShowTaskbarWidget
+            ? TaskbarScreens.All().Where(t => TaskbarScreens.IsSelected(t, true, _settings.WidgetScreens, _settings.ShowOnAllMonitors)).ToList()
+            : [];
+
+        foreach (var name in _widgets.Keys.Where(k => !targets.Any(t => t.DeviceName.Equals(k, StringComparison.OrdinalIgnoreCase))).ToList())
         {
-            if (_settings.ShowTaskbarWidget)
-            {
-                EnsureWidgetCreated();
-                nint hwnd = _widget is not null ? new System.Windows.Interop.WindowInteropHelper(_widget).Handle : nint.Zero;
-                bool hideForFullscreen = FullscreenGuard.IsSessionLocked ||
-                    FullscreenGuard.IsRemoteExcluded() ||
-                    (hwnd != nint.Zero
-                        ? FullscreenGuard.IsFullscreenOnSameMonitor(hwnd)
-                        : FullscreenGuard.IsForegroundAppFullscreen());
+            _widgets[name].Close();
+            _widgets.Remove(name);
+        }
 
-                if (hideForFullscreen)
-                {
-                    _widget?.Hide();
-                    return;
-                }
-
-                if (_widget?.IsVisible != true) _widget?.Show();
-                _widget?.UpdateMetrics(metrics, _settings);
-            }
-            else
+        foreach (var t in targets)
+        {
+            if (!_widgets.TryGetValue(t.DeviceName, out var widget))
             {
-                _widget?.Hide();
+                widget = new SystemWidgetWindow();
+                widget.LeftClicked += () => OpenModuleRequested?.Invoke();
+                _widgets[t.DeviceName] = widget;
             }
-        });
+            widget.TaskbarHwnd = t.TaskbarHwnd;
+
+            bool hideForFullscreen = FullscreenGuard.IsSessionLocked ||
+                FullscreenGuard.IsRemoteExcluded() ||
+                FullscreenGuard.IsFullscreenOnSameMonitor(t.TaskbarHwnd);
+            if (hideForFullscreen)
+            {
+                widget.Hide();
+                continue;
+            }
+
+            if (!widget.IsVisible) widget.Show();
+            widget.UpdateMetrics(metrics, _settings);
+            widget.EnsureTopmostZOrder();
+        }
     }
 
     public Task StopAsync(CancellationToken ct = default)
@@ -146,7 +142,7 @@ public sealed class SystemMonitorModule : IAsilikoModule
         if (_service is not null)
             _service.MetricsUpdated -= OnMetricsUpdated;
         _service?.Stop();
-        System.Windows.Application.Current?.Dispatcher.Invoke(() => _widget?.Hide());
+        System.Windows.Application.Current?.Dispatcher.Invoke(() => { foreach (var w in _widgets.Values) w.Hide(); });
         return Task.CompletedTask;
     }
 
@@ -157,23 +153,8 @@ public sealed class SystemMonitorModule : IAsilikoModule
         return new SystemSettingsControl(_settings, _service, () =>
         {
             _settingsManager?.SaveModuleSettings(ModuleId, _settings);
-            System.Windows.Application.Current?.Dispatcher.Invoke(() =>
-            {
-                if (_settings.ShowTaskbarWidget)
-                {
-                    EnsureWidgetCreated();
-                    if (_widget?.IsVisible != true) _widget?.Show();
-                    if (_service is not null)
-                    {
-                        _widget?.UpdateMetrics(_service.Current, _settings);
-                    }
-                    _widget?.PositionNearStartButton();
-                }
-                else
-                {
-                    _widget?.Hide();
-                }
-            });
+            if (_service is not null)
+                System.Windows.Application.Current?.Dispatcher.Invoke(() => SyncWidgets(_service.Current));
         });
     }
 
@@ -182,6 +163,6 @@ public sealed class SystemMonitorModule : IAsilikoModule
     public void Dispose()
     {
         _service?.Dispose();
-        _widget?.Close();
+        foreach (var w in _widgets.Values) w.Close();
     }
 }

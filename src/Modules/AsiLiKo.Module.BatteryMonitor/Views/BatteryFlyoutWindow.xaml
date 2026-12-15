@@ -12,8 +12,8 @@
         SizeToContent="Height"
         Deactivated="Window_Deactivated">
 
-    <Border Background="#F2181A22"
-            BorderBrush="#28FFFFFF"
+    <Border Background="{DynamicResource BrushBg2}"
+            BorderBrush="{DynamicResource BrushBorder1}"
             BorderThickness="1"
             CornerRadius="12"
             Padding="16">
@@ -34,7 +34,7 @@
                     <TextBlock x:Name="SubtitleText"
                                Text="Cihazlar taranıyor..."
                                FontSize="11"
-                               Foreground="#6A7080"
+                               Foreground="{DynamicResource BrushText2}"
                                Margin="0,2,0,0"/>
                 </StackPanel>
                 <Button Grid.Column="1"
@@ -44,8 +44,8 @@
                         FontSize="13"
                         Width="30" Height="30"
                         Margin="0,0,6,0"
-                        Background="#18FFFFFF"
-                        Foreground="#C0C8D8"
+                        Background="{DynamicResource BrushBg3}"
+                        Foreground="{DynamicResource BrushText1}"
                         BorderThickness="0"
                         Cursor="Hand"
                         ToolTip="Şimdi Yenile"
@@ -56,8 +56,8 @@
                         FontFamily="Segoe MDL2 Assets"
                         FontSize="13"
                         Width="30" Height="30"
-                        Background="#18FFFFFF"
-                        Foreground="#C0C8D8"
+                        Background="{DynamicResource BrushBg3}"
+                        Foreground="{DynamicResource BrushText1}"
                         BorderThickness="0"
                         Cursor="Hand"
                         ToolTip="Ayarlar"
@@ -65,7 +65,7 @@
             </Grid>
 
             <!-- Separator -->
-            <Rectangle Height="1" Fill="#16FFFFFF" Margin="0,0,0,12"/>
+            <Rectangle Height="1" Fill="{DynamicResource BrushBg3}" Margin="0,0,0,12"/>
 
             <!-- ══ Cihaz Paneli ══ -->
             <ScrollViewer x:Name="DevicesPanel" MaxHeight="440" VerticalScrollBarVisibility="Auto">
@@ -73,7 +73,7 @@
                     <TextBlock x:Name="EmptyStateText"
                                Text="Görüntülenecek kablosuz cihaz bulunamadı."
                                TextWrapping="Wrap"
-                               Foreground="#505060"
+                               Foreground="{DynamicResource BrushText2}"
                                FontSize="12"
                                Margin="0,20"
                                HorizontalAlignment="Center"
@@ -82,8 +82,8 @@
                     <ItemsControl x:Name="DeviceCardsControl">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
-                                <Border Background="#12FFFFFF"
-                                        BorderBrush="#18FFFFFF"
+                                <Border Background="{DynamicResource BrushBg3}"
+                                        BorderBrush="{DynamicResource BrushBorder1}"
                                         BorderThickness="1"
                                         CornerRadius="10"
                                         Padding="12"
@@ -102,7 +102,7 @@
                                                        Text="{Binding KindGlyph}"
                                                        FontFamily="Segoe MDL2 Assets"
                                                        FontSize="20"
-                                                       Foreground="#6080A0"
+                                                       Foreground="{DynamicResource BrushText1}"
                                                        VerticalAlignment="Center"
                                                        Margin="0,0,10,0"/>
 
@@ -113,7 +113,7 @@
                                                            Foreground="White"/>
                                                 <TextBlock Text="{Binding StatusSummary}"
                                                            FontSize="10.5"
-                                                           Foreground="#6A7080"
+                                                           Foreground="{DynamicResource BrushText2}"
                                                            Margin="0,1,0,0"/>
                                             </StackPanel>
 
@@ -138,7 +138,7 @@
 
                                         <!-- Pil bar -->
                                         <Border Height="6"
-                                                Background="#16FFFFFF"
+                                                Background="{DynamicResource BrushBg3}"
                                                 CornerRadius="3">
                                             <Grid HorizontalAlignment="Stretch">
                                                 <Rectangle x:Name="BarFill"
@@ -156,17 +156,17 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBlock Text="{Binding ConnectionVia}"
                                                        FontSize="10"
-                                                       Foreground="#404858"/>
+                                                       Foreground="{DynamicResource BrushText2}"/>
                                             <TextBlock Grid.Column="1"
                                                        Text="{Binding LastUpdated, StringFormat=\{0:HH:mm\}}"
                                                        FontSize="10"
-                                                       Foreground="#303848"/>
+                                                       Foreground="{DynamicResource BrushText2}"/>
                                         </Grid>
 
                                         <!-- Alt pil bilgileri (kulaklık, TWS) -->
                                         <TextBlock Text="{Binding SubBatteriesText}"
                                                    FontSize="10.5"
-                                                   Foreground="#6A7080"
+                                                   Foreground="{DynamicResource BrushText2}"
                                                    Margin="0,4,0,0"
                                                    Visibility="{Binding SubBatteriesText, Converter={StaticResource StringToVis}}"/>
                                     </StackPanel>
@@ -179,17 +179,17 @@
 
             <!-- ══ Ayarlar Paneli ══ -->
             <StackPanel x:Name="SettingsPanel" Visibility="Collapsed">
-                <Rectangle Height="1" Fill="#16FFFFFF" Margin="0,0,0,12"/>
+                <Rectangle Height="1" Fill="{DynamicResource BrushBg3}" Margin="0,0,0,12"/>
                 <TextBlock Text="Ayarlar"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           Foreground="#C0C8D8"
+                           Foreground="{DynamicResource BrushText1}"
                            Margin="0,0,0,10"/>
 
                 <!-- Poll aralığı -->
                 <TextBlock x:Name="PollIntervalLabel"
                            FontSize="11"
-                           Foreground="#8090A8"
+                           Foreground="{DynamicResource BrushText1}"
                            Margin="0,0,0,4"/>
                 <Slider x:Name="PollIntervalSlider"
                         Minimum="5" Maximum="120"
@@ -198,12 +198,12 @@
                         Foreground="#4090D0"
                         ValueChanged="PollIntervalSlider_ValueChanged"/>
 
-                <Rectangle Height="1" Fill="#10FFFFFF" Margin="0,10"/>
+                <Rectangle Height="1" Fill="{DynamicResource BrushBg3}" Margin="0,10"/>
 
                 <!-- Düşük pil eşiği -->
                 <TextBlock x:Name="LowThresholdLabel"
                            FontSize="11"
-                           Foreground="#8090A8"
+                           Foreground="{DynamicResource BrushText1}"
                            Margin="0,0,0,4"/>
                 <Slider x:Name="LowThresholdSlider"
                         Minimum="5" Maximum="50"
@@ -212,55 +212,55 @@
                         Foreground="#FFB020"
                         ValueChanged="LowThresholdSlider_ValueChanged"/>
 
-                <Rectangle Height="1" Fill="#10FFFFFF" Margin="0,10"/>
+                <Rectangle Height="1" Fill="{DynamicResource BrushBg3}" Margin="0,10"/>
 
                 <!-- Bildirim seçenekleri -->
                 <CheckBox x:Name="NotificationsCheck"
                           Content="Düşük pil bildirimleri"
-                          Foreground="#A0A8B8"
+                          Foreground="{DynamicResource BrushText1}"
                           FontSize="11"
                           Margin="0,0,0,6"
                           Checked="SettingCheck_Changed"
                           Unchecked="SettingCheck_Changed"/>
                 <CheckBox x:Name="BatteryFullNotifyCheck"
                           Content="Tam şarj bildirimi"
-                          Foreground="#A0A8B8"
+                          Foreground="{DynamicResource BrushText1}"
                           FontSize="11"
                           Margin="0,0,0,6"
                           Checked="SettingCheck_Changed"
                           Unchecked="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowDisconnectedCheck"
                           Content="Bağlı olmayan cihazları göster"
-                          Foreground="#A0A8B8"
+                          Foreground="{DynamicResource BrushText1}"
                           FontSize="11"
                           Margin="0,0,0,6"
                           Checked="SettingCheck_Changed"
                           Unchecked="SettingCheck_Changed"/>
                 <CheckBox x:Name="RememberChargeCheck"
                           Content="Son şarjı hatırla"
-                          Foreground="#A0A8B8"
+                          Foreground="{DynamicResource BrushText1}"
                           FontSize="11"
                           Checked="SettingCheck_Changed"
                           Unchecked="SettingCheck_Changed"/>
 
-                <Rectangle Height="1" Fill="#10FFFFFF" Margin="0,10"/>
+                <Rectangle Height="1" Fill="{DynamicResource BrushBg3}" Margin="0,10"/>
 
                 <!-- Aktif okuyucular -->
                 <TextBlock Text="Aktif Okuyucular"
                            FontSize="11"
                            FontWeight="SemiBold"
-                           Foreground="#8090A8"
+                           Foreground="{DynamicResource BrushText1}"
                            Margin="0,0,0,6"/>
                 <WrapPanel>
-                    <CheckBox x:Name="ReaderBluetoothCheck"  Content="Bluetooth" Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderBleGattCheck"    Content="BLE GATT"  Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderLogitechCheck"   Content="Logitech"  Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderCorsairCheck"    Content="Corsair"   Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderRazerCheck"      Content="Razer"     Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderSteelSeriesCheck" Content="SteelSeries" Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderHyperXCheck"    Content="HyperX"    Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderXboxCheck"      Content="Xbox"      Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
-                    <CheckBox x:Name="ReaderPlayStationCheck" Content="PlayStation" Foreground="#8090A8" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderBluetoothCheck"  Content="Bluetooth" Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderBleGattCheck"    Content="BLE GATT"  Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderLogitechCheck"   Content="Logitech"  Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderCorsairCheck"    Content="Corsair"   Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderRazerCheck"      Content="Razer"     Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderSteelSeriesCheck" Content="SteelSeries" Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderHyperXCheck"    Content="HyperX"    Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderXboxCheck"      Content="Xbox"      Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
+                    <CheckBox x:Name="ReaderPlayStationCheck" Content="PlayStation" Foreground="{DynamicResource BrushText1}" FontSize="10.5" Margin="0,0,10,4" Checked="ReaderCheck_Changed" Unchecked="ReaderCheck_Changed"/>
                 </WrapPanel>
             </StackPanel>
         </StackPanel>

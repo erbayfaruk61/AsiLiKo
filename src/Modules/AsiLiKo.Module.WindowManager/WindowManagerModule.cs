@@ -27,7 +27,8 @@ public sealed class WindowManagerModule : IAsilikoModule
         "İstediğiniz uygulamalarda devre dışı bırakılabilir"
     ];
     public string Version     => "1.0.0";
-    public string IconGlyph   => "\uE737"; // Segoe MDL2 Assets: Windows / Layout
+    public string IconGlyph   => "\uE737"; // Segoe MDL2: Window
+    public string AccentColor => "#818CF8";
 
     private WindowHookService? _hookService;
     private WindowManagerSettings _settings = new();

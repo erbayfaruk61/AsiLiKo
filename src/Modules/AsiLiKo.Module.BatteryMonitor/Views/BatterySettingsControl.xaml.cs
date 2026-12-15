@@ -36,6 +36,7 @@ public sealed class BatteryDeviceCardItem
         Name = displayName;
         KindGlyph = device.KindGlyph;
         MetaText = $"{device.ConnectionVia} · {(device.IsConnected ? "Bağlı" : "Bağlı Değil")}{(isUntracked ? " · (Takip Dışı)" : "")}";
+        if (device.SubBatteries.Count > 0) MetaText += $"\n{device.SubBatteriesText}";
         DisplayPercentText = device.DisplayPercentText;
         ProgressValue = device.Percent ?? 0;
 
@@ -147,8 +148,14 @@ public partial class BatterySettingsControl : WpfUserControl
     {
         _isLoading = true;
 
-        TaskbarWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
-        ShowOnAllMonitorsCheck.IsChecked = _settings.ShowOnAllMonitors;
+        AsiLiKo.Contracts.TaskbarScreens.FillChecks(ScreensPanel, _settings.ShowTaskbarWidget, _settings.WidgetScreens, _settings.ShowOnAllMonitors, screens =>
+        {
+            if (_isLoading) return;
+            _settings.WidgetScreens = screens; // hiçbiri seçili değilse widget kapalı
+            _settings.ShowTaskbarWidget = screens.Count > 0;
+            _settings.ShowOnAllMonitors = false;
+            _onSettingsChanged?.Invoke();
+        });
 
         PollIntervalSlider.Value = _settings.PollIntervalSeconds;
         PollIntervalLabel.Text = $"Yenileme Sıklığı: {_settings.PollIntervalSeconds} sn";
@@ -362,8 +369,6 @@ public partial class BatterySettingsControl : WpfUserControl
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (_isLoading) return;
-        _settings.ShowTaskbarWidget = TaskbarWidgetCheck.IsChecked == true;
-        _settings.ShowOnAllMonitors = ShowOnAllMonitorsCheck.IsChecked == true;
         _settings.EnableLowBatteryNotifications = NotificationsCheck.IsChecked == true;
         _settings.NotifyBatteryFull = BatteryFullNotifyCheck.IsChecked == true;
         _settings.ShowDisconnectedDevices = ShowDisconnectedCheck.IsChecked == true;

@@ -566,9 +566,10 @@
 
     <!-- ── Genel Koyu Tema ToolTip Stili ─────────────────────────────────── -->
     <Style TargetType="ToolTip">
-        <Setter Property="Background" Value="#1E1E28"/>
-        <Setter Property="Foreground" Value="#EEEEF5"/>
-        <Setter Property="BorderBrush" Value="#35354A"/>
+        <!-- Tema renkleri: açık temada da okunur (içerideki yazı tema rengini kullanıyor) -->
+        <Setter Property="Background" Value="{DynamicResource BrushBg2}"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrushText0}"/>
+        <Setter Property="BorderBrush" Value="{DynamicResource BrushBorder2}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="FontFamily" Value="{StaticResource FontPrimary}"/>
         <Setter Property="FontSize" Value="11.5"/>

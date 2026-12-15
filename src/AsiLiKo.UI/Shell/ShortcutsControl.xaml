@@ -26,7 +26,7 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="{Binding IconGlyph}" FontFamily="Segoe MDL2 Assets" FontSize="15"
-                                           Foreground="{StaticResource BrushAccentHover}"
+                                           Foreground="{Binding IconBrush}"
                                            VerticalAlignment="Center" Margin="0,0,10,0"/>
                                 <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
                                            FontWeight="SemiBold" FontSize="{StaticResource FontSizeMD}"

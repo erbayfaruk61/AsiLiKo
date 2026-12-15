@@ -117,8 +117,9 @@ public partial class MainShellWindow : Window
         // Header durumunu detay sayfasına uyarla
         BackBtn.Visibility = Visibility.Visible;
         HeaderLogoImage.Visibility = Visibility.Collapsed;
-        HeaderIconBorder.Background = (WpfBrush)FindResource("BrushAccentGlow");
+        HeaderIconBorder.Background = ModuleVisuals.BackgroundBrush(mod);
         HeaderIconGlyph.Visibility = Visibility.Visible;
+        HeaderIconGlyph.Foreground = ModuleVisuals.IconBrush(mod);
         HeaderIconGlyph.Text = mod.IconGlyph;
         HeaderTitleText.Text = mod.DisplayName;
         SubtitleText.Text = mod.Description;
@@ -139,6 +140,7 @@ public partial class MainShellWindow : Window
         HeaderLogoImage.Visibility = Visibility.Collapsed;
         HeaderIconBorder.Background = (WpfBrush)FindResource("BrushAccentGlow");
         HeaderIconGlyph.Visibility = Visibility.Visible;
+        HeaderIconGlyph.Foreground = (WpfBrush)FindResource("BrushAccent");
         HeaderIconGlyph.Text = "\uE713";
         HeaderTitleText.Text = "Genel Ayarlar";
         SubtitleText.Text = "Sistem başlangıcı ve modül tercihleri";
@@ -157,6 +159,7 @@ public partial class MainShellWindow : Window
         HeaderLogoImage.Visibility = Visibility.Collapsed;
         HeaderIconBorder.Background = (WpfBrush)FindResource("BrushAccentGlow");
         HeaderIconGlyph.Visibility = Visibility.Visible;
+        HeaderIconGlyph.Foreground = (WpfBrush)FindResource("BrushAccent");
         HeaderIconGlyph.Text = "\uE765";
         HeaderTitleText.Text = "Klavye Kısayolları";
         SubtitleText.Text = "Tüm araçların kısayolları";
@@ -233,15 +236,14 @@ public partial class MainShellWindow : Window
             .Where(m => enabledIds.Contains(m.Id))
             .Select(m =>
             {
-                var (iconBrush, bgBrush) = GetModuleIconBrushes(m.Id);
                 return new ModuleCardVm
                 {
                     Id = m.Id,
                     DisplayName = m.DisplayName,
                     Description = m.Description,
                     IconGlyph = m.IconGlyph,
-                    IconBrush = iconBrush,
-                    IconBgBrush = bgBrush,
+                    IconBrush = ModuleVisuals.IconBrush(m),
+                    IconBgBrush = ModuleVisuals.BackgroundBrush(m),
                     StatusBrush = m.IsRunning ? BrushRunning : BrushStopped
                 };
             }).ToList();
@@ -254,37 +256,6 @@ public partial class MainShellWindow : Window
                 ? $"{cards.Count(c => c.StatusBrush == BrushRunning)} aktif modül"
                 : "Modüler Masaüstü Araçları";
         }
-    }
-
-    private static (WpfBrush IconBrush, WpfBrush BgBrush) GetModuleIconBrushes(string moduleId)
-    {
-        return moduleId switch
-        {
-            "battery-monitor" => (
-                new WpfSolidBrush(WpfColor.FromRgb(0x34, 0xD3, 0x99)), // Zümrüt Yeşil
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x34, 0xD3, 0x99))
-            ),
-            "system-monitor" => (
-                new WpfSolidBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8)), // Canlı Cyan / Mavi
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x38, 0xBD, 0xF8))
-            ),
-            "screen-capture" => (
-                new WpfSolidBrush(WpfColor.FromRgb(0xFB, 0xBF, 0x24)), // Sıcak Kehribar Sarı
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0xFB, 0xBF, 0x24))
-            ),
-            "window-manager" => (
-                new WpfSolidBrush(WpfColor.FromRgb(0x81, 0x8C, 0xF8)), // İndigo / Mor
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x81, 0x8C, 0xF8))
-            ),
-            "ring" or "filee" => (
-                new WpfSolidBrush(WpfColor.FromRgb(0x38, 0xBD, 0xF8)), // Açık Gökyüzü Mavisi
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x38, 0xBD, 0xF8))
-            ),
-            _ => (
-                new WpfSolidBrush(WpfColor.FromRgb(0x5E, 0x6A, 0xD2)),
-                new WpfSolidBrush(WpfColor.FromArgb(0x28, 0x5E, 0x6A, 0xD2))
-            )
-        };
     }
 
     // ── Event Handlers ───────────────────────────────────────────────────────

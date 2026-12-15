@@ -16,7 +16,9 @@ public sealed class BatteryMonitorSettings
     public bool ShowDisconnectedDevices { get; set; } = false;
     public bool RememberLastCharge { get; set; } = true;
     public bool ShowTaskbarWidget { get; set; } = true;
-    public bool ShowOnAllMonitors { get; set; } = false;
+    public bool ShowOnAllMonitors { get; set; } = false; // eski ayar; WidgetScreens boşken kullanılır
+    /// <summary>Widget'ın gösterileceği ekranlar. Boşsa varsayılan: ana ekran; ShowTaskbarWidget kapalıysa hiçbiri.</summary>
+    public List<string> WidgetScreens { get; set; } = [];
 
     public EnabledReaderFlags EnabledReaders { get; set; } = new();
 

@@ -194,6 +194,18 @@ public partial class RingSettingsControl : UserControl
             using var proc = System.Diagnostics.Process.GetProcessById((int)pid);
             string procExe = $"{proc.ProcessName}.exe";
 
+            // Bildirimle sor; tıklanırsa (onay) istisnalara ekle
+            AsiLiKo.Contracts.NotificationHub.ShowClickableInfo("Uygulama bulundu",
+                $"{procExe} — Ring istisnalarına eklemek için tıklayın.",
+                () => Dispatcher.Invoke(() => AddExcluded(procExe)), 8000);
+        }
+        catch { }
+    }
+
+    private void AddExcluded(string procExe)
+    {
+        try
+        {
             var items = ExcludedProcessesBox.Text
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .ToList();

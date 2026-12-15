@@ -120,6 +120,7 @@
                                                        Foreground="{DynamicResource BrushText0}"
                                                        TextTrimming="CharacterEllipsis"/>
                                             <TextBlock Text="{Binding MetaText}"
+                                                       TextWrapping="Wrap"
                                                        FontSize="11"
                                                        Foreground="{DynamicResource BrushText2}"
                                                        Margin="0,2,0,0"/>
@@ -226,16 +227,8 @@
                                Margin="0,0,0,12"/>
 
                     <!-- Görev Çubuğu Widget Gösterimi -->
-                    <CheckBox x:Name="TaskbarWidgetCheck"
-                              Content="Görev çubuğu pil widget'ını göster"
-                              Margin="0,0,0,10"
-                              Click="SettingCheck_Changed"/>
-
-                    <!-- Tüm Monitörlerde Gösterim -->
-                    <CheckBox x:Name="ShowOnAllMonitorsCheck"
-                              Content="Pil widget'ını tüm monitörlerin görev çubuğunda göster"
-                              Margin="0,0,0,10"
-                              Click="SettingCheck_Changed"/>
+                    <TextBlock Text="Görev çubuğunda pil widget'ının gösterileceği ekranlar" Foreground="{DynamicResource BrushText0}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                    <StackPanel x:Name="ScreensPanel" Margin="0,0,0,10"/>
 
                     <!-- Yenileme Sıklığı -->
                     <TextBlock x:Name="PollIntervalLabel"

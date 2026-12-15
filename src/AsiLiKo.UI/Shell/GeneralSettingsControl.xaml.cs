@@ -12,6 +12,8 @@ public sealed class ModuleToggleVm
     public required string DisplayName { get; init; }
     public required string Description { get; init; }
     public required string IconGlyph { get; init; }
+    public required System.Windows.Media.Brush IconBrush { get; init; }
+    public required System.Windows.Media.Brush IconBgBrush { get; init; }
     public required bool IsEnabled { get; set; }
 }
 
@@ -43,6 +45,8 @@ public partial class GeneralSettingsControl : WpfUserControl
             DisplayName = m.DisplayName,
             Description = m.Description,
             IconGlyph = m.IconGlyph,
+            IconBrush = ModuleVisuals.IconBrush(m),
+            IconBgBrush = ModuleVisuals.BackgroundBrush(m),
             IsEnabled = _settings.Global.EnabledModuleIds.Contains(m.Id)
         }).ToList();
 

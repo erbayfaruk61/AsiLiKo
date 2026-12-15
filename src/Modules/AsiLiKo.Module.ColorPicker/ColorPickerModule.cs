@@ -22,7 +22,8 @@ public sealed class ColorPickerModule : IAsilikoModule
         "HEX, RGB veya HSL biçiminde kopyalama; son 18 rengin geçmişi"
     ];
     public string Version     => "1.0.0";
-    public string IconGlyph   => ""; // Segoe MDL2: Eyedropper
+    public string IconGlyph   => "\uEF3C"; // Segoe MDL2: Eyedropper
+    public string AccentColor => "#FB923C";
 
     private ColorPickerSettings _settings = new();
     private SettingsManager? _settingsManager;

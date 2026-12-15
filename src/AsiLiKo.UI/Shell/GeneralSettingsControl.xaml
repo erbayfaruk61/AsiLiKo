@@ -137,18 +137,23 @@
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="Auto"/>
                                     </Grid.ColumnDefinitions>
-                                    <TextBlock Text="{Binding IconGlyph}"
-                                               FontFamily="Segoe MDL2 Assets"
-                                               FontSize="16"
-                                               Foreground="{StaticResource BrushAccent}"
-                                               VerticalAlignment="Center"
-                                               Margin="0,0,12,0"/>
+                                    <Border Width="32" Height="32" CornerRadius="8" Background="{Binding IconBgBrush}"
+                                            VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <TextBlock Text="{Binding IconGlyph}"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="15"
+                                                   Foreground="{Binding IconBrush}"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"/>
+                                    </Border>
                                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                                         <TextBlock Text="{Binding DisplayName}"
                                                    FontWeight="SemiBold"
                                                    FontSize="13"
                                                    Foreground="{StaticResource BrushText0}"/>
                                         <TextBlock Text="{Binding Description}"
+                                                   TextWrapping="Wrap"
+                                                   Margin="0,2,8,0"
                                                    FontSize="11"
                                                    Foreground="{StaticResource BrushText2}"/>
                                     </StackPanel>

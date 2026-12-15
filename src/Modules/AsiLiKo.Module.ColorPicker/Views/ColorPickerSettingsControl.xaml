@@ -12,8 +12,8 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource BrushAccentGlow}" Margin="0,0,14,0">
-                    <TextBlock Text="&#xEF3C;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{DynamicResource BrushAccent}"
+                <Border Width="48" Height="48" CornerRadius="24" Background="#28FB923C" Margin="0,0,14,0">
+                    <TextBlock Text="&#xEF3C;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="#FB923C"
                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">

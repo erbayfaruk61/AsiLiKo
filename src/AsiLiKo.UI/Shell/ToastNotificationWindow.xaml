@@ -13,8 +13,8 @@
 
     <Border x:Name="RootBorder"
             Margin="10"
-            Background="#1E1E24"
-            BorderBrush="#33FFFFFF"
+            Background="{DynamicResource BrushBg2}"
+            BorderBrush="{DynamicResource BrushBorder2}"
             BorderThickness="1"
             CornerRadius="12"
             Padding="14,12">
@@ -48,7 +48,7 @@
                            Text="AsiLiKo"
                            FontSize="13"
                            FontWeight="SemiBold"
-                           Foreground="#F4F4F5"
+                           Foreground="{DynamicResource BrushText0}"
                            TextTrimming="CharacterEllipsis"
                            VerticalAlignment="Center"/>
 
@@ -59,7 +59,7 @@
                         Width="22" Height="22"
                         Background="Transparent"
                         BorderThickness="0"
-                        Foreground="#A1A1AA"
+                        Foreground="{DynamicResource BrushText1}"
                         Cursor="Hand"
                         Click="CloseButton_Click"
                         VerticalAlignment="Center"><TextBlock Text="&#xE711;" FontFamily="Segoe MDL2 Assets" HorizontalAlignment="Center" VerticalAlignment="Center"/></Button>
@@ -74,7 +74,7 @@
                 <TextBlock x:Name="MessageText"
                            Text=""
                            FontSize="12"
-                           Foreground="#D4D4D8"
+                           Foreground="{DynamicResource BrushText0}"
                            TextWrapping="Wrap"
                            LineHeight="17"/>
             </Border>

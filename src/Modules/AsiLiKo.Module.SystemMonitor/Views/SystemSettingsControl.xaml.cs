@@ -27,8 +27,7 @@ public partial class SystemSettingsControl : WpfUserControl
         InitializeComponent();
 
         _isLoading = true;
-        ShowWidgetCheck.IsChecked = _settings.ShowTaskbarWidget;
-        ShowAllMonitorsCheck.IsChecked = _settings.ShowOnAllMonitors;
+        LoadScreens();
         ShowCpuTempCheck.IsChecked = _settings.ShowCpuTemp;
         ShowGpuTempCheck.IsChecked = _settings.ShowGpuTemp;
         ShowPingCheck.IsChecked = _settings.ShowPing;
@@ -103,11 +102,20 @@ public partial class SystemSettingsControl : WpfUserControl
         GpuTempText.Text = m.GpuTemperatureC.HasValue ? $"{m.GpuTemperatureC.Value} °C" : "-- °C";
     }
 
+    /// <summary>Görev çubuğu olan her ekran için bir onay kutusu; hiçbiri seçili değilse widget kapalı.</summary>
+    private void LoadScreens() =>
+        AsiLiKo.Contracts.TaskbarScreens.FillChecks(ScreensPanel, _settings.ShowTaskbarWidget, _settings.WidgetScreens, _settings.ShowOnAllMonitors, screens =>
+        {
+            if (_isLoading) return;
+            _settings.WidgetScreens = screens;
+            _settings.ShowTaskbarWidget = screens.Count > 0;
+            _settings.ShowOnAllMonitors = false; // yeni seçim eski ayarın yerini aldı
+            _onSettingsChanged?.Invoke();
+        });
+
     private void SettingCheck_Changed(object sender, RoutedEventArgs e)
     {
         if (_isLoading) return;
-        _settings.ShowTaskbarWidget = ShowWidgetCheck.IsChecked == true;
-        _settings.ShowOnAllMonitors = ShowAllMonitorsCheck.IsChecked == true;
         _settings.ShowCpuTemp = ShowCpuTempCheck.IsChecked == true;
         _settings.ShowGpuTemp = ShowGpuTempCheck.IsChecked == true;
         _settings.ShowPing = ShowPingCheck.IsChecked == true;

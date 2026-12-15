@@ -41,10 +41,16 @@ public static class RingCommandLine
             var outputs = await new FileConvertService().ConvertAsync(sources, action,
                 new RingConvertOptions(settings.Quality, settings.PdfDpi, targetDir));
             log($"--convert {action}: {string.Join(" | ", outputs)}");
+            if (outputs.Count > 0)
+            {
+                notifier?.ShowInfo("AsiLiKo", $"{System.IO.Path.GetFileName(outputs[0])} hazır.");
+                DonutOverlayWindow.OpenInExplorer(outputs[0]); // sağ tıkla çalıştırıldı: sonucu göster
+            }
         }
         catch (Exception ex)
         {
             log($"--convert {action} HATA: {ex}");
+            notifier?.ShowError("AsiLiKo", ex.Message);
         }
         done();
     }

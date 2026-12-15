@@ -24,7 +24,8 @@ public sealed class RingModule : IAsilikoModule
         "Markdown, HTML ve TXT dönüşümleri; arşiv açma ve ZIP paketleme"
     ];
     public string Version     => "0.2.0";
-    public string IconGlyph   => "\uE8B7"; // Segoe MDL2: File / Format converter
+    public string IconGlyph   => "\uE895"; // Segoe MDL2: Sync (dönüştürme)
+    public string AccentColor => "#F472B6";
 
     private bool _isRunning;
     public bool IsRunning => _isRunning;
@@ -42,12 +43,16 @@ public sealed class RingModule : IAsilikoModule
         _notifier = (INotificationService?)services.GetService(typeof(INotificationService));
 
         _triggerService = new RingTriggerService(_settings, _notifier);
+        // Sağ tık menüsü AsiLiKo kapalıyken de çalışır; yalnızca Ring açıkken (StartAsync) kaydedilir
+        ExplorerContextMenu.Unregister();
         return Task.CompletedTask;
     }
 
     public Task StartAsync(CancellationToken ct = default)
     {
         if (_isRunning) return Task.CompletedTask;
+
+        if (Environment.ProcessPath is { } exe) ExplorerContextMenu.Register(exe);
 
         // Yönetici modunda çalışıyorsak Windows UIPI engeli (kırmızı blok) olmaması için
         // Explorer token'ı ile normal yetkili (Medium Integrity) --ring-helper sürecini başlat.

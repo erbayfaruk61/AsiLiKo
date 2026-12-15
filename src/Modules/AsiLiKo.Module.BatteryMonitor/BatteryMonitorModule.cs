@@ -27,7 +27,8 @@ public sealed class BatteryMonitorModule : IAsilikoModule
         "Düşük pil ve şarj tamamlandı bildirimleri"
     ];
     public string Version     => "1.0.0";
-    public string IconGlyph   => "\uEC02"; // Segoe MDL2: Battery
+    public string IconGlyph   => "\uEBA7"; // Segoe MDL2: Battery
+    public string AccentColor => "#34D399";
 
     private BatteryMonitorService? _service;
     private BatteryMonitorSettings _settings = new();

@@ -101,8 +101,8 @@
                            Foreground="{DynamicResource BrushText0}"
                            Margin="0,0,0,12"/>
 
-                <CheckBox x:Name="ShowWidgetCheck" Content="Görev çubuğunda CPU/RAM/Ağ widget'ını göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
-                <CheckBox x:Name="ShowAllMonitorsCheck" Content="Widget'ı tüm monitörlerin görev çubuğunda göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
+                <TextBlock Text="Görev çubuğunda CPU/RAM/Ağ widget'ının gösterileceği ekranlar" Foreground="{DynamicResource BrushText0}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+                <StackPanel x:Name="ScreensPanel" Margin="0,0,0,10"/>
                 <CheckBox x:Name="ShowCpuTempCheck" Content="İşlemci (CPU) sıcaklığını widget'ta göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowGpuTempCheck" Content="Ekran Kartı (GPU) sıcaklığını widget'ta göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>
                 <CheckBox x:Name="ShowPingCheck" Content="Google DNS ping gecikmesini göster" Margin="0,0,0,10" Click="SettingCheck_Changed"/>

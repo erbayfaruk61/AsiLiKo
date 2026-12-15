@@ -10,18 +10,18 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/erbayfaruk61/asiliko/releases/latest"><img src="https://img.shields.io/github/v/release/erbayfaruk61/asiliko?style=for-the-badge&logo=github&label=S%C3%BCr%C3%BCm&color=5E6AD2" alt="Son sürüm" /></a>
-  <a href="https://github.com/erbayfaruk61/asiliko/releases"><img src="https://img.shields.io/github/downloads/erbayfaruk61/asiliko/total?style=for-the-badge&label=%C4%B0ndirme&color=10B981" alt="İndirme sayısı" /></a>
+  <a href="https://github.com/erbayfaruk61/AsiLiKo/releases/latest"><img src="https://img.shields.io/github/v/release/erbayfaruk61/AsiLiKo?style=for-the-badge&logo=github&label=S%C3%BCr%C3%BCm&color=5E6AD2" alt="Son sürüm" /></a>
+  <a href="https://github.com/erbayfaruk61/AsiLiKo/releases"><img src="https://img.shields.io/github/downloads/erbayfaruk61/AsiLiKo/total?style=for-the-badge&label=%C4%B0ndirme&color=10B981" alt="İndirme sayısı" /></a>
   <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 ve 11" />
   <img src="https://img.shields.io/badge/.NET-9-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 9" />
 </p>
 
 <p align="center">
-  <a href="https://github.com/erbayfaruk61/asiliko/releases/latest/download/AsiLiKo-win-x64.exe">
+  <a href="https://github.com/erbayfaruk61/AsiLiKo/releases/latest/download/AsiLiKo-win-x64.exe">
     <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Hemen%20%C4%B0ndir-AsiLiKo--win--x64.exe-5E6AD2?style=for-the-badge&logo=windows&logoColor=white" height="44" alt="AsiLiKo'yu indir" />
   </a>
   &nbsp;
-  <a href="https://github.com/erbayfaruk61/asiliko/releases">
+  <a href="https://github.com/erbayfaruk61/AsiLiKo/releases">
     <img src="https://img.shields.io/badge/T%C3%BCm%20S%C3%BCr%C3%BCmler-Releases-27272F?style=for-the-badge&logo=github&logoColor=white" height="44" alt="Tüm sürümler" />
   </a>
 </p>
@@ -50,7 +50,7 @@
 
 ## 📥 Kurulum
 
-1. **[AsiLiKo-win-x64.exe](https://github.com/erbayfaruk61/asiliko/releases/latest/download/AsiLiKo-win-x64.exe)** dosyasını indirin.
+1. **[AsiLiKo-win-x64.exe](https://github.com/erbayfaruk61/AsiLiKo/releases/latest/download/AsiLiKo-win-x64.exe)** dosyasını indirin.
 2. Kalıcı bir klasöre koyup çalıştırın (ör. `D:\Araçlar\AsiLiKo.exe`).
 3. Açılan **kurulum sihirbazında** her aracın ne işe yaradığını okuyup kullanacaklarınızı seçin. Sihirbaz masaüstüne ve Başlat menüsüne kısayol ekler.
 
@@ -90,6 +90,8 @@ Bir dosyayı sürüklerken **Shift**'e basın: imlecin etrafında bir halka aç�
 | *Arka yüz:* **Uzun** | Bütün sayfaları alt alta tek bir uzun PNG yapar |
 | *Arka yüz:* **Kapak** | İlk sayfayı JPG olarak kaydeder |
 
+PDF dosyalarına Dosya Gezgini'nde **sağ tıklayınca** da "AsiLiKo" altında *Sayfa düzenleyicide aç*, *JPG'ye çevir* ve *Sayfalara ayır* çıkar (Windows 11'de "Diğer seçenekleri göster" altında).
+
 Sayfa işlemleri kayıpsızdır: içerik yeniden sıkıştırılmaz, yazılar seçilebilir kalır. Görsele çevirme çözünürlüğü (96–300 DPI) ayarlardan seçilir.
 
 <p align="center">
@@ -121,23 +123,25 @@ Sayfa işlemleri kayıpsızdır: içerik yeniden sıkıştırılmaz, yazılar se
 | `Alt + PrintScreen` | Aktif pencere |
 | `Shift + PrintScreen` | Seçilen bölgedeki metni okuyup panoya kopyalar (OCR) |
 
-Görüntüler kalem, şekil, mozaik ve kırpma araçlarıyla düzenlenebilir ya da her zaman üstte duran bir pencere olarak ekrana sabitlenebilir. Kısayollar ayarlardan değiştirilebilir.
+Görüntüler kalem, şekil, mozaik ve kırpma araçlarıyla düzenlenebilir; düzenleyicideki **Metin Oku** ile yalnızca sürükleyerek seçtiğiniz alanın metni okunur ya da her zaman üstte duran bir pencere olarak ekrana sabitlenebilir. Kısayollar ayarlardan değiştirilebilir.
 
 ### 🎨 Renk Seçici
 `Win + Shift + C` ile ekranda büyüteçli bir damlalık açılır; tıkladığınız noktanın rengi panoya kopyalanır.
+- Kısayol başka bir programda kullanılıyorsa boş bir kısayola kendiliğinden geçer ve bildirir
 - **Ok tuşları** imleci 1 piksel (Shift ile 10) kaydırır, **tekerlek** yakınlaştırır, **Esc** iptal eder
 - Kopyalama biçimi: `#1E90FF`, `1E90FF`, `rgb(30, 144, 255)` veya `hsl(210, 100%, 56%)`
 - Son 18 renk ayar sayfasında saklanır; tıklayınca tekrar kopyalanır
 
 ### 📊 Sistem İzleyici
-Görev çubuğunda canlı CPU, RAM, ağ hızı, ping ve CPU/GPU sıcaklığı. Yüksek kullanım ve sıcaklık için uyarılar. Tam ekran oyun ve videolarda kendini gizler.
+Görev çubuğunda canlı CPU, RAM, ağ hızı, ping ve CPU/GPU sıcaklığı. Yüksek kullanım ve sıcaklık için uyarılar. Tam ekran oyun ve videolarda kendini gizler. Widget'ın hangi ekranların görev çubuğunda görüneceğini tek tek seçebilirsiniz.
 
 > **CPU sıcaklığı:** Windows CPU sıcaklığını yalnızca yönetici yetkili bir sürücüyle okutur. Ayarlardaki **Etkinleştir** düğmesi bir kez yönetici onayı ister; imzalı [PawnIO](https://github.com/namazso/PawnIO) sürücüsünü kurar ve oturum açılınca çalışan küçük bir sensör yardımcısı ekler. Yardımcı yalnızca sensörleri okur ve AsiLiKo kapanınca kapanır.
 
 ### 🔋 Kablosuz Pil İzleyici
 Bluetooth, BLE ve 2.4 GHz alıcılı fare, klavye, kulaklık ve kumandaların pil seviyesini görev çubuğunda gösterir; düşük pil ve şarj tamamlandı bildirimleri verir.
-- **Marka desteği:** Logitech, Razer, Corsair, SteelSeries, HyperX, Xbox, PlayStation
+- **Marka desteği:** Logitech, Razer, Corsair, SteelSeries, HyperX, Xbox, PlayStation, **Huawei/Honor** (FreeBuds: sol, sağ ve kutu ayrı ayrı)
 - **Standart HID:** Pil seviyesini HID standardıyla bildiren diğer markalar da otomatik okunur
+- Widget'ın gösterileceği ekranlar ayarlardan seçilir
 - **Cihaz Tanılama:** Bağlı cihazları ve pil bilgisi gönderip göndermediklerini listeler; rapor tek tuşla kopyalanır
 
 > Bazı markasız 2.4 GHz cihazlar pil bilgisini bilgisayara hiç göndermez; bunları hiçbir yazılım okuyamaz.
@@ -149,9 +153,12 @@ Bluetooth, BLE ve 2.4 GHz alıcılı fare, klavye, kulaklık ve kumandaların pi
 | `Alt + Fare Tekerleği` | Pencere saydamlığı (ayarlardan açılır) |
 | `Alt + Orta Tık` | Pencereyi her zaman üstte sabitler (ayarlardan açılır) |
 
+İstemediğiniz uygulamalar istisnalara eklenebilir: **Pencere Bul**'a basıp 3 saniye içinde uygulamanın üzerine gelin; çıkan bildirime tıklarsanız istisnalara eklenir. Ring istisnalarında da aynısı geçerli.
+
 ### ⚙️ Ortak özellikler
 - Ana ekrandan kurulum sihirbazı, kısayol listesi, güncelleme denetimi ve klasörlere hızlı erişim
 - Tepsi menüsünden tüm araçları tek tıkla duraklatma
+- Windows bildirimleri yerine AsiLiKo'nun kendi, temaya uyan bildirimleri
 - Tam ekran oyun/filmde ve Uzak Masaüstü oturumunda göstergeleri otomatik gizleme
 - Koyu, açık veya Windows'u izleyen tema; klavyeyle tam gezinme
 
