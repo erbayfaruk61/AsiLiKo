@@ -38,6 +38,7 @@ public sealed class RingTriggerService : IDisposable
         _hook.KeyReleased += Hook_KeyReleased;
         _hook.MouseDragged += Hook_MouseDragged;
         _hook.MouseReleased += Hook_MouseReleased;
+        _hook.MouseWheel += Hook_MouseWheel;
 
         _hook.RunAsync();
     }
@@ -50,6 +51,7 @@ public sealed class RingTriggerService : IDisposable
             _hook.KeyReleased -= Hook_KeyReleased;
             _hook.MouseDragged -= Hook_MouseDragged;
             _hook.MouseReleased -= Hook_MouseReleased;
+            _hook.MouseWheel -= Hook_MouseWheel;
             _hook.Dispose();
             _hook = null;
         }
@@ -67,6 +69,14 @@ public sealed class RingTriggerService : IDisposable
     private void Hook_KeyPressed(object? sender, KeyboardHookEventArgs e)
     {
         if (!_settings.IsEnabled) return;
+
+        // Halka açıkken Tab: arka yüzdeki araçlara geç (tuş, sürüklenen pencereye iletilmez)
+        if (e.Data.KeyCode == KeyCode.VcTab && _overlayVisibleOrRequested && _isDragging)
+        {
+            e.SuppressEvent = true;
+            RequestFlip();
+            return;
+        }
 
         if (IsTriggerKey(e.Data.KeyCode))
         {
@@ -126,6 +136,27 @@ public sealed class RingTriggerService : IDisposable
         });
     }
 
+    private DateTime _lastWheelFlip = DateTime.MinValue;
+
+    private void Hook_MouseWheel(object? sender, MouseWheelHookEventArgs e)
+    {
+        if (!_overlayVisibleOrRequested || !_isDragging) return;
+
+        // Halka açıkken tekerlek sayfayı kaydırmasın, halkayı çevirsin
+        e.SuppressEvent = true;
+        if ((DateTime.UtcNow - _lastWheelFlip).TotalMilliseconds < 250) return;
+        _lastWheelFlip = DateTime.UtcNow;
+        RequestFlip();
+    }
+
+    private void RequestFlip()
+    {
+        Application.Current?.Dispatcher.BeginInvoke(() =>
+        {
+            if (_overlayWindow is { CanFlip: true }) _overlayWindow.Flip();
+        });
+    }
+
     private void ShowOverlayAtCursor(Point? pos = null)
     {
         if (_overlayVisibleOrRequested) return;
@@ -135,7 +166,7 @@ public sealed class RingTriggerService : IDisposable
 
         Application.Current?.Dispatcher.BeginInvoke(() =>
         {
-            if (_overlayWindow is null || _overlayWindow.IsVisible) return;
+            if (_overlayWindow is null || _overlayWindow.IsVisible || _overlayWindow.IsBusy) return;
             _overlayWindow.ShowAtCursor(pos);
         });
     }

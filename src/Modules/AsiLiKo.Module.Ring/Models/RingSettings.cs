@@ -15,6 +15,11 @@ public sealed class RingSettings
     public int Quality { get; set; } = 85;
 
     /// <summary>
+    /// PDF sayfaları görsele çevrilirken kullanılacak çözünürlük (DPI)
+    /// </summary>
+    public int PdfDpi { get; set; } = 150;
+
+    /// <summary>
     /// Dönüştürülen dosyayı orijinal dosyanın yanına mı kaydetsin?
     /// </summary>
     public bool SaveNextToOriginal { get; set; } = true;

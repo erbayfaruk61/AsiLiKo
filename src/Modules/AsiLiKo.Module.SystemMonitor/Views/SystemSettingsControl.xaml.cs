@@ -54,6 +54,7 @@ public partial class SystemSettingsControl : WpfUserControl
 
         RefreshAdaptersList();
         _isLoading = false;
+        _ = RefreshSensorStatusAsync();
 
         if (_service is not null)
         {
@@ -194,5 +195,58 @@ public partial class SystemSettingsControl : WpfUserControl
             }
             _onSettingsChanged?.Invoke();
         }
+    }
+
+    // ── Gerçek CPU sıcaklığı kurulumu ─────────────────────────────────────
+
+    private bool _sensorInstalled;
+
+    private async Task RefreshSensorStatusAsync()
+    {
+        var (available, pawnIo, task) = await Task.Run(() =>
+            (HardwareMonitorHelper.IsCpuTemperatureAvailable(), CpuSensorHelper.IsPawnIoInstalled(), CpuSensorHelper.IsTaskInstalled()));
+        _sensorInstalled = task;
+
+        if (available)
+        {
+            SensorStatusTitle.Text = "CPU sıcaklığı okunuyor";
+            SensorStatusText.Text = "Sensör yardımcısı çalışıyor. Kaldırırsanız CPU sıcaklığı gösterilmez.";
+            SensorSetupButton.Content = "Kaldır";
+            SensorSetupButton.Style = (Style)FindResource("BtnGhost");
+            SensorSetupButton.Visibility = task ? Visibility.Visible : Visibility.Collapsed;
+        }
+        else if (task)
+        {
+            SensorStatusTitle.Text = "Sensör yardımcısı kurulu ama veri gelmiyor";
+            SensorStatusText.Text = pawnIo
+                ? "Yardımcı başlatılıyor olabilir. Birkaç saniye sonra tekrar bakın; düzelmezse yeniden kurun."
+                : "PawnIO sürücüsü bulunamadı. Yeniden kurmak sürücüyü de kurar.";
+            SensorSetupButton.Content = "Yeniden kur";
+            SensorSetupButton.Style = (Style)FindResource("BtnAccent");
+            SensorSetupButton.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            SensorStatusTitle.Text = "CPU sıcaklığı için kurulum gerekiyor";
+            SensorStatusText.Text = "Windows, CPU sıcaklığını yalnızca yönetici yetkili bir sürücüyle okutur. Tek seferlik kurulum "
+                + (pawnIo ? "" : "imzalı PawnIO sürücüsünü kurar ve ")
+                + "oturum açılınca çalışan küçük bir sensör yardımcısı ekler. Yönetici onayı istenir.";
+            SensorSetupButton.Content = "Etkinleştir";
+            SensorSetupButton.Style = (Style)FindResource("BtnAccent");
+            SensorSetupButton.Visibility = Visibility.Visible;
+        }
+    }
+
+    private async void SensorSetupButton_Click(object sender, RoutedEventArgs e)
+    {
+        SensorSetupButton.IsEnabled = false;
+        SensorStatusText.Text = _sensorInstalled && SensorSetupButton.Content as string == "Kaldır"
+            ? "Kaldırılıyor…"
+            : "Kuruluyor… Yönetici onayı ve gerekirse PawnIO kurulum penceresi açılacak.";
+        bool remove = SensorSetupButton.Content as string == "Kaldır";
+        await CpuSensorHelper.RequestSetupAsync(remove);
+        await Task.Delay(remove ? 500 : 4000); // yardımcının ilk veriyi yazması için
+        SensorSetupButton.IsEnabled = true;
+        await RefreshSensorStatusAsync();
     }
 }

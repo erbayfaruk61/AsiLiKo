@@ -1,0 +1,80 @@
+<UserControl x:Class="AsiLiKo.Module.ColorPicker.Views.ColorPickerSettingsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Foreground="{DynamicResource BrushText0}" Background="Transparent">
+    <StackPanel Margin="4">
+        <!-- Seç -->
+        <Border Background="{DynamicResource BrushBg2}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}" Padding="16" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Border Width="48" Height="48" CornerRadius="24" Background="{DynamicResource BrushAccentGlow}" Margin="0,0,14,0">
+                    <TextBlock Text="&#xEF3C;" FontFamily="Segoe MDL2 Assets" FontSize="22" Foreground="{DynamicResource BrushAccent}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                    <TextBlock Text="Renk Seçici" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource BrushText0}"/>
+                    <TextBlock x:Name="HotkeyHint" FontSize="11.5" Foreground="{DynamicResource BrushText2}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                </StackPanel>
+                <Button Grid.Column="2" Style="{StaticResource BtnAccent}" Click="Pick_Click" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="&#xEF3C;" FontFamily="Segoe MDL2 Assets" FontSize="13" Margin="0,0,7,0" VerticalAlignment="Center" Foreground="White"/>
+                        <TextBlock Text="Şimdi renk seç" Foreground="White"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Ayarlar -->
+        <Border Background="{DynamicResource BrushBg2}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}" Padding="16" Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Seçenekler" FontSize="{DynamicResource FontSizeMD}" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="170"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="Kısayol" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock Text="Başka bir uygulama kullanıyorsa değiştirin" FontSize="10.5" Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                    <ComboBox x:Name="HotkeyCombo" Grid.Column="1" Height="30" SelectionChanged="HotkeyCombo_SelectionChanged">
+                        <ComboBoxItem Content="Win + Shift + C" Tag="Win+Shift+C"/>
+                        <ComboBoxItem Content="Ctrl + Shift + C" Tag="Ctrl+Shift+C"/>
+                        <ComboBoxItem Content="Ctrl + Alt + C" Tag="Ctrl+Alt+C"/>
+                        <ComboBoxItem Content="Ctrl + Shift + X" Tag="Ctrl+Shift+X"/>
+                        <ComboBoxItem Content="Win + Shift + X" Tag="Win+Shift+X"/>
+                    </ComboBox>
+                </Grid>
+                <TextBlock Text="Panoya kopyalanacak biçim" FontSize="12" Foreground="{DynamicResource BrushText1}" Margin="0,0,0,8"/>
+                <WrapPanel>
+                    <RadioButton x:Name="FmtHex" Style="{StaticResource SegmentRadio}" GroupName="Fmt" Content="#1E90FF" Tag="HEX" Margin="0,0,6,6" Checked="Format_Checked"/>
+                    <RadioButton x:Name="FmtHexNoHash" Style="{StaticResource SegmentRadio}" GroupName="Fmt" Content="1E90FF" Tag="HEX_NOHASH" Margin="0,0,6,6" Checked="Format_Checked"/>
+                    <RadioButton x:Name="FmtRgb" Style="{StaticResource SegmentRadio}" GroupName="Fmt" Content="rgb(30, 144, 255)" Tag="RGB" Margin="0,0,6,6" Checked="Format_Checked"/>
+                    <RadioButton x:Name="FmtHsl" Style="{StaticResource SegmentRadio}" GroupName="Fmt" Content="hsl(210, 100%, 56%)" Tag="HSL" Margin="0,0,6,6" Checked="Format_Checked"/>
+                </WrapPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Geçmiş -->
+        <Border Background="{DynamicResource BrushBg2}" BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}" Padding="16">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Style="{StaticResource BtnGhost}" Content="Temizle" Padding="10,4" Click="Clear_Click"/>
+                    <StackPanel>
+                        <TextBlock Text="Son renkler" FontSize="{DynamicResource FontSizeMD}" FontWeight="SemiBold"/>
+                        <TextBlock Text="Tıklayınca seçili biçimde tekrar kopyalanır" FontSize="10.5" Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+                </DockPanel>
+                <TextBlock x:Name="EmptyText" Text="Henüz renk seçilmedi." FontSize="12" Foreground="{DynamicResource BrushText2}"/>
+                <WrapPanel x:Name="HistoryPanel"/>
+            </StackPanel>
+        </Border>
+    </StackPanel>
+</UserControl>

@@ -54,19 +54,14 @@ jobs:
       - name: Rename Artifact
         shell: pwsh
         run: |
-          Rename-Item "dist\AsiLiKo.exe" "AsiLiKo-${{ steps.version.outputs.VERSION }}-win-x64.exe"
+          # Sabit ad: README'deki "latest/download/AsiLiKo-win-x64.exe" bağlantısı her zaman son sürümü indirir
+          Rename-Item "dist\AsiLiKo.exe" "AsiLiKo-win-x64.exe"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "AsiLiKo ${{ github.ref_name }}"
-          body: |
-            ## 🚀 AsiLiKo ${{ github.ref_name }}
-
-            **İndirme:** `AsiLiKo-${{ steps.version.outputs.VERSION }}-win-x64.exe` dosyasını indirip çalıştırın, kurulum gerekmez.
-
-            ---
-            *Değişiklik notları için commit geçmişine bakın.*
-          files: dist/AsiLiKo-${{ steps.version.outputs.VERSION }}-win-x64.exe
+          body_path: RELEASE_NOTES.md
+          files: dist/AsiLiKo-win-x64.exe
           draft: false
           prerelease: false

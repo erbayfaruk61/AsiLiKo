@@ -64,6 +64,49 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        // Ring araçlarını doğrudan çalıştır: --pdf-editor dosya.pdf / --convert İŞLEM dosya…
+        if (AsiLiKo.Module.Ring.Views.RingCommandLine.Handles(e.Args))
+        {
+            var notifier = new RingHelperNotifier();
+            _ = AsiLiKo.Module.Ring.Views.RingCommandLine.RunAsync(e.Args, notifier, Log, async () =>
+            {
+                await Task.Delay(e.Args.Contains("--convert") ? 0 : 4000); // son bildirim görünsün
+                notifier.Dispose();
+                Shutdown();
+            });
+            return;
+        }
+
+        // Gerçek CPU sıcaklığı: yönetici yetkili sensör yardımcısı ve kurulumu
+        if (e.Args.Contains("--sensor-helper"))
+        {
+            new Thread(() =>
+            {
+                AsiLiKo.Module.SystemMonitor.Services.CpuSensorHelper.RunHelperLoop(m => Log($"[Sensör] {m}"));
+                Dispatcher.Invoke(Shutdown);
+            }) { IsBackground = true, Name = "SensorHelper" }.Start();
+            return;
+        }
+        if (e.Args.Contains("--sensor-setup") || e.Args.Contains("--sensor-remove"))
+        {
+            bool remove = e.Args.Contains("--sensor-remove");
+            Task.Run(async () =>
+            {
+                int code = remove
+                    ? AsiLiKo.Module.SystemMonitor.Services.CpuSensorHelper.Remove(m => Log($"[Sensör] {m}"))
+                    : await AsiLiKo.Module.SystemMonitor.Services.CpuSensorHelper.SetupAsync(m => Log($"[Sensör] {m}"));
+                Dispatcher.Invoke(() => Shutdown(code));
+            });
+            return;
+        }
+
+        // README görsellerini üret: AsiLiKo.exe --readme-shots <klasör>
+        if (e.Args.Contains("--readme-shots"))
+        {
+            RunReadmeShots(e.Args);
+            return;
+        }
+
         Log("OnStartup başladı.");
 
         // ── Hata Yakalayıcı ────────────────────────────────────────────────────────
@@ -146,13 +189,21 @@ public partial class App : System.Windows.Application
             _shell.NavigateToModule(systemMonitorModule.Id);
         });
 
+        var colorPickerModule = new AsiLiKo.Module.ColorPicker.ColorPickerModule();
+        colorPickerModule.OpenModuleRequested += () => Dispatcher.Invoke(() =>
+        {
+            if (!_shell.IsVisible) _shell.ToggleOpen();
+            _shell.NavigateToModule(colorPickerModule.Id);
+        });
+
         IAsilikoModule[] modules =
         [
             batteryModule,
             new WindowManagerModule(),
             new ScreenCaptureModule(),
             systemMonitorModule,
-            new AsiLiKo.Module.Ring.RingModule()
+            new AsiLiKo.Module.Ring.RingModule(),
+            colorPickerModule
         ];
 
         loader.ModuleFailed += (mod, ex) =>
@@ -507,11 +558,29 @@ public partial class App : System.Windows.Application
         return i >= 0 && i + 1 < args.Length ? args[i + 1] : null;
     }
 
+    private async void RunReadmeShots(string[] args)
+    {
+        string dir = GetArgValue(args, "--readme-shots") ?? Path.Combine(Environment.CurrentDirectory, "docs", "images");
+        try
+        {
+            ThemeManager.Apply(ThemeManager.Dark);
+            await AsiLiKo.Module.Ring.Views.ReadmeShots.RenderAllAsync(dir);
+            Log($"README görselleri üretildi: {dir}");
+        }
+        catch (Exception ex)
+        {
+            Log($"README görselleri üretilemedi: {ex}");
+            File.WriteAllText(Path.Combine(Path.GetTempPath(), "AsiLiKo_readme_error.txt"), ex.ToString());
+        }
+        Shutdown();
+    }
+
     private void StartRingHelperMode(string[] args)
     {
         Log("Ring Helper (Normal Yetki) modu başlatılıyor...");
 
         var settingsManager = new SettingsManager();
+        ThemeManager.Apply(settingsManager.Global.Theme);
         FullscreenGuard.ExcludeInRemoteDesktop = settingsManager.Global.ExcludeInRemoteDesktop;
         var ringSettings = settingsManager.LoadModuleSettings<AsiLiKo.Module.Ring.Models.RingSettings>("ring");
         var notifier = new RingHelperNotifier();

@@ -8,41 +8,78 @@
         Topmost="True"
         ShowActivated="False"
         ShowInTaskbar="False"
-        Width="310"
-        Height="310"
+        ResizeMode="NoResize"
+        Width="340"
+        Height="340"
         AllowDrop="True"
         DragEnter="Window_DragEnter"
         DragOver="Window_DragOver"
         DragLeave="Window_DragLeave"
         Drop="Window_Drop">
 
-    <Grid Width="310" Height="310">
-        <!-- Dış Gölge Çemberi -->
-        <Ellipse Width="284" Height="284" Fill="#01000000" IsHitTestVisible="False">
+    <Grid x:Name="Root" Width="340" Height="340">
+        <!-- Halkanın oturduğu yarı saydam zemin -->
+        <Ellipse x:Name="Plate" Width="312" Height="312" IsHitTestVisible="False"
+                 RenderTransformOrigin="0.5,0.5">
+            <Ellipse.RenderTransform>
+                <ScaleTransform x:Name="PlateScale" ScaleX="1" ScaleY="1"/>
+            </Ellipse.RenderTransform>
             <Ellipse.Effect>
-                <DropShadowEffect BlurRadius="26" ShadowDepth="0" Color="#000000" Opacity="0.75"/>
+                <DropShadowEffect BlurRadius="28" ShadowDepth="4" Direction="270" Color="#000000" Opacity="0.35"/>
             </Ellipse.Effect>
         </Ellipse>
 
-        <!-- Radyal Pasta Dilimleri Buraya Kodla Çizilir -->
-        <Canvas x:Name="SlicesCanvas" Width="310" Height="310" Background="Transparent"/>
+        <!-- Dilimler kodla çizilir; ön/arka yüz geçişinde yatay olarak çevrilir -->
+        <Canvas x:Name="SlicesCanvas" Width="340" Height="340" IsHitTestVisible="False"
+                RenderTransformOrigin="0.5,0.5">
+            <Canvas.RenderTransform>
+                <ScaleTransform x:Name="FlipScale" ScaleX="1" ScaleY="1"/>
+            </Canvas.RenderTransform>
+        </Canvas>
 
-        <!-- Merkez Dairesi (Cam Efektli Durum Göstergesi) -->
+        <!-- Merkez: dosya bilgisi / seçilen işlem -->
         <Border x:Name="CenterCircle"
-                Width="96"
-                Height="96"
-                CornerRadius="48"
-                Background="#E612121A"
-                BorderBrush="#40FFFFFF"
-                BorderThickness="1.5"
-                HorizontalAlignment="Center"
-                VerticalAlignment="Center"
+                Width="112" Height="112" CornerRadius="56"
+                BorderThickness="1"
+                HorizontalAlignment="Center" VerticalAlignment="Center"
                 IsHitTestVisible="False">
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock x:Name="CenterIconText" Text="&#xE8B7;" FontFamily="Segoe MDL2 Assets" FontSize="20" Foreground="#38BDF8" HorizontalAlignment="Center" Margin="0,0,0,3"/>
-                <TextBlock x:Name="CenterTitleText" Text="BURAYA BIRAK" FontSize="9.5" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
-                <TextBlock x:Name="CenterSubtitleText" Text="Dönüştür" FontSize="9" Foreground="#94A3B8" HorizontalAlignment="Center"/>
-            </StackPanel>
+            <Grid>
+                <StackPanel x:Name="CenterContent" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="8,0">
+                    <TextBlock x:Name="CenterIconText" FontFamily="Segoe MDL2 Assets" FontSize="18"
+                               HorizontalAlignment="Center" Margin="0,0,0,4"/>
+                    <TextBlock x:Name="CenterTitleText" FontSize="13" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="92"/>
+                    <TextBlock x:Name="CenterSubtitleText" FontSize="10"
+                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" MaxWidth="92" Margin="0,1,0,0"/>
+                    <StackPanel x:Name="PageDots" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,6,0,0">
+                        <Ellipse x:Name="DotFront" Width="6" Height="6" Margin="2,0"/>
+                        <Ellipse x:Name="DotBack" Width="6" Height="6" Margin="2,0"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <!-- İlerleme halkası (bırakınca) -->
+                <Grid x:Name="ProgressHost" Visibility="Collapsed">
+                    <Ellipse x:Name="ProgressTrack" Width="92" Height="92" StrokeThickness="6"/>
+                    <Path x:Name="ProgressArc" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                          RenderTransformOrigin="0.5,0.5" Width="112" Height="112">
+                        <Path.RenderTransform>
+                            <RotateTransform x:Name="ProgressSpin" Angle="0"/>
+                        </Path.RenderTransform>
+                    </Path>
+                    <TextBlock x:Name="ProgressText" FontSize="18" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Grid>
+
+                <!-- Sonuç rozeti: tamam / hata -->
+                <Border x:Name="ResultBadge" Width="92" Height="92" CornerRadius="46" Visibility="Collapsed"
+                        RenderTransformOrigin="0.5,0.5">
+                    <Border.RenderTransform>
+                        <ScaleTransform x:Name="ResultScale" ScaleX="1" ScaleY="1"/>
+                    </Border.RenderTransform>
+                    <TextBlock x:Name="ResultGlyph" FontFamily="Segoe MDL2 Assets" FontSize="34" Foreground="White"
+                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                </Border>
+            </Grid>
         </Border>
     </Grid>
 </Window>

@@ -96,6 +96,25 @@
                     </ComboBox>
                 </Grid>
 
+                <!-- PDF görsel çözünürlüğü -->
+                <Grid Margin="0,0,0,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="130"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="PDF'ten görsel çözünürlüğü" FontSize="12" Foreground="{DynamicResource BrushText1}"/>
+                        <TextBlock Text="PDF sayfaları JPG/PNG'ye çevrilirken kullanılır" FontSize="10.5" Foreground="{DynamicResource BrushText2}"/>
+                    </StackPanel>
+
+                    <ComboBox x:Name="PdfDpiCombo" Grid.Column="1" SelectionChanged="PdfDpiCombo_SelectionChanged" Height="30">
+                        <ComboBoxItem Content="96 DPI (Ekran)" Tag="96"/>
+                        <ComboBoxItem Content="150 DPI (Önerilen)" Tag="150" IsSelected="True"/>
+                        <ComboBoxItem Content="200 DPI (Net)" Tag="200"/>
+                        <ComboBoxItem Content="300 DPI (Baskı)" Tag="300"/>
+                    </ComboBox>
+                </Grid>
+
                 <!-- Kayıt Yeri Tercihi -->
                 <Grid Margin="0,0,0,6">
                     <Grid.ColumnDefinitions>

@@ -1,39 +1,119 @@
-# AsiLiKo
+<p align="center">
+  <img src="src/AsiLiKo.UI/Assets/logo.png" alt="AsiLiKo" width="112" height="112" />
+</p>
 
-**AsiLiKo**, Windows 10/11 için küçük ama sık kullanılan araçları tek bir hafif tepsi uygulamasında toplar: dosya dönüştürme, ekran görüntüsü ve metin tanıma (OCR), sistem izleme, kablosuz cihaz pil takibi ve pencere yönetimi.
+<h1 align="center">AsiLiKo</h1>
 
-Her araç ayrı bir modüldür. İlk açılışta hangi araçları kullanacağınızı siz seçersiniz; seçmedikleriniz hiç çalışmaz.
+<p align="center">
+  <strong>Windows için tek tepsi uygulamasında toplanmış küçük ama her gün kullanılan araçlar.</strong><br>
+  Sürükle-bırak dosya dönüştürme ve PDF düzenleme · ekran görüntüsü ve metin tanıma · renk seçici · sistem izleme · kablosuz cihaz pilleri · pencere yönetimi
+</p>
+
+<p align="center">
+  <a href="https://github.com/erbayfaruk61/asiliko/releases/latest"><img src="https://img.shields.io/github/v/release/erbayfaruk61/asiliko?style=for-the-badge&logo=github&label=S%C3%BCr%C3%BCm&color=5E6AD2" alt="Son sürüm" /></a>
+  <a href="https://github.com/erbayfaruk61/asiliko/releases"><img src="https://img.shields.io/github/downloads/erbayfaruk61/asiliko/total?style=for-the-badge&label=%C4%B0ndirme&color=10B981" alt="İndirme sayısı" /></a>
+  <img src="https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6?style=for-the-badge&logo=windows&logoColor=white" alt="Windows 10 ve 11" />
+  <img src="https://img.shields.io/badge/.NET-9-512BD4?style=for-the-badge&logo=dotnet&logoColor=white" alt=".NET 9" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/erbayfaruk61/asiliko/releases/latest/download/AsiLiKo-win-x64.exe">
+    <img src="https://img.shields.io/badge/%E2%AC%87%EF%B8%8F%20Hemen%20%C4%B0ndir-AsiLiKo--win--x64.exe-5E6AD2?style=for-the-badge&logo=windows&logoColor=white" height="44" alt="AsiLiKo'yu indir" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/erbayfaruk61/asiliko/releases">
+    <img src="https://img.shields.io/badge/T%C3%BCm%20S%C3%BCr%C3%BCmler-Releases-27272F?style=for-the-badge&logo=github&logoColor=white" height="44" alt="Tüm sürümler" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Kurulum gerekmez · Tek dosya · İnternetsiz çalışır · Kendini otomatik günceller</sub>
+</p>
 
 ---
 
-## İndirme ve kurulum
+<table>
+  <tr>
+    <td width="42%" align="center" valign="top">
+      <img src="docs/images/main-window.png" alt="AsiLiKo ana penceresi" width="330" /><br>
+      <sub><b>Ana pencere</b> — modüller ve hızlı erişim</sub>
+    </td>
+    <td width="58%" align="center" valign="top">
+      <img src="docs/images/ring-pdf.png" alt="PDF için Ring halkası" width="300" /><br>
+      <sub><b>Ring</b> — sürüklediğiniz dosyanın türüne göre açılan halka</sub><br><br>
+      <img src="docs/images/ring-image.png" alt="Görsel için Ring halkası" width="200" />
+      <img src="docs/images/ring-progress.png" alt="Dönüştürme ilerlemesi" width="200" /><br>
+      <sub>Görsel halkası · bıraktıktan sonra ilerleme göstergesi</sub>
+    </td>
+  </tr>
+</table>
 
-Kurulum gerekmez, tek dosyalık taşınabilir bir `.exe` olarak çalışır.
+## 📥 Kurulum
 
-1. [Releases](../../releases/latest) sayfasından `AsiLiKo-<sürüm>-win-x64.exe` dosyasını indirin.
-2. Dosyayı kalıcı bir klasöre koyup çalıştırın (ör. `D:\Araçlar\AsiLiKo.exe`).
-3. Açılan **kurulum sihirbazında** her aracın ne işe yaradığını okuyup kullanacaklarınızı seçin. Sihirbaz masaüstüne ve Başlat menüsüne kısayol da ekler.
+1. **[AsiLiKo-win-x64.exe](https://github.com/erbayfaruk61/asiliko/releases/latest/download/AsiLiKo-win-x64.exe)** dosyasını indirin.
+2. Kalıcı bir klasöre koyup çalıştırın (ör. `D:\Araçlar\AsiLiKo.exe`).
+3. Açılan **kurulum sihirbazında** her aracın ne işe yaradığını okuyup kullanacaklarınızı seçin. Sihirbaz masaüstüne ve Başlat menüsüne kısayol ekler.
 
-AsiLiKo saatin yanındaki sistem tepsisinde çalışır. Simgesine tıklayınca ana pencere açılır.
+AsiLiKo saatin yanındaki sistem tepsisinde çalışır; simgesine tıklayınca ana pencere açılır. Seçmediğiniz araçlar hiç çalışmaz.
 
-### Otomatik güncelleme
-
-AsiLiKo günde bir kez GitHub'da yeni sürüm olup olmadığını denetler. Yeni sürüm varsa ana pencerenin üstünde bildirim çıkar; **Güncelle** düğmesine basınca yeni sürüm indirilir, eski exe'nin yerine geçer ve uygulama yeniden açılır. Ana ekrandaki **Güncellemeleri Denetle** ile hemen de denetleyebilirsiniz.
+> **Otomatik güncelleme:** AsiLiKo günde bir kez yeni sürüm olup olmadığına bakar. Yeni sürüm varsa ana pencerede bildirim çıkar; **Güncelle**'ye basınca indirilir, kendini değiştirir ve yeniden açılır.
 
 ---
 
-## Araçlar
+## 🍩 Ring — Sürükle, bırak, dönüştür
 
-### Ring — Sürükle ve dönüştür
-Bir dosyayı sürüklerken **Shift**'e bastığınızda imlecin etrafında bir halka menü açılır; dosyayı bırakmak istediğiniz biçimin üzerine getirmeniz yeterli. İnternet gerekmez.
-- **Görseller:** PNG, JPG, WEBP, ICO, PDF; birden fazla görseli tek PDF'te birleştirme
-- **PDF:** birleştirme ve sayfalara bölme
-- **Video ve ses:** MP4, MKV, GIF, MP3, WAV, FLAC, OGG, AAC (FFmpeg gerekir; Ayarlar > Ring'den tek tıkla kurulur)
-- **Belgeler:** Markdown ↔ HTML ↔ TXT
-- **Arşivler:** ZIP, 7Z, RAR, TAR, GZ, BZ2, XZ açma; ZIP / TAR.GZ paketleme
-- İstediğiniz uygulamalarda devre dışı bırakılabilir
+Bir dosyayı sürüklerken **Shift**'e basın: imlecin etrafında bir halka açılır. Dosyayı istediğiniz biçimin üzerine bırakın; sonuç orijinal dosyanın yanına kaydedilir. Hiçbir dosya internete gönderilmez.
 
-### Ekran Yakalama
+- Halka, sürüklenen dosyanın türüne göre değişir (PDF, görsel, video, ses, belge, arşiv).
+- **Tab** veya **fare tekerleği** halkayı çevirir ve arka yüzdeki ek araçları gösterir.
+- Halkanın ortasına bırakmak işlemi iptal eder.
+- Bıraktıktan sonra halka bir ilerleme göstergesine dönüşür, işlem bitince onay işareti görünür.
+
+<p align="center">
+  <img src="docs/images/ring-pdf.png" alt="PDF halkası, ön yüz" width="300" />
+  &nbsp;&nbsp;
+  <img src="docs/images/ring-pdf-back.png" alt="PDF halkası, arka yüz" width="300" /><br>
+  <sub>PDF halkası: ön yüz ve <b>Tab</b> ile açılan arka yüz</sub>
+</p>
+
+### 📄 PDF araçları
+
+| Halkadaki dilim | Ne yapar? |
+|---|---|
+| **JPG / PNG** | Her sayfayı görsele çevirir (tek sayfa ise dosyanın yanına, çok sayfa ise bir klasöre) |
+| **Düzenle** | Sayfa düzenleyiciyi açar (aşağıda) |
+| **Ayır** | Her sayfayı ayrı bir PDF yapar |
+| **Birleştir** | Bırakılan PDF'leri sırasıyla tek dosyada birleştirir |
+| **Sayfa al** | `1-3, 5, 8-` gibi bir aralığı yeni PDF'e ya da JPG/PNG'ye çıkarır |
+| **TXT** | PDF'teki metni sayfa sırasıyla metin dosyasına çıkarır |
+| *Arka yüz:* **Sola / Sağa / 180°** | Tüm sayfaları döndürür |
+| *Arka yüz:* **Uzun** | Bütün sayfaları alt alta tek bir uzun PNG yapar |
+| *Arka yüz:* **Kapak** | İlk sayfayı JPG olarak kaydeder |
+
+Sayfa işlemleri kayıpsızdır: içerik yeniden sıkıştırılmaz, yazılar seçilebilir kalır. Görsele çevirme çözünürlüğü (96–300 DPI) ayarlardan seçilir.
+
+<p align="center">
+  <img src="docs/images/pdf-editor.png" alt="PDF sayfa düzenleyici" width="820" /><br>
+  <sub><b>PDF Sayfa Düzenleyici</b> — sürükleyerek sıralayın, döndürün, silin, başka PDF'lerden sayfa ekleyin; seçili sayfaları ayrı PDF veya JPG olarak kaydedin</sub>
+</p>
+
+### 🖼️ Diğer dosya türleri
+
+| Tür | Ön yüz | Arka yüz |
+|---|---|---|
+| **Görsel** | PNG, JPG, WEBP, PDF (çok görsel → tek PDF), ICO, ZIP | Sola/sağa döndür, gri tonlama, %50 küçült, BMP, TIFF |
+| **Video** | MP4, MKV, GIF, MP3 (sesi çıkar), WAV, ZIP | — |
+| **Ses** | MP3, WAV, FLAC, OGG, AAC, ZIP | — |
+| **Belge** | Markdown ↔ HTML ↔ TXT, ZIP | — |
+| **Arşiv** | ZIP, 7Z, RAR, TAR, GZ, BZ2, XZ açma; ZIP / TAR.GZ paketleme | — |
+
+> Video ve ses için FFmpeg gerekir; **Ayarlar › Ring**'den tek tıkla indirilir.
+
+---
+
+## 🧰 Diğer araçlar
+
+### 📸 Ekran Yakalama
 | Kısayol | İşlem |
 |---|---|
 | `PrintScreen` | Tüm ekran |
@@ -41,77 +121,63 @@ Bir dosyayı sürüklerken **Shift**'e bastığınızda imlecin etrafında bir h
 | `Alt + PrintScreen` | Aktif pencere |
 | `Shift + PrintScreen` | Seçilen bölgedeki metni okuyup panoya kopyalar (OCR) |
 
-Kısayollar ayarlardan değiştirilebilir. Yakalanan görüntü kalem, şekil, mozaik ve kırpma araçlarıyla düzenlenebilir veya her zaman üstte duran bir pencere olarak ekrana sabitlenebilir.
+Görüntüler kalem, şekil, mozaik ve kırpma araçlarıyla düzenlenebilir ya da her zaman üstte duran bir pencere olarak ekrana sabitlenebilir. Kısayollar ayarlardan değiştirilebilir.
 
-> Ekran Yakalama açıkken PrintScreen tuşunu Windows Ekran Alıntısı Aracı yerine AsiLiKo kullanır.
+### 🎨 Renk Seçici
+`Win + Shift + C` ile ekranda büyüteçli bir damlalık açılır; tıkladığınız noktanın rengi panoya kopyalanır.
+- **Ok tuşları** imleci 1 piksel (Shift ile 10) kaydırır, **tekerlek** yakınlaştırır, **Esc** iptal eder
+- Kopyalama biçimi: `#1E90FF`, `1E90FF`, `rgb(30, 144, 255)` veya `hsl(210, 100%, 56%)`
+- Son 18 renk ayar sayfasında saklanır; tıklayınca tekrar kopyalanır
 
-### Sistem İzleyici
-Görev çubuğunda canlı CPU, RAM, ağ hızı, ping ve CPU/GPU sıcaklığı göstergesi. Yüksek kullanım ve sıcaklık için ayarlanabilir uyarılar. Tam ekran oyun ve videolarda kendini gizler.
+### 📊 Sistem İzleyici
+Görev çubuğunda canlı CPU, RAM, ağ hızı, ping ve CPU/GPU sıcaklığı. Yüksek kullanım ve sıcaklık için uyarılar. Tam ekran oyun ve videolarda kendini gizler.
 
-### Kablosuz Pil İzleyici
-Bluetooth, BLE ve 2.4 GHz alıcılı fare, klavye, kulaklık ve oyun kumandalarının pil seviyesini görev çubuğunda gösterir; düşük pil ve şarj tamamlandı bildirimleri verir.
+> **CPU sıcaklığı:** Windows CPU sıcaklığını yalnızca yönetici yetkili bir sürücüyle okutur. Ayarlardaki **Etkinleştir** düğmesi bir kez yönetici onayı ister; imzalı [PawnIO](https://github.com/namazso/PawnIO) sürücüsünü kurar ve oturum açılınca çalışan küçük bir sensör yardımcısı ekler. Yardımcı yalnızca sensörleri okur ve AsiLiKo kapanınca kapanır.
+
+### 🔋 Kablosuz Pil İzleyici
+Bluetooth, BLE ve 2.4 GHz alıcılı fare, klavye, kulaklık ve kumandaların pil seviyesini görev çubuğunda gösterir; düşük pil ve şarj tamamlandı bildirimleri verir.
 - **Marka desteği:** Logitech, Razer, Corsair, SteelSeries, HyperX, Xbox, PlayStation
-- **Standart HID:** Diğer markalar, pil seviyesini HID standardıyla bildiriyorsa otomatik okunur
-- **Cihaz Tanılama:** Ayarlar'daki "Cihaz Tanılama" bağlı tüm cihazları ve pil bilgisi gönderip göndermediklerini listeler; rapor tek tuşla kopyalanabilir
+- **Standart HID:** Pil seviyesini HID standardıyla bildiren diğer markalar da otomatik okunur
+- **Cihaz Tanılama:** Bağlı cihazları ve pil bilgisi gönderip göndermediklerini listeler; rapor tek tuşla kopyalanır
 
-> Bazı (özellikle markasız 2.4 GHz alıcılı) cihazlar pil bilgisini bilgisayara hiç göndermez. Bu cihazlar listede "Pil bilgisi göndermiyor" olarak görünür; hiçbir yazılım bunları okuyamaz.
+> Bazı markasız 2.4 GHz cihazlar pil bilgisini bilgisayara hiç göndermez; bunları hiçbir yazılım okuyamaz.
 
-### Pencere Yöneticisi
+### 🪟 Pencere Yöneticisi
 | Kısayol | İşlem |
 |---|---|
 | `Alt + Sol Tık` ile sürükle | Pencereyi en yakın köşeden boyutlandırır |
 | `Alt + Fare Tekerleği` | Pencere saydamlığı (ayarlardan açılır) |
 | `Alt + Orta Tık` | Pencereyi her zaman üstte sabitler (ayarlardan açılır) |
 
-Tetik tuşu Alt, Ctrl veya Win olarak değiştirilebilir; istenen uygulama ve pencerelerde devre dışı bırakılabilir.
-
-### Ortak özellikler
-- **Hızlı erişim:** Ana ekrandan kurulum sihirbazı, klavye kısayolları listesi, güncelleme denetimi, ekran görüntüsü ve ayar klasörleri
-- **Duraklat:** Tepsi menüsünden tüm araçları ve kısayolları tek tıkla durdurma
-- Tam ekran oyun/film sırasında ve Uzak Masaüstü (RDP) oturumunda göstergeleri ve bildirimleri otomatik gizleme
-- Tıklanabilir, sesli (kapatılabilir) bildirimler
+### ⚙️ Ortak özellikler
+- Ana ekrandan kurulum sihirbazı, kısayol listesi, güncelleme denetimi ve klasörlere hızlı erişim
+- Tepsi menüsünden tüm araçları tek tıkla duraklatma
+- Tam ekran oyun/filmde ve Uzak Masaüstü oturumunda göstergeleri otomatik gizleme
 - Koyu, açık veya Windows'u izleyen tema; klavyeyle tam gezinme
 
 Ayarlar ve günlükler `%APPDATA%\AsiLiKo` klasöründe tutulur.
 
 ---
 
-## Geliştirme
+## 🛠️ Geliştirme
 
-Gereksinimler: Windows, **.NET 9 SDK**
+Gereksinimler: Windows ve **.NET 9 SDK**.
 
 ```powershell
-# Derle
-dotnet build AsiLiKo.sln
-
-# Tek dosyalık taşınabilir exe üret (dist\portable\AsiLiKo.exe)
-powershell -ExecutionPolicy Bypass -File publish.ps1
+dotnet build AsiLiKo.sln                                  # derle
+powershell -ExecutionPolicy Bypass -File publish.ps1      # dist\portable\AsiLiKo.exe üret
+dist\portable\AsiLiKo.exe --readme-shots docs\images      # README görsellerini yeniden üret
 ```
 
-Kurulum sihirbazını yeniden açmak için uygulamayı `--setup` parametresiyle başlatın veya ana ekrandaki **Kurulum Sihirbazı** düğmesini kullanın.
-
-### Proje yapısı
-| Klasör | İçerik |
+| Komut satırı | İşlem |
 |---|---|
-| `src/AsiLiKo.Contracts` | Modüllerin uyduğu ortak arayüzler (`IAsilikoModule`, kısayol ve bildirim tipleri) |
-| `src/AsiLiKo.Core` | Modül yükleyici, ayarlar, global kısayollar, güncelleme servisi |
-| `src/AsiLiKo.UI` | Tepsi uygulaması, ana pencere, kurulum sihirbazı, stiller |
-| `src/Modules/*` | Her araç için ayrı modül projesi |
+| `--setup` | Kurulum sihirbazını açar |
+| `--pdf-editor dosya.pdf [...]` | PDF sayfa düzenleyiciyi doğrudan açar |
+| `--convert İŞLEM dosya [...]` | Bir Ring işlemini halkasız çalıştırır (ör. `PDF_JPG`, `PDF_SPLIT`, `PDF_MERGE`, `PNG`) |
 
-### Sürüm ve yayın
+**Yayın:** `Directory.Build.props` içindeki sürümü artırın, `RELEASE_NOTES.md`'ye bu sürümün öne çıkanlarını yazın, `v<sürüm>` etiketini gönderin. GitHub Actions exe'yi üretip yayınlar; etiket ile sürüm farklıysa yayın durur. Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md).
 
-Sürüm numarası yalnızca `Directory.Build.props` dosyasındaki `<Version>` alanından yönetilir:
-- Hata düzeltmesi → son hane (1.1.0 → 1.1.1)
-- Yeni özellik → ortadaki hane (1.1.1 → 1.2.0)
+## 🙏 Teşekkürler
 
-Yayın adımları:
-1. `Directory.Build.props` içindeki sürümü artırın ve `CHANGELOG.md`'ye değişiklikleri yazın.
-2. Commit'leyip aynı numarayla etiket gönderin:
-   ```powershell
-   git tag v1.1.1
-   git push origin master v1.1.1
-   ```
-3. GitHub Actions `AsiLiKo-<sürüm>-win-x64.exe` dosyasını üretip yayınlar. Etiket ile `Directory.Build.props` sürümü farklıysa yayın durdurulur.
-4. Kullanıcıların uygulaması yeni sürümü en geç 24 saat içinde görür.
-
-Değişiklik geçmişi için [CHANGELOG.md](CHANGELOG.md) dosyasına bakın.
+- Ring'in halka tasarımı [Filee](https://github.com/KnifeLemon/Filee)'den (MIT) esinlenmiştir.
+- [PDFsharp](https://github.com/empira/PDFsharp), [PdfPig](https://github.com/UglyToad/PdfPig), [Magick.NET](https://github.com/dlemstra/Magick.NET), [SharpCompress](https://github.com/adamhathcock/sharpcompress), [SharpHook](https://github.com/TolikPylypchuk/SharpHook), [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO) ve [FFmpeg](https://ffmpeg.org/).

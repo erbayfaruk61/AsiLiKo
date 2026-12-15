@@ -11,8 +11,8 @@
     <RootNamespace>AsiLiKo.Module.SystemMonitor</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="System.Management" Version="9.0.0" />
-    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.4" />
+    <PackageReference Include="System.Management" Version="10.0.2" />
+    <PackageReference Include="LibreHardwareMonitorLib" Version="0.9.6" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\AsiLiKo.Contracts\AsiLiKo.Contracts.csproj" />

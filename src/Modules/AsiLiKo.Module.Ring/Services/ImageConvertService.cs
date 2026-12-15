@@ -66,6 +66,9 @@ public sealed class ImageConvertService
             case "bmp":
                 image.Format = MagickFormat.Bmp;
                 break;
+            case "tiff" or "tif":
+                image.Format = MagickFormat.Tiff;
+                break;
             case "pdf":
                 image.Format = MagickFormat.Pdf;
                 break;
@@ -75,6 +78,46 @@ public sealed class ImageConvertService
 
         image.Write(targetFilePath);
         return targetFilePath;
+    }
+
+    /// <summary>
+    /// Görseli aynı biçimde düzenler: döndürme, gri tonlama, yarı boyut. Sonuç yeni bir dosyadır.
+    /// </summary>
+    public string Transform(string sourceFilePath, string action, int quality, string? targetDirectory = null)
+    {
+        if (!File.Exists(sourceFilePath))
+            throw new FileNotFoundException("Kaynak dosya bulunamadı", sourceFilePath);
+
+        string suffix = action switch
+        {
+            "IMG_ROT_L" => "_sola",
+            "IMG_ROT_R" => "_saga",
+            "IMG_GRAY" => "_gri",
+            "IMG_HALF" => "_yarim",
+            _ => throw new NotSupportedException($"Bilinmeyen görsel işlemi: {action}")
+        };
+
+        string ext = Path.GetExtension(sourceFilePath).TrimStart('.').ToLowerInvariant();
+        if (ext is "heic" or "heif")
+            ext = "jpg";
+        string dir = FileNaming.ResolveDirectory(sourceFilePath, targetDirectory);
+        string target = FileNaming.UniqueFile(dir, Path.GetFileNameWithoutExtension(sourceFilePath) + suffix, ext);
+
+        using var images = new MagickImageCollection(sourceFilePath);
+        foreach (var image in images)
+        {
+            image.AutoOrient();
+            switch (action)
+            {
+                case "IMG_ROT_L": image.Rotate(-90); break;
+                case "IMG_ROT_R": image.Rotate(90); break;
+                case "IMG_GRAY": image.Grayscale(); break;
+                case "IMG_HALF": image.Resize(new Percentage(50)); break;
+            }
+            if (ext is "jpg" or "jpeg" or "webp") image.Quality = (uint)Math.Clamp(quality, 1, 100);
+        }
+        images.Write(target);
+        return target;
     }
 
     /// <summary>

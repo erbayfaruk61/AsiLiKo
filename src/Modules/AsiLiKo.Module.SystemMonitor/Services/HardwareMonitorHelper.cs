@@ -94,13 +94,13 @@ internal static class HardwareMonitorHelper
         }
 
         // Yedek: LibreHardwareMonitor üzerinden GPU oku
-        return GetGpuTemperatureFromLhm();
+        if (CpuSensorHelper.ReadFresh() is { Gpu: int fromHelper }) return fromHelper;
+        return CpuSensorHelper.IsElevated() ? GetGpuTemperatureFromLhm() : null;
     }
 
     // ─── CPU Temperature via LibreHardwareMonitor (Ring0 MSR Core Temp) ──────
     private static Computer? _lhmComputer;
     private static bool _lhmInitialized;
-    private static bool _loggedSensors;
     private static readonly object _lhmLock = new();
 
     private static void EnsureLhmOpen()
@@ -114,7 +114,7 @@ internal static class HardwareMonitorHelper
                 _lhmComputer = new Computer
                 {
                     IsCpuEnabled = true,
-                    IsGpuEnabled = false,
+                    IsGpuEnabled = true,
                     IsMotherboardEnabled = false,
                     IsControllerEnabled = false,
                     IsMemoryEnabled = false,
@@ -131,79 +131,37 @@ internal static class HardwareMonitorHelper
         }
     }
 
+    /// <summary>
+    /// Gerçek CPU sıcaklığı. Önce yönetici yetkili sensör yardımcısının verisine bakar; AsiLiKo zaten
+    /// yönetici olarak çalışıyorsa doğrudan okur. Okunamazsa null döner: anakartın ACPI bölge
+    /// sıcaklığı CPU sıcaklığı olmadığı için artık yedek olarak gösterilmiyor.
+    /// </summary>
     public static int? GetCpuTemperature()
     {
+        if (CpuSensorHelper.ReadFresh() is { Cpu: int fromHelper }) return fromHelper;
+        if (!CpuSensorHelper.IsElevated()) return null;
+
         EnsureLhmOpen();
-
-        if (_lhmComputer != null)
+        if (_lhmComputer is null) return null;
+        try
         {
-            try
+            lock (_lhmLock)
             {
-                lock (_lhmLock)
-                {
-                    var cpu = _lhmComputer.Hardware.FirstOrDefault(h => h.HardwareType == HardwareType.Cpu);
-                    if (cpu != null)
-                    {
-                        cpu.Update();
-
-                        // Diagnostic log: Sensörleri tespit et
-                        if (!_loggedSensors)
-                        {
-                            _loggedSensors = true;
-                            try
-                            {
-                                var logPath = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AsiLiKo", "sensors.log");
-                                var lines = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature)
-                                    .Select(s => $"{s.Name} = {s.Value}°C")
-                                    .ToList();
-                                System.IO.File.WriteAllLines(logPath, lines);
-                            }
-                            catch { }
-                        }
-
-                        // 1. Tercih: CPU Package (En standart ve doğru CPU genel sıcaklığı)
-                        var pkg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Package", StringComparison.OrdinalIgnoreCase));
-                        if (pkg?.Value.HasValue == true && pkg.Value.Value is > 15 and < 125)
-                        {
-                            return (int)Math.Round(pkg.Value.Value);
-                        }
-
-                        // 2. Tercih: Core Average (Çekirdeklerin ortalama sıcaklığı)
-                        var avg = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Average", StringComparison.OrdinalIgnoreCase));
-                        if (avg?.Value.HasValue == true && avg.Value.Value is > 15 and < 125)
-                        {
-                            return (int)Math.Round(avg.Value.Value);
-                        }
-
-                        // 3. Tercih: Core Max (En sıcak çekirdek)
-                        var max = cpu.Sensors.FirstOrDefault(s => s.SensorType == SensorType.Temperature && s.Name.Contains("Max", StringComparison.OrdinalIgnoreCase));
-                        if (max?.Value.HasValue == true && max.Value.Value is > 15 and < 125)
-                        {
-                            return (int)Math.Round(max.Value.Value);
-                        }
-
-                        // 4. Tercih: Çekirdeklerin ortalaması
-                        var cores = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Name.StartsWith("CPU Core #", StringComparison.OrdinalIgnoreCase) && s.Value.HasValue && s.Value.Value is > 15 and < 125).ToList();
-                        if (cores.Count > 0)
-                        {
-                            return (int)Math.Round(cores.Average(c => c.Value!.Value));
-                        }
-
-                        // 5. Tercih: Herhangi bir çekirdek sıcaklığı
-                        var anyCore = cpu.Sensors.Where(s => s.SensorType == SensorType.Temperature && s.Value.HasValue && s.Value.Value is > 15 and < 125).ToList();
-                        if (anyCore.Count > 0)
-                        {
-                            return (int)Math.Round(anyCore.Average(c => c.Value!.Value));
-                        }
-                    }
-                }
+                var cpu = _lhmComputer.Hardware.FirstOrDefault(h => h.HardwareType == HardwareType.Cpu);
+                if (cpu is null) return null;
+                cpu.Update();
+                return CpuSensorHelper.PickCpuTemperature(cpu).Value;
             }
-            catch { }
         }
-
-        // Yedek: ACPI Thermal Zone
-        return GetAcpiThermalZoneTemp();
+        catch
+        {
+            return null;
+        }
     }
+
+    /// <summary>Gerçek CPU sıcaklığı okunabiliyor mu? (ayar ekranındaki durum için)</summary>
+    public static bool IsCpuTemperatureAvailable() =>
+        CpuSensorHelper.ReadFresh() is { Cpu: not null } || (CpuSensorHelper.IsElevated() && GetCpuTemperature() is not null);
 
     private static int? GetGpuTemperatureFromLhm()
     {
@@ -223,37 +181,6 @@ internal static class HardwareMonitorHelper
                     {
                         return (int)Math.Round(core.Value.Value);
                     }
-                }
-            }
-        }
-        catch { }
-
-        return null;
-    }
-
-    private static int? GetAcpiThermalZoneTemp()
-    {
-        try
-        {
-            using var searcher = new System.Management.ManagementObjectSearcher("SELECT Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation");
-            foreach (var obj in searcher.Get())
-            {
-                if (obj["Temperature"] is uint kelvin and > 200 and < 450)
-                {
-                    return (int)Math.Round(kelvin - 273.15);
-                }
-            }
-        }
-        catch { }
-
-        try
-        {
-            using var searcherWmi = new System.Management.ManagementObjectSearcher(@"root\WMI", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature");
-            foreach (var obj in searcherWmi.Get())
-            {
-                if (obj["CurrentTemperature"] is uint deciKelvin and > 2000 and < 4500)
-                {
-                    return (int)Math.Round((deciKelvin / 10.0) - 273.15);
                 }
             }
         }

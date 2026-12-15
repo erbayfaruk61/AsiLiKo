@@ -75,6 +75,8 @@ public sealed class SystemMonitorModule : IAsilikoModule
     {
         if (_isRunning) return Task.CompletedTask;
         _isRunning = true;
+        // Kuruluysa yönetici yetkili CPU sıcaklık yardımcısını başlat (yetki istemez)
+        _ = Task.Run(Services.CpuSensorHelper.EnsureRunning);
         if (_service is not null)
         {
             _service.MetricsUpdated -= OnMetricsUpdated; // çift abonelik olmasın

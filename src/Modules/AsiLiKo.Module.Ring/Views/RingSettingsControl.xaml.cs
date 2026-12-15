@@ -46,7 +46,25 @@ public partial class RingSettingsControl : UserControl
                 break;
             }
         }
+        foreach (ComboBoxItem item in PdfDpiCombo.Items)
+        {
+            if (int.TryParse(item.Tag?.ToString(), out int dpi) && dpi == _settings.PdfDpi)
+            {
+                PdfDpiCombo.SelectedItem = item;
+                break;
+            }
+        }
         _isLoading = false;
+    }
+
+    private void PdfDpiCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_isLoading) return;
+        if (PdfDpiCombo?.SelectedItem is ComboBoxItem item && int.TryParse(item.Tag?.ToString(), out int dpi))
+        {
+            _settings.PdfDpi = dpi;
+            _onSettingsChanged?.Invoke();
+        }
     }
 
     private void EnableCheck_Click(object sender, RoutedEventArgs e)

@@ -17,12 +17,13 @@ public sealed class RingModule : IAsilikoModule
         "Bir dosyayı sürüklerken Shift tuşuna bastığınızda imlecin etrafında açılan halka menüyle dosyayı başka bir biçime çevirir. İnternet gerekmez.";
     public IReadOnlyList<string> Highlights =>
     [
-        "Görseller: PNG, JPG, WEBP, ICO ve PDF'e dönüştürme",
-        "PDF birleştirme ve sayfalara bölme",
+        "PDF araçları: sayfa düzenleyici (sırala, döndür, sil), JPG/PNG'ye çevirme, ayırma, birleştirme, sayfa aralığı alma, metin çıkarma",
+        "Görseller: PNG, JPG, WEBP, ICO, TIFF ve PDF'e dönüştürme; döndürme, gri tonlama, küçültme",
+        "Tab veya fare tekerleği ile halkanın arka yüzündeki ek araçlar",
         "Video ve ses dönüştürme (FFmpeg ile, ayarlardan tek tıkla kurulur)",
         "Markdown, HTML ve TXT dönüşümleri; arşiv açma ve ZIP paketleme"
     ];
-    public string Version     => "0.1.0";
+    public string Version     => "0.2.0";
     public string IconGlyph   => "\uE8B7"; // Segoe MDL2: File / Format converter
 
     private bool _isRunning;
@@ -123,7 +124,9 @@ public sealed class RingModule : IAsilikoModule
 
     public IEnumerable<ShortcutInfo> GetShortcutHelp() =>
     [
-        new ShortcutInfo($"Dosya sürüklerken {_settings.TriggerKey}", "Dönüştürme halkasını aç")
+        new ShortcutInfo($"Dosya sürüklerken {_settings.TriggerKey}", "Dönüştürme halkasını aç"),
+        new ShortcutInfo("Halka açıkken Tab / fare tekerleği", "Arka yüzdeki araçlara geç"),
+        new ShortcutInfo("Halkanın ortasına bırak", "İptal et")
     ];
 
     public void Dispose()
