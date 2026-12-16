@@ -2,6 +2,10 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.4.3
+
+- **Tanılama:** dizüstünün dahili dokunmatik yüzeyi listede görünmüyor; pil okunamayan Logitech cihazlar için mesaj daha açık.
+
 ## 1.4.2
 
 - **Tanılama raporu:** Cihaz Tanılama penceresindeki "Raporu Kaydet" raporu masaüstüne metin dosyası olarak kaydediyor.

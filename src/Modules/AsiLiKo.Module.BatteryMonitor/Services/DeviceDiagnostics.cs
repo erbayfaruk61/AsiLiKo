@@ -142,6 +142,8 @@ public static class DeviceDiagnostics
         }
     }
 
+    private static readonly string[] BuiltInPathMarkers = ["hid#pnp0c50", "hid#acpi", "hid#msft", "hid#elan", "hid#syna"];
+
     private static List<DiagnosticDevice> CollectHid(Dictionary<string, BatteryDeviceInfo> trackedByName)
     {
         var list = new List<DiagnosticDevice>();
@@ -158,6 +160,9 @@ public static class DeviceDiagnostics
 
             // Yalnızca giriş aygıtları ve pil alanı olanlar (sürücülerin oluşturduğu sanal HID'leri gizle)
             if (entries.All(e => e.DevicePath.Contains("virtualdevice", StringComparison.OrdinalIgnoreCase))) continue;
+            // Dizüstünün dahili dokunmatik yüzeyi/klavyesi (I2C/ACPI): pili yoktur, listeye girmesin
+            // kısayol: yol adına bakıyor, yeni bir üretici kodu çıkarsa listeye eklenmeli
+            if (entries.All(e => BuiltInPathMarkers.Any(m => e.DevicePath.Contains(m, StringComparison.OrdinalIgnoreCase)))) continue;
             bool interesting = kind != DeviceKind.Other || entries.Any(e => e.BatteryFields.Count > 0);
             if (!interesting) continue;
 
@@ -194,7 +199,7 @@ public static class DeviceDiagnostics
             else if (dedicatedReader is not null)
             {
                 status = DiagnosticStatus.BatteryNotRead;
-                statusText = $"Bu marka için özel okuyucu var ({dedicatedReader}) ama cihaz şu an okunamadı. Cihaz kapalı/uykuda olabilir ya da bu model henüz desteklenmiyor.";
+                statusText = $"Bu marka için özel okuyucu var ({dedicatedReader}) ama pil okunamadı. Kablolu cihazların pili yoktur; kablosuzsa cihaz kapalı/uykuda olabilir ya da model desteklenmiyor.";
             }
             else if (fields.Count > 0)
             {
