@@ -38,6 +38,7 @@ public partial class DeviceDiagnosticsWindow : Window
     {
         RefreshBtn.IsEnabled = false;
         CopyBtn.IsEnabled = false;
+        SendBtn.IsEnabled = false;
         SummaryText.Text = "Bağlı cihazlar taranıyor...";
         try
         {
@@ -71,10 +72,28 @@ public partial class DeviceDiagnosticsWindow : Window
         {
             RefreshBtn.IsEnabled = true;
             CopyBtn.IsEnabled = true;
+            SendBtn.IsEnabled = true;
         }
     }
 
     private async void RefreshBtn_Click(object sender, RoutedEventArgs e) => await ScanAsync();
+
+    private void SendBtn_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            string path = DeviceDiagnostics.SaveReport(_last, _appVersion);
+            SendBtn.Content = "Kaydedildi";
+            AsiLiKo.Contracts.NotificationHub.ShowClickableInfo("Rapor masaüstüne kaydedildi",
+                System.IO.Path.GetFileName(path),
+                () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""), 6000);
+        }
+        catch (Exception ex)
+        {
+            SendBtn.Content = "Kaydedilemedi";
+            AsiLiKo.Contracts.NotificationHub.ShowInfo("Rapor kaydedilemedi", ex.Message);
+        }
+    }
 
     private void CopyBtn_Click(object sender, RoutedEventArgs e)
     {

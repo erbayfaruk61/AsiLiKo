@@ -1,3 +1,4 @@
+using System.IO;
 using System.Text;
 using Windows.Devices.Enumeration;
 using AsiLiKo.Module.BatteryMonitor.Models;
@@ -250,6 +251,15 @@ public static class DeviceDiagnostics
     }
 
     /// <summary>Destek istemek için kopyalanabilir düz metin rapor.</summary>
+    /// <summary>Raporu masaüstüne metin dosyası olarak kaydeder; dosyanın yolunu döner.</summary>
+    public static string SaveReport(IReadOnlyList<DiagnosticDevice> devices, string appVersion)
+    {
+        string dir = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        string path = Path.Combine(dir, $"AsiLiKo_rapor_{Environment.MachineName}_{DateTime.Now:yyyyMMdd_HHmm}.txt");
+        File.WriteAllText(path, BuildTextReport(devices, appVersion), Encoding.UTF8);
+        return path;
+    }
+
     public static string BuildTextReport(IReadOnlyList<DiagnosticDevice> devices, string appVersion)
     {
         var sb = new StringBuilder();

@@ -2,6 +2,10 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.4.2
+
+- **Tanılama raporu:** Cihaz Tanılama penceresindeki "Raporu Kaydet" raporu masaüstüne metin dosyası olarak kaydediyor.
+
 ## 1.4.1
 
 - **Huawei/Honor kulaklıklar:** Windows pil bilgisini göstermediğinde bile FreeBuds pili okunuyor; sol, sağ ve kutu ayrı ayrı görünüyor.
