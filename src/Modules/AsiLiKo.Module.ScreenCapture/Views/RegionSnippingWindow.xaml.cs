@@ -3,7 +3,6 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Interop;
-using System.Windows.Media;
 using WpfMouseEventArgs = System.Windows.Input.MouseEventArgs;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using System.Windows.Input;
@@ -15,8 +14,6 @@ namespace AsiLiKo.Module.ScreenCapture.Views;
 public partial class RegionSnippingWindow : Window
 {
     private static readonly nint HwndTopmost = new(-1);
-    private const uint SwpNoMove = 0x0002;
-    private const uint SwpNoSize = 0x0001;
     private const uint SwpShowWindow = 0x0040;
 
     [DllImport("user32.dll", SetLastError = true)]
@@ -29,29 +26,20 @@ public partial class RegionSnippingWindow : Window
     public RegionSnippingWindow()
     {
         InitializeComponent();
-        PositionAcrossAllMonitors();
+        // Pencere sanal ekranın fiziksel sınırlarına oturtulur (ekran ölçeğinden bağımsız)
+        SourceInitialized += (_, _) => FitToScreen();
         Loaded += (_, _) =>
         {
-            nint hwnd = new WindowInteropHelper(this).Handle;
-            if (hwnd != nint.Zero)
-            {
-                SetWindowPos(hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpShowWindow);
-            }
+            FitToScreen();
             Activate();
             Focus();
         };
     }
 
-    private void PositionAcrossAllMonitors()
+    private void FitToScreen()
     {
-        var bounds = WinForms.SystemInformation.VirtualScreen;
-        double dpiX = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        double dpiY = VisualTreeHelper.GetDpi(this).DpiScaleY;
-
-        Left = bounds.X / dpiX;
-        Top = bounds.Y / dpiY;
-        Width = bounds.Width / dpiX;
-        Height = bounds.Height / dpiY;
+        var b = WinForms.SystemInformation.VirtualScreen;
+        SetWindowPos(new WindowInteropHelper(this).Handle, HwndTopmost, b.X, b.Y, b.Width, b.Height, SwpShowWindow);
     }
 
     private void OverlayCanvas_MouseDown(object sender, MouseButtonEventArgs e)
@@ -101,18 +89,14 @@ public partial class RegionSnippingWindow : Window
 
         var endPoint = e.GetPosition(OverlayCanvas);
 
-        double dpiX = VisualTreeHelper.GetDpi(this).DpiScaleX;
-        double dpiY = VisualTreeHelper.GetDpi(this).DpiScaleY;
+        // PointToScreen doğrudan fiziksel ekran pikseli verir; ölçek hesabı gerekmez
+        var from = OverlayCanvas.PointToScreen(_startPoint);
+        var to = OverlayCanvas.PointToScreen(endPoint);
 
-        double logicalX = Math.Min(_startPoint.X, endPoint.X) + Left;
-        double logicalY = Math.Min(_startPoint.Y, endPoint.Y) + Top;
-        double logicalW = Math.Abs(endPoint.X - _startPoint.X);
-        double logicalH = Math.Abs(endPoint.Y - _startPoint.Y);
-
-        int physicalX = (int)Math.Round(logicalX * dpiX);
-        int physicalY = (int)Math.Round(logicalY * dpiY);
-        int physicalW = (int)Math.Round(logicalW * dpiX);
-        int physicalH = (int)Math.Round(logicalH * dpiY);
+        int physicalX = (int)Math.Round(Math.Min(from.X, to.X));
+        int physicalY = (int)Math.Round(Math.Min(from.Y, to.Y));
+        int physicalW = (int)Math.Round(Math.Abs(to.X - from.X));
+        int physicalH = (int)Math.Round(Math.Abs(to.Y - from.Y));
 
         if (physicalW > 5 && physicalH > 5)
         {

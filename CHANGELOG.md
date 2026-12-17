@@ -2,6 +2,10 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.4.4
+
+- **Ekran seçimi düzeltildi:** ekran ölçeği %100 dışındayken OCR ve ekran görüntüsü, seçilen alanın sol üstünden alınabiliyordu.
+
 ## 1.4.3
 
 - **Tanılama:** dizüstünün dahili dokunmatik yüzeyi listede görünmüyor; pil okunamayan Logitech cihazlar için mesaj daha açık.
