@@ -1,4 +1,3 @@
 ## Yenilikler
 
-- 🎯 **Ekran seçimi artık tam isabet** — OCR ve ekran görüntüsü çizdiğiniz alanı alıyor; sol üste kayma giderildi.
-- 🖥️ **Ekran ölçeğine uyum** — ölçek değiştirildiğinde veya monitörler farklı ölçekteyken görüntü kırpılmıyor.
+- 🔔 **Güncelleme artık kendiliğinden haber veriyor** — yeni sürüm çıkınca açılışta bulunuyor ve tıklanabilir bildirim görünüyor; eskiden 24 saat beklemek veya elle denetlemek gerekiyordu.

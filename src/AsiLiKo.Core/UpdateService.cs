@@ -44,10 +44,9 @@ public sealed class UpdateService : IDisposable
         _timer.AutoReset = true;
         _timer.Start();
 
-        // İlk kontrol: son kontrol üzerinden interval geçmişse hemen çalıştır
-        var elapsed = DateTimeOffset.UtcNow - _settings.Global.LastUpdateCheck;
-        if (elapsed.TotalHours >= intervalHours)
-            _ = CheckAsync();
+        // Her açılışta denetle (ağın hazır olması için kısa bir bekleme ile); yoksa yeni sürüm bir sonraki
+        // 24 saatlik denetime kadar görünmez. kısayol: ağ yoksa sonraki deneme zamanlayıcıda, ~24 saat sonra.
+        _ = Task.Delay(TimeSpan.FromSeconds(20)).ContinueWith(_ => CheckAsync());
     }
 
     /// <summary>Arka planda periyodik denetim: hatalar sessizce geçilir.</summary>
@@ -55,7 +54,7 @@ public sealed class UpdateService : IDisposable
     {
         try
         {
-            var release = await FetchNewerReleaseAsync(respectSkipped: true, ct);
+            var release = await FetchNewerReleaseAsync(ct);
             if (release is not null) UpdateAvailable?.Invoke(release);
         }
         catch
@@ -69,9 +68,9 @@ public sealed class UpdateService : IDisposable
     /// Ağ hataları çağırana iletilir ki kullanıcıya gösterilebilsin.
     /// </summary>
     public Task<GitHubReleaseInfo?> CheckNowAsync(CancellationToken ct = default)
-        => FetchNewerReleaseAsync(respectSkipped: false, ct);
+        => FetchNewerReleaseAsync(ct);
 
-    private async Task<GitHubReleaseInfo?> FetchNewerReleaseAsync(bool respectSkipped, CancellationToken ct)
+    private async Task<GitHubReleaseInfo?> FetchNewerReleaseAsync(CancellationToken ct)
     {
         var url = $"{GitHubApiBase}/repos/{RepoOwner}/{RepoName}/releases/latest";
         using var response = await _http.GetAsync(url, ct);
@@ -90,7 +89,6 @@ public sealed class UpdateService : IDisposable
             return null;
 
         if (latest <= current) return null;
-        if (respectSkipped && release.TagName == _settings.Global.LastSeenVersion) return null;
 
         // Birden fazla dosya yüklenmişse .exe olanı seç
         var asset = release.Assets?.FirstOrDefault(a => a.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))

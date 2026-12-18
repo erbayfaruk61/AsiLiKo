@@ -2,6 +2,10 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.4.5
+
+- **Güncelleme bildirimi:** yeni sürüm artık her açılışta aranıyor ve bulunursa tıklanabilir bildirimle haber veriliyor.
+
 ## 1.4.4
 
 - **Ekran seçimi düzeltildi:** ekran ölçeği %100 dışındayken OCR ve ekran görüntüsü, seçilen alanın sol üstünden alınabiliyordu.

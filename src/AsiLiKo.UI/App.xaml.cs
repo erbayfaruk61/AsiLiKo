@@ -226,6 +226,15 @@ public partial class App : System.Windows.Application
             {
                 _shell.ShowUpdateBanner(info);
                 _tray?.SetUpdateAvailable(info.TagName);
+
+                // Bildirim her sürüm için yalnızca bir kez gösterilir; şerit ve tepsi noktası kalır
+                if (settings.Global.LastSeenVersion != info.TagName)
+                {
+                    settings.Global.LastSeenVersion = info.TagName;
+                    settings.Save();
+                    NotificationHub.ShowClickableInfo("AsiLiKo güncellemesi var",
+                        $"{info.TagName} sürümü hazır. Güncellemek için tıklayın.", () => Dispatcher.Invoke(() => { if (!_shell.IsVisible) _shell.ToggleOpen(); }), 8000);
+                }
             });
         };
         update.Start();
