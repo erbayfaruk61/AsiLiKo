@@ -36,6 +36,7 @@ public partial class ImageEditorWindow : Window
     private WpfColor _selectedColor = WpfColor.FromRgb(0xEF, 0x44, 0x44); // Varsayılan Kırmızı
     private double _strokeThickness = 4.0;
     private string _currentTool = "Pen";
+    private double _fontSize = 24.0; // Metin aracının puntosu
 
     private WpfPoint _shapeStartPoint;
     private Stroke? _currentShapeStroke;
@@ -178,36 +179,81 @@ public partial class ImageEditorWindow : Window
     private void ZoomOutBtn_Click(object sender, RoutedEventArgs e) => SetZoom(_zoomFactor - 0.15);
     private void ZoomFitBtn_Click(object sender, RoutedEventArgs e) => AutoFitImage();
 
+    // Metin yazılırken (veya başka bir metin kutusundayken) boşluk normal karakter olarak kalır
+    private bool IsTyping(object? source) => _activeTextBox is not null || source is WpfTextBox;
+
     private void Window_KeyDown(object sender, WpfKeyEventArgs e)
     {
-        if (e.Key == Key.Space && !_isSpacePressed && _activeTextBox is null)
-        {
-            _isSpacePressed = true;
-            Cursor = WpfCursors.Hand;
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
-        }
+        if (e.Key != Key.Space || IsTyping(e.OriginalSource)) return;
+
+        // Odaktaki düğmenin/radyonun boşlukla tetiklenmesini engelle
+        e.Handled = true;
+        if (_isSpacePressed) return;
+
+        _isSpacePressed = true;
+        // InkCanvas kendi imlecini kullandığından el işareti doğrudan ona verilir
+        EditorInkCanvas.UseCustomCursor = true;
+        EditorInkCanvas.Cursor = WpfCursors.Hand;
+        EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
     }
 
     private void Window_KeyUp(object sender, WpfKeyEventArgs e)
     {
-        if (e.Key == Key.Space)
+        if (e.Key == Key.Space && _isSpacePressed)
         {
-            _isSpacePressed = false;
-            _isPanning = false;
-            Cursor = WpfCursors.Arrow;
-            if (_currentTool == "Pen")
-                EditorInkCanvas.EditingMode = InkCanvasEditingMode.Ink;
+            e.Handled = true;
+            EndPanMode();
         }
+        // Alt + tekerle yakınlaştırdıktan sonra Alt'ı bırakmak pencere menüsünü açmasın
+        else if (e.Key == Key.System && e.SystemKey is Key.LeftAlt or Key.RightAlt)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private void Window_Deactivated(object? sender, EventArgs e)
+    {
+        // Boşluk basılıyken pencere değişirse KeyUp gelmez; kaydırma modunda takılı kalmasın
+        if (_isSpacePressed) EndPanMode();
+    }
+
+    private void EndPanMode()
+    {
+        _isSpacePressed = false;
+        if (_isPanning)
+        {
+            _isPanning = false;
+            EditorInkCanvas.ReleaseMouseCapture();
+        }
+        EditorInkCanvas.UseCustomCursor = false;
+        EditorInkCanvas.Cursor = _currentTool == "Ocr" ? WpfCursors.Cross : null;
+        if (_currentTool == "Pen")
+            EditorInkCanvas.EditingMode = InkCanvasEditingMode.Ink;
     }
 
     private void ImageScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (Keyboard.Modifiers == ModifierKeys.Control)
+        // Alt + tekerlek yakınlaştırır/uzaklaştırır (Ctrl + tekerlek de çalışmaya devam eder)
+        if ((Keyboard.Modifiers & (ModifierKeys.Alt | ModifierKeys.Control)) != 0)
         {
             e.Handled = true;
             double delta = e.Delta > 0 ? 0.15 : -0.15;
-            SetZoom(_zoomFactor + delta);
+            ZoomAtCursor(_zoomFactor + delta, e);
         }
+    }
+
+    /// <summary>Yakınlaştırırken imlecin altındaki görsel noktası ekranda sabit kalır.</summary>
+    private void ZoomAtCursor(double zoom, MouseWheelEventArgs e)
+    {
+        var contentPt = e.GetPosition(CanvasContainer);   // yakınlaştırmadan bağımsız yerel koordinat
+        var viewportPt = e.GetPosition(ImageScrollViewer);
+
+        SetZoom(zoom);
+        ImageScrollViewer.UpdateLayout();
+
+        var now = CanvasContainer.TranslatePoint(contentPt, ImageScrollViewer);
+        ImageScrollViewer.ScrollToHorizontalOffset(ImageScrollViewer.HorizontalOffset + now.X - viewportPt.X);
+        ImageScrollViewer.ScrollToVerticalOffset(ImageScrollViewer.VerticalOffset + now.Y - viewportPt.Y);
     }
 
     private void UpdateDrawingAttributes()
@@ -230,6 +276,7 @@ public partial class ImageEditorWindow : Window
         CommitActiveText();
 
         ApplyCropBtn.Visibility = (rb == ToolCropRadio) ? Visibility.Visible : Visibility.Collapsed;
+        FontSizePanel.Visibility = (rb == ToolTextRadio) ? Visibility.Visible : Visibility.Collapsed;
         if (rb != ToolCropRadio)
         {
             CropSelectionBox.Visibility = Visibility.Collapsed;
@@ -296,10 +343,16 @@ public partial class ImageEditorWindow : Window
         {
             _strokeThickness = thick;
             UpdateDrawingAttributes();
-            if (_activeTextBox is not null)
-            {
-                _activeTextBox.FontSize = Math.Max(14, _strokeThickness * 4);
-            }
+        }
+    }
+
+    private void FontSize_Changed(object sender, WpfSelectionChangedEventArgs e)
+    {
+        if (FontSizeCombo?.SelectedItem is WpfComboBoxItem item &&
+            double.TryParse(item.Tag?.ToString(), out double size))
+        {
+            _fontSize = size;
+            if (_activeTextBox is not null) _activeTextBox.FontSize = size;
         }
     }
 
@@ -565,7 +618,7 @@ public partial class ImageEditorWindow : Window
     private void StartTextEntry(WpfPoint pos)
     {
         _activeTextPosition = pos;
-        double fontSize = Math.Max(14, _strokeThickness * 4);
+        double fontSize = _fontSize;
 
         _activeTextBox = new WpfTextBox
         {

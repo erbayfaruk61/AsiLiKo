@@ -2,6 +2,11 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.5.0
+
+- **Açılışta simge durumunda başlat:** Ayarlar ve ilk kurulumda seçilebilir; ana panel açılmadan tepside başlar.
+- **Görsel düzenleyici:** Space ile kaydırma (el imleci), Alt + tekerlek ile yakınlaştırma ve Metin aracında punto seçimi.
+
 ## 1.4.5
 
 - **Güncelleme bildirimi:** yeni sürüm artık her açılışta aranıyor ve bulunursa tıklanabilir bildirimle haber veriliyor.

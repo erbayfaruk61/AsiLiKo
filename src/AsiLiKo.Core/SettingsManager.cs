@@ -10,6 +10,8 @@ public sealed class GlobalSettings
     public string Theme { get; set; } = "Dark";
     public string Language { get; set; } = "tr-TR";
     public bool StartWithWindows { get; set; } = false;
+    /// <summary>Açılışta ana paneli göstermeden yalnızca sistem tepsisinde başlat.</summary>
+    public bool StartMinimized { get; set; } = false;
     public bool AlwaysOnTop { get; set; } = false;
     public bool NotificationSoundEnabled { get; set; } = true;
     public bool ExcludeInRemoteDesktop { get; set; } = true;

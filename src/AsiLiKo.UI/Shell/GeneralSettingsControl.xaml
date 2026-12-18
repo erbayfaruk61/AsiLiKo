@@ -63,6 +63,11 @@
                           Content="Windows ile birlikte başlat"
                           Foreground="{StaticResource BrushText0}"
                           Click="StartWithWindowsCheck_Click"/>
+                <CheckBox x:Name="StartMinimizedCheck"
+                          Content="Açılışta simge durumunda başlat (ana panel açılmadan yalnızca tepside)"
+                          Foreground="{StaticResource BrushText0}"
+                          Margin="0,8,0,0"
+                          Click="StartMinimizedCheck_Click"/>
                 <Button x:Name="DesktopShortcutBtn"
                         Content="Masaüstüne kısayol oluştur"
                         Style="{StaticResource BtnSecondary}"

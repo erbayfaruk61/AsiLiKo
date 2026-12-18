@@ -59,6 +59,7 @@ public partial class SetupWizardWindow : Window
 
         VersionText.Text = $"Sürüm {_update.GetCurrentVersion()}";
         StartupCheck.IsChecked = _settings.Global.FirstRun || _settings.Global.StartWithWindows;
+        StartMinimizedCheck.IsChecked = _settings.Global.StartMinimized;
         LoadModuleList();
         GoToStep(1);
     }
@@ -130,6 +131,7 @@ public partial class SetupWizardWindow : Window
         }
 
         _settings.Global.FirstRun = false;
+        _settings.Global.StartMinimized = StartMinimizedCheck.IsChecked == true; // aşağıdaki Save ile kaydedilir
         Completed = true;
 
         // Kısayollar: hata kurulumu engellemesin

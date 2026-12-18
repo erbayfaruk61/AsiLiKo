@@ -8,8 +8,9 @@
         Background="{DynamicResource BrushBg1}"
         Foreground="{DynamicResource BrushText0}"
         Focusable="True"
-        KeyDown="Window_KeyDown"
-        KeyUp="Window_KeyUp">
+        PreviewKeyDown="Window_KeyDown"
+        PreviewKeyUp="Window_KeyUp"
+        Deactivated="Window_Deactivated">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -58,6 +59,21 @@
                         <ComboBoxItem Content="6px" Tag="6"/>
                         <ComboBoxItem Content="8px" Tag="8"/>
                     </ComboBox>
+
+                    <!-- Yazı puntosu (yalnızca Metin aracında görünür) -->
+                    <StackPanel x:Name="FontSizePanel" Orientation="Horizontal" Visibility="Collapsed">
+                        <TextBlock Text="Punto:" FontSize="12" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center" Margin="8,0,5,0"/>
+                        <ComboBox x:Name="FontSizeCombo" Width="62" SelectionChanged="FontSize_Changed">
+                            <ComboBoxItem Content="12" Tag="12"/>
+                            <ComboBoxItem Content="16" Tag="16"/>
+                            <ComboBoxItem Content="20" Tag="20"/>
+                            <ComboBoxItem Content="24" Tag="24" IsSelected="True"/>
+                            <ComboBoxItem Content="32" Tag="32"/>
+                            <ComboBoxItem Content="48" Tag="48"/>
+                            <ComboBoxItem Content="64" Tag="64"/>
+                            <ComboBoxItem Content="96" Tag="96"/>
+                        </ComboBox>
+                    </StackPanel>
                 </StackPanel>
 
                 <!-- Sağ Eylemler: Yakınlaştır/Uzaklaştır, Geri Al, Sabitle, Panoya Kopyala, Kaydet -->

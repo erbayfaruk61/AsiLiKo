@@ -35,6 +35,7 @@ public partial class GeneralSettingsControl : WpfUserControl
     private void LoadSettings()
     {
         StartWithWindowsCheck.IsChecked = _settings.Global.StartWithWindows;
+        StartMinimizedCheck.IsChecked = _settings.Global.StartMinimized;
         AlwaysOnTopCheck.IsChecked = _settings.Global.AlwaysOnTop;
         NotificationSoundCheck.IsChecked = _settings.Global.NotificationSoundEnabled;
         ExcludeInRemoteDesktopCheck.IsChecked = _settings.Global.ExcludeInRemoteDesktop;
@@ -89,6 +90,12 @@ public partial class GeneralSettingsControl : WpfUserControl
             StartWithWindowsCheck.IsChecked = !enabled;
             NotificationHub.ShowError("Başlangıç ayarı değiştirilemedi", ex.Message);
         }
+    }
+
+    private void StartMinimizedCheck_Click(object sender, RoutedEventArgs e)
+    {
+        _settings.Global.StartMinimized = StartMinimizedCheck.IsChecked == true;
+        _settings.Save();
     }
 
     private void AlwaysOnTopCheck_Click(object sender, RoutedEventArgs e)

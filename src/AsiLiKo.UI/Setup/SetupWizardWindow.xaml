@@ -245,6 +245,10 @@
                                Foreground="{StaticResource BrushText1}"
                                Margin="28,4,0,12"
                                Text="Araçların kısayolları yalnızca AsiLiKo çalışırken etkindir."/>
+                    <CheckBox x:Name="StartMinimizedCheck"
+                              Content="Açılışta simge durumunda başlat (ana panel açılmadan yalnızca tepside)"
+                              IsChecked="False"
+                              Margin="0,0,0,10"/>
                     <CheckBox x:Name="DesktopShortcutCheck"
                               Content="Masaüstüne AsiLiKo kısayolu ekle"
                               IsChecked="True"

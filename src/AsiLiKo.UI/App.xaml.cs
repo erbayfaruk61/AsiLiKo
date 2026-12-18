@@ -349,9 +349,14 @@ public partial class App : System.Windows.Application
         }
         else
         {
-            Log("Ana panel gösteriliyor...");
             MainWindow = _shell;
-            _shell.ToggleOpen();
+            if (settings.Global.StartMinimized)
+                Log("Ana panel gösterilmedi (açılışta simge durumunda başlat açık).");
+            else
+            {
+                Log("Ana panel gösteriliyor...");
+                _shell.ToggleOpen();
+            }
         }
     }
 
