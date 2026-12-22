@@ -13,6 +13,7 @@ public sealed record HidCollectionInfo(
     ushort Usage,
     int InputReportLength,
     int OutputReportLength,
+    int FeatureReportLength,
     string ProductName);
 
 /// <summary>
@@ -167,6 +168,7 @@ public static class HidNative
                             caps.Usage,
                             caps.InputReportByteLength,
                             caps.OutputReportByteLength,
+                            caps.FeatureReportByteLength,
                             sb.ToString().Trim()));
                     }
                     finally
@@ -186,6 +188,26 @@ public static class HidNative
         }
 
         return results;
+    }
+
+    [DllImport("hid.dll", SetLastError = true)]
+    private static extern bool HidD_SetFeature(SafeFileHandle hidDeviceObject, byte[] reportBuffer, int reportBufferLength);
+
+    [DllImport("hid.dll", SetLastError = true)]
+    private static extern bool HidD_GetFeature(SafeFileHandle hidDeviceObject, byte[] reportBuffer, int reportBufferLength);
+
+    /// <summary>
+    /// Feature report gönderip yanıtını okur. Okuma/yazma izni istemeden açar;
+    /// Windows'un kendine ayırdığı fare koleksiyonlarında yalnızca bu çalışır.
+    /// </summary>
+    public static byte[]? QueryFeature(string devicePath, byte[] request, int waitMs)
+    {
+        using var handle = CreateFile(devicePath, 0, FileShareRead | FileShareWrite, nint.Zero, OpenExisting, 0, nint.Zero);
+        if (handle.IsInvalid || !HidD_SetFeature(handle, request, request.Length)) return null;
+
+        Thread.Sleep(waitMs);
+        var response = new byte[request.Length];
+        return HidD_GetFeature(handle, response, response.Length) ? response : null;
     }
 
     public static SafeFileHandle? OpenReadWrite(string devicePath)

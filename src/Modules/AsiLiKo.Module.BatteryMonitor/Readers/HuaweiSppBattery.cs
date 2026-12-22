@@ -133,7 +133,8 @@ internal static class HuaweiSppBattery
 
             if (global is null && left is null) continue;
             int overall = global ?? Math.Max(left ?? 0, right ?? 0);
-            return new Result(Math.Clamp(overall, 0, 100), Valid(left), Valid(right), Valid(caseLevel), charging);
+            if (BatteryValue.Percent(overall) is not int checkedOverall) continue;
+            return new Result(checkedOverall, Valid(left), Valid(right), Valid(caseLevel), charging);
         }
         return null;
     }

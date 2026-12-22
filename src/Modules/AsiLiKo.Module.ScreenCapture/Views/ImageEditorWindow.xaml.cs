@@ -63,15 +63,17 @@ public partial class ImageEditorWindow : Window
     private WpfTextBox? _activeTextBox;
     private WpfPoint _activeTextPosition;
 
-    // Geri Al (Undo) Geçmişi ve Katmanlar
+    // Geri Al / İleri Al Geçmişi ve Katmanlar
     private interface IUndoAction
     {
         void Undo();
+        void Redo();
     }
 
     private sealed class StrokeUndoAction(Stroke stroke, StrokeCollection strokes) : IUndoAction
     {
         public void Undo() => strokes.Remove(stroke);
+        public void Redo() => strokes.Add(stroke);
     }
 
     private sealed class MosaicUndoAction(UIElement visual, WpfCanvas canvas, MosaicLayer item, List<MosaicLayer> list) : IUndoAction
@@ -81,37 +83,63 @@ public partial class ImageEditorWindow : Window
             canvas.Children.Remove(visual);
             list.Remove(item);
         }
+
+        public void Redo()
+        {
+            canvas.Children.Add(visual);
+            list.Add(item);
+        }
     }
 
     private sealed class TextUndoAction(UIElement visual, WpfCanvas canvas, TextLayer item, List<TextLayer> list) : IUndoAction
     {
+        public bool IsNumber => item.IsNumber;
+
         public void Undo()
         {
             canvas.Children.Remove(visual);
             list.Remove(item);
+        }
+
+        public void Redo()
+        {
+            canvas.Children.Add(visual);
+            list.Add(item);
         }
     }
 
     private sealed class CropUndoAction(
         BitmapSource previousBitmap,
         string previousDimensionText,
+        BitmapSource croppedBitmap,
+        string croppedDimensionText,
         StrokeCollection previousStrokes,
         List<(UIElement visual, MosaicLayer layer)> previousMosaics,
         List<(UIElement visual, TextLayer layer)> previousTexts,
         ImageEditorWindow editor) : IUndoAction
     {
-        public void Undo()
-        {
+        public void Undo() =>
             editor.RestoreCropState(previousBitmap, previousDimensionText, previousStrokes, previousMosaics, previousTexts);
-        }
+
+        // Kırpılmış görselde katmanlar zaten işlenmiştir; boş katmanlarla geri döner
+        public void Redo() => editor.RestoreCropState(croppedBitmap, croppedDimensionText, [], [], []);
     }
 
     private sealed record MosaicLayer(BitmapSource Bitmap, Rect DestinationRect);
-    private sealed record TextLayer(string Text, WpfPoint Position, WpfColor Color, double FontSize);
+
+    /// <summary>Yazı ya da numara dairesi; numarada <see cref="FontSize"/> dairenin çapıdır.</summary>
+    private sealed record TextLayer(string Text, WpfPoint Position, WpfColor Color, double FontSize, bool IsNumber = false);
 
     private readonly List<IUndoAction> _history = [];
+    private readonly List<IUndoAction> _redo = [];
     private readonly List<MosaicLayer> _mosaicLayers = [];
     private readonly List<TextLayer> _textLayers = [];
+
+    private void Record(IUndoAction action)
+    {
+        _history.Add(action);
+        _redo.Clear();
+    }
 
     public ImageEditorWindow(BitmapSource imageSource, string? filePath = null)
     {
@@ -130,7 +158,7 @@ public partial class ImageEditorWindow : Window
         UpdateDrawingAttributes();
         EditorInkCanvas.StrokeCollected += (_, e) =>
         {
-            _history.Add(new StrokeUndoAction(e.Stroke, EditorInkCanvas.Strokes));
+            Record(new StrokeUndoAction(e.Stroke, EditorInkCanvas.Strokes));
         };
 
         Loaded += (_, _) => AutoFitImage();
@@ -167,7 +195,8 @@ public partial class ImageEditorWindow : Window
 
     private void ZoomSlider_ValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (CanvasScaleTransform is null) return;
+        // XAML yüklenirken de tetiklenir; yüzde yazısı henüz oluşmamış olabilir
+        if (ZoomPercentText is null) return;
         double zoom = e.NewValue / 100.0;
         if (Math.Abs(_zoomFactor - zoom) > 0.01)
         {
@@ -182,9 +211,40 @@ public partial class ImageEditorWindow : Window
     // Metin yazılırken (veya başka bir metin kutusundayken) boşluk normal karakter olarak kalır
     private bool IsTyping(object? source) => _activeTextBox is not null || source is WpfTextBox;
 
+    /// <summary>Ctrl+Z/Y/C/S ve tek tuşla araç seçimi. Tuş kullanıldıysa true.</summary>
+    private bool HandleShortcut(Key key)
+    {
+        var modifiers = Keyboard.Modifiers;
+        var none = new RoutedEventArgs();
+        if (modifiers == ModifierKeys.Control && key == Key.Z) UndoBtn_Click(this, none);
+        else if ((modifiers == ModifierKeys.Control && key == Key.Y)
+                 || (modifiers == (ModifierKeys.Control | ModifierKeys.Shift) && key == Key.Z)) RedoBtn_Click(this, none);
+        else if (modifiers == ModifierKeys.Control && key == Key.C) CopyBtn_Click(this, none);
+        else if (modifiers == ModifierKeys.Control && key == Key.S) SaveBtn_Click(this, none);
+        else if (modifiers == ModifierKeys.None)
+        {
+            WpfRadioButton? tool = key switch
+            {
+                Key.P => ToolPenRadio, Key.H => ToolMarkerRadio, Key.L => ToolLineRadio, Key.R => ToolRectRadio,
+                Key.E => ToolEllipseRadio, Key.A => ToolArrowRadio, Key.N => ToolNumberRadio,
+                Key.M => ToolMosaicRadio, Key.T => ToolTextRadio, Key.C => ToolCropRadio, _ => null,
+            };
+            if (tool is null) return false;
+            tool.IsChecked = true;
+            ToolRadio_Click(tool, none);
+        }
+        else return false;
+        return true;
+    }
+
     private void Window_KeyDown(object sender, WpfKeyEventArgs e)
     {
-        if (e.Key != Key.Space || IsTyping(e.OriginalSource)) return;
+        if (IsTyping(e.OriginalSource)) return;
+        if (e.Key != Key.Space)
+        {
+            e.Handled = HandleShortcut(e.Key);
+            return;
+        }
 
         // Odaktaki düğmenin/radyonun boşlukla tetiklenmesini engelle
         e.Handled = true;
@@ -227,7 +287,7 @@ public partial class ImageEditorWindow : Window
         }
         EditorInkCanvas.UseCustomCursor = false;
         EditorInkCanvas.Cursor = _currentTool == "Ocr" ? WpfCursors.Cross : null;
-        if (_currentTool == "Pen")
+        if (_currentTool is "Pen" or "Marker")
             EditorInkCanvas.EditingMode = InkCanvasEditingMode.Ink;
     }
 
@@ -260,11 +320,15 @@ public partial class ImageEditorWindow : Window
     {
         if (EditorInkCanvas is null) return;
 
+        bool marker = _currentTool == "Marker";
+        double size = marker ? _strokeThickness * 4 : _strokeThickness;
         EditorInkCanvas.DefaultDrawingAttributes = new DrawingAttributes
         {
             Color = _selectedColor,
-            Width = _strokeThickness,
-            Height = _strokeThickness,
+            Width = marker ? size / 2 : size,
+            Height = size,
+            StylusTip = marker ? StylusTip.Rectangle : StylusTip.Ellipse,
+            IsHighlighter = marker, // yarı saydam; alttaki yazı okunur kalır
             FitToCurve = true
         };
     }
@@ -274,6 +338,7 @@ public partial class ImageEditorWindow : Window
         if (sender is not WpfRadioButton rb) return;
 
         CommitActiveText();
+        if (_currentTool == "Ocr") EndOcrSelection();
 
         ApplyCropBtn.Visibility = (rb == ToolCropRadio) ? Visibility.Visible : Visibility.Collapsed;
         FontSizePanel.Visibility = (rb == ToolTextRadio) ? Visibility.Visible : Visibility.Collapsed;
@@ -287,52 +352,21 @@ public partial class ImageEditorWindow : Window
             MosaicSelectionBox.Visibility = Visibility.Collapsed;
         }
 
-        if (rb == ToolPenRadio)
-        {
-            _currentTool = "Pen";
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.Ink;
-        }
-        else if (rb == ToolRectRadio)
-        {
-            _currentTool = "Rect";
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
-        }
-        else if (rb == ToolArrowRadio)
-        {
-            _currentTool = "Arrow";
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
-        }
-        else if (rb == ToolMosaicRadio)
-        {
-            _currentTool = "Mosaic";
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
-        }
-        else if (rb == ToolTextRadio)
-        {
-            _currentTool = "Text";
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
-        }
-        else if (rb == ToolCropRadio)
-        {
-            _currentTool = "Crop";
-            EditorInkCanvas.EditingMode = InkCanvasEditingMode.None;
-        }
+        _currentTool = rb.Name["Tool".Length..^"Radio".Length];
+        EditorInkCanvas.EditingMode = _currentTool is "Pen" or "Marker" ? InkCanvasEditingMode.Ink : InkCanvasEditingMode.None;
+        UpdateDrawingAttributes();
     }
 
-    private void ColorBorder_MouseLeftButtonUp(object sender, WpfMouseButtonEventArgs e)
+    private void Color_Checked(object sender, RoutedEventArgs e)
     {
-        if (sender is FrameworkElement fe && fe.Tag is string hex)
+        if (sender is FrameworkElement { Tag: string hex })
         {
-            try
+            _selectedColor = (WpfColor)WpfColorConverter.ConvertFromString(hex);
+            UpdateDrawingAttributes();
+            if (_activeTextBox is not null)
             {
-                _selectedColor = (WpfColor)WpfColorConverter.ConvertFromString(hex);
-                UpdateDrawingAttributes();
-                if (_activeTextBox is not null)
-                {
-                    _activeTextBox.Foreground = new SolidColorBrush(_selectedColor);
-                }
+                _activeTextBox.Foreground = new SolidColorBrush(_selectedColor);
             }
-            catch { }
         }
     }
 
@@ -364,6 +398,19 @@ public partial class ImageEditorWindow : Window
             var lastAction = _history[^1];
             _history.RemoveAt(_history.Count - 1);
             lastAction.Undo();
+            _redo.Add(lastAction);
+        }
+    }
+
+    private void RedoBtn_Click(object sender, RoutedEventArgs e)
+    {
+        CommitActiveText();
+        if (_redo.Count > 0)
+        {
+            var action = _redo[^1];
+            _redo.RemoveAt(_redo.Count - 1);
+            action.Redo();
+            _history.Add(action);
         }
     }
 
@@ -382,7 +429,7 @@ public partial class ImageEditorWindow : Window
             return;
         }
 
-        if (_currentTool == "Pen") return;
+        if (_currentTool is "Pen" or "Marker") return;
 
         _shapeStartPoint = e.GetPosition(EditorInkCanvas);
 
@@ -423,6 +470,12 @@ public partial class ImageEditorWindow : Window
             return;
         }
 
+        if (_currentTool == "Number")
+        {
+            AddNumber(_shapeStartPoint);
+            return;
+        }
+
         var pts = new StylusPointCollection { new StylusPoint(_shapeStartPoint.X, _shapeStartPoint.Y) };
         _currentShapeStroke = new Stroke(pts, new DrawingAttributes
         {
@@ -432,7 +485,7 @@ public partial class ImageEditorWindow : Window
         });
 
         EditorInkCanvas.Strokes.Add(_currentShapeStroke);
-        _history.Add(new StrokeUndoAction(_currentShapeStroke, EditorInkCanvas.Strokes));
+        Record(new StrokeUndoAction(_currentShapeStroke, EditorInkCanvas.Strokes));
         EditorInkCanvas.CaptureMouse();
     }
 
@@ -496,6 +549,21 @@ public partial class ImageEditorWindow : Window
             pts.Add(new StylusPoint(x2, y2));
             pts.Add(new StylusPoint(x1, y2));
             pts.Add(new StylusPoint(x1, y1));
+        }
+        else if (_currentTool == "Line")
+        {
+            pts.Add(new StylusPoint(_shapeStartPoint.X, _shapeStartPoint.Y));
+            pts.Add(new StylusPoint(currentPoint.X, currentPoint.Y));
+        }
+        else if (_currentTool == "Ellipse")
+        {
+            double cx = (_shapeStartPoint.X + currentPoint.X) / 2, cy = (_shapeStartPoint.Y + currentPoint.Y) / 2;
+            double rx = Math.Abs(currentPoint.X - _shapeStartPoint.X) / 2, ry = Math.Abs(currentPoint.Y - _shapeStartPoint.Y) / 2;
+            for (int i = 0; i <= 90; i++)
+            {
+                double a = i * Math.PI / 45;
+                pts.Add(new StylusPoint(cx + rx * Math.Cos(a), cy + ry * Math.Sin(a)));
+            }
         }
         else if (_currentTool == "Arrow")
         {
@@ -609,10 +677,43 @@ public partial class ImageEditorWindow : Window
 
             var layer = new MosaicLayer(rtb, new Rect(px, py, pw, ph));
             _mosaicLayers.Add(layer);
-            _history.Add(new MosaicUndoAction(mosaicImg, MosaicCanvas, layer, _mosaicLayers));
+            Record(new MosaicUndoAction(mosaicImg, MosaicCanvas, layer, _mosaicLayers));
         }
         catch { }
     }
+
+    // ══ Numara dairesi ══
+    private void AddNumber(WpfPoint center)
+    {
+        CommitActiveText();
+        // Numara geçmişten sayılır: geri alınca azalır, kırpmadan sonra kaldığı yerden sürer
+        int number = _history.OfType<TextUndoAction>().Count(a => a.IsNumber) + 1;
+        double diameter = 16 + _strokeThickness * 3;
+        var position = new WpfPoint(center.X - diameter / 2, center.Y - diameter / 2);
+        var layer = new TextLayer(number.ToString(), position, _selectedColor, diameter, IsNumber: true);
+
+        var badge = new Grid { Width = diameter, Height = diameter, IsHitTestVisible = false };
+        badge.Children.Add(new System.Windows.Shapes.Ellipse { Fill = new SolidColorBrush(layer.Color) });
+        badge.Children.Add(new WpfTextBlock
+        {
+            Text = layer.Text,
+            Foreground = NumberBrush(layer.Color),
+            FontFamily = new WpfFontFamily("Segoe UI"),
+            FontWeight = FontWeights.Bold,
+            FontSize = diameter * 0.55,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        WpfCanvas.SetLeft(badge, position.X);
+        WpfCanvas.SetTop(badge, position.Y);
+        TextCanvas.Children.Add(badge);
+        _textLayers.Add(layer);
+        Record(new TextUndoAction(badge, TextCanvas, layer, _textLayers));
+    }
+
+    // Açık renkli dairede rakam koyu yazılır
+    private static System.Windows.Media.Brush NumberBrush(WpfColor c) =>
+        c.R * 0.3 + c.G * 0.6 + c.B * 0.1 > 170 ? System.Windows.Media.Brushes.Black : System.Windows.Media.Brushes.White;
 
     // ══ Metin Kutusu (Text) ══
     private void StartTextEntry(WpfPoint pos)
@@ -686,7 +787,8 @@ public partial class ImageEditorWindow : Window
             FontSize = fontSize,
             FontWeight = FontWeights.SemiBold,
             FontFamily = new WpfFontFamily("Segoe UI"),
-            TextWrapping = TextWrapping.Wrap
+            TextWrapping = TextWrapping.Wrap,
+            IsHitTestVisible = false
         };
 
         WpfCanvas.SetLeft(tb, pos.X);
@@ -695,7 +797,7 @@ public partial class ImageEditorWindow : Window
 
         var layer = new TextLayer(text, pos, color, fontSize);
         _textLayers.Add(layer);
-        _history.Add(new TextUndoAction(tb, TextCanvas, layer, _textLayers));
+        Record(new TextUndoAction(tb, TextCanvas, layer, _textLayers));
     }
 
     private void CancelActiveText()
@@ -759,7 +861,7 @@ public partial class ImageEditorWindow : Window
         _textLayers.Clear();
 
         // Kırpma işlemini geri alma geçmişine ekle (geçmiş temizlenmez!)
-        _history.Add(new CropUndoAction(oldBitmap, oldDimensionText, oldStrokes, oldMosaics, oldTexts, this));
+        Record(new CropUndoAction(oldBitmap, oldDimensionText, cropped, $"Ölçü: {w} x {h} px", oldStrokes, oldMosaics, oldTexts, this));
 
         CropSelectionBox.Visibility = Visibility.Collapsed;
         _cropRect = null;
@@ -852,10 +954,18 @@ public partial class ImageEditorWindow : Window
                     CultureInfo.CurrentCulture,
                     WpfFlowDirection.LeftToRight,
                     new Typeface(new WpfFontFamily("Segoe UI"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal),
-                    t.FontSize * scaleX,
-                    new SolidColorBrush(t.Color),
+                    (t.IsNumber ? t.FontSize * 0.55 : t.FontSize) * scaleX,
+                    t.IsNumber ? NumberBrush(t.Color) : new SolidColorBrush(t.Color),
                     1.0);
-                dc.DrawText(ft, new WpfPoint(t.Position.X * scaleX, t.Position.Y * scaleY));
+                var origin = new WpfPoint(t.Position.X * scaleX, t.Position.Y * scaleY);
+                if (t.IsNumber)
+                {
+                    ft.SetFontWeight(FontWeights.Bold);
+                    var center = new WpfPoint(origin.X + t.FontSize * scaleX / 2, origin.Y + t.FontSize * scaleY / 2);
+                    dc.DrawEllipse(new SolidColorBrush(t.Color), null, center, t.FontSize * scaleX / 2, t.FontSize * scaleY / 2);
+                    origin = new WpfPoint(center.X - ft.Width / 2, center.Y - ft.Height / 2);
+                }
+                dc.DrawText(ft, origin);
             }
         }
 
@@ -900,7 +1010,7 @@ public partial class ImageEditorWindow : Window
         EditorInkCanvas.Cursor = null;
         OcrBtnText.Text = "Metin Oku (OCR)";
         _currentTool = _toolBeforeOcr ?? "Pen";
-        if (_currentTool == "Pen") EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.Ink;
+        if (_currentTool is "Pen" or "Marker") EditorInkCanvas.EditingMode = System.Windows.Controls.InkCanvasEditingMode.Ink;
     }
 
     private async Task RunOcrAsync(Rect? selection)

@@ -50,7 +50,7 @@ public sealed class PlayStationDeviceReader : IDeviceReader
         if (r is null || r.Length < 32) return null;
 
         bool isBluetooth = c.InputReportLength >= 78 && r[0] == 0x31;
-        int percent;
+        int? percent;
         bool charging;
 
         if (isDualSense)
@@ -61,7 +61,7 @@ public sealed class PlayStationDeviceReader : IDeviceReader
             int level = battByte & 0x0F;
             int state = (battByte >> 4) & 0x0F;
             charging = state is 1 or 2;
-            percent = Math.Clamp(level * 10 + 5, 0, 100);
+            percent = level <= 10 ? Math.Min(level * 10 + 5, 100) : null; // 0..10 dışı geçersiz
         }
         else
         {
@@ -70,7 +70,7 @@ public sealed class PlayStationDeviceReader : IDeviceReader
             byte battByte = r[idx];
             int level = battByte & 0x0F;
             charging = (battByte & 0x10) != 0;
-            percent = Math.Clamp(level * 10, 0, 100);
+            percent = level <= 11 ? Math.Min(level * 10, 100) : null; // kabloda 11 = tam dolu
         }
 
         return new BatteryDeviceInfo

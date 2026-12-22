@@ -563,7 +563,26 @@ public partial class DonutOverlayWindow : Window
             return;
         }
 
+        if (action == FileConvertService.ActionVideoEdit)
+        {
+            HideWithAnimation(() => OpenVideoWindows(files));
+            return;
+        }
+
         _ = RunConversionAsync(files, action, label);
+    }
+
+    private void OpenVideoWindows(string[] files)
+    {
+        try
+        {
+            foreach (var file in files)
+                WindowActivation.ShowInFront(new VideoEditorWindow(file, _settings, _notifier));
+        }
+        catch (Exception ex)
+        {
+            _notifier?.ShowError("AsiLiKo Ring", ex.Message);
+        }
     }
 
     private void OpenPdfWindow(string[] files, string action)
@@ -613,12 +632,23 @@ public partial class DonutOverlayWindow : Window
             string? targetDir = !_settings.SaveNextToOriginal && Directory.Exists(_settings.CustomSaveDirectory)
                 ? _settings.CustomSaveDirectory
                 : null;
-            var options = new RingConvertOptions(_settings.Quality, _settings.PdfDpi, targetDir);
+            var options = new RingConvertOptions(_settings.Quality, _settings.PdfDpi, targetDir, PasswordPromptWindow.Ask,
+                ArchivePasswords.Load, PasswordPromptWindow.OfferToSave);
             outputs = await _converter.ConvertAsync(files, action, options, progress);
         }
         catch (Exception ex)
         {
             error = ex;
+        }
+
+        if (error is OperationCanceledException) // şifre penceresinde vazgeçildi: sessizce kapan
+        {
+            ProgressSpin.BeginAnimation(RotateTransform.AngleProperty, null);
+            PlateScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            PlateScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            _busy = false;
+            HideWithAnimation(ResetView);
+            return;
         }
 
         await ShowResultAsync(error is null);

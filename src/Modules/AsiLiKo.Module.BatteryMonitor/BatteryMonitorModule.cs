@@ -61,6 +61,7 @@ public sealed class BatteryMonitorModule : IAsilikoModule
             _service.DevicesUpdated       += OnDevicesUpdated;
             _service.LowBatteryDetected   += OnLowBattery;
             _service.BatteryFullDetected  += OnBatteryFull;
+            _service.CriticalBatteryDetected += OnCriticalBattery;
         }
 
         if (_taskbarWidget is null)
@@ -100,6 +101,13 @@ public sealed class BatteryMonitorModule : IAsilikoModule
         _notifier?.ShowWarning(
             "Düşük Pil Uyarısı",
             $"{device.Name} cihazının pili %{device.Percent ?? 0} seviyesine indi!");
+    }
+
+    private void OnCriticalBattery(BatteryDeviceInfo device)
+    {
+        _notifier?.ShowWarning(
+            "Kritik Pil Uyarısı",
+            $"{device.Name} cihazının pili %{device.Percent ?? 0}! Hemen şarja takın.");
     }
 
     private void OnBatteryFull(BatteryDeviceInfo device)

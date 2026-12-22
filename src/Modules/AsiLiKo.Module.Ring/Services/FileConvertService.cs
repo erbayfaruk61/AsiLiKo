@@ -3,6 +3,7 @@ using System.IO;
 using System.IO.Compression;
 using SharpCompress.Archives;
 using SharpCompress.Common;
+using SharpCompress.Readers;
 
 namespace AsiLiKo.Module.Ring.Services;
 
@@ -24,13 +25,29 @@ public sealed record RingSliceOption(string Action, string Label, string Subtitl
 public sealed record RingSliceSet(RingFileCategory Category, IReadOnlyList<RingSliceOption> Front, IReadOnlyList<RingSliceOption> Back);
 
 /// <summary>Dönüştürme için halkadan gelen ayarlar.</summary>
-public sealed record RingConvertOptions(int Quality, int PdfDpi, string? TargetDirectory);
+public sealed record RingConvertOptions(int Quality, int PdfDpi, string? TargetDirectory,
+    Func<PasswordRequest, string?>? AskPassword = null,
+    Func<IReadOnlyList<string>>? SavedPasswords = null,
+    Action<string, string>? OfferToSave = null); // (arşiv adı, elle girilip tutan şifre)
+
+/// <summary>Arşiv şifresi isteği. <c>Create</c>: yeni şifreli arşiv; <c>Wrong</c>: önceki şifre açmadı.</summary>
+public sealed record PasswordRequest(string FileName, bool Create, bool Wrong = false)
+{
+    /// <summary>Şifreli ZIP oluştururken pencerede işaretlenir: dosya adları dışarıdan görünmesin.</summary>
+    public bool HideNames { get; set; }
+}
 
 public sealed class FileConvertService
 {
     // Pencere açan işlemler (halka tarafından ele alınır)
     public const string ActionPdfEdit = "PDF_EDIT";
     public const string ActionPdfPick = "PDF_PICK";
+    public const string ActionZipPassword = "ZIP_SIFRE";
+    public const string ActionVideoEdit = "VIDEO_DUZENLE";
+    public const string ActionVideo720 = "VIDEO_720";
+    public const string ActionVideo480 = "VIDEO_480";
+    public const string ActionVideoWhatsApp = "VIDEO_WHATSAPP";
+    public const int WhatsAppMegabytes = 64;
 
     private readonly ImageConvertService _imageService = new();
     private readonly PdfConvertService _pdfService = new();
@@ -59,6 +76,9 @@ public sealed class FileConvertService
     }
 
     public bool IsFfmpegAvailable() => _ffmpegService.IsAvailable();
+
+    public VideoEditService CreateVideoEditor() => new(_ffmpegService.ResolveFfmpegPath()
+        ?? throw new FileNotFoundException("FFmpeg (ffmpeg.exe) bulunamadı. Ayarlar > Ring bölümünden indirebilirsiniz."));
 
     public static bool IsPdf(string file) => Path.GetExtension(file).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
 
@@ -119,6 +139,8 @@ public sealed class FileConvertService
                     new("IMG_HALF",  "%50",  "Küçült"),
                     new("BMP",       "BMP",  "Bitmap"),
                     new("TIFF",      "TIFF", "Baskı"),
+                    new("IMG_UP2",   "2×",   "Büyüt"),
+                    new("IMG_UP4",   "4×",   "Büyüt"),
                 ];
                 break;
             case RingFileCategory.Pdf:
@@ -150,7 +172,14 @@ public sealed class FileConvertService
                     new("GIF", "GIF", "Animasyon"),
                     new("MP3", "MP3", "Sesi çıkar"),
                     new("WAV", "WAV", "Kayıpsız ses"),
+                    new(ActionVideoEdit, "Düzenle", "Kes, kırp"),
                     new("ZIP", "ZIP", "Arşivle"),
+                ];
+                back =
+                [
+                    new(ActionVideo720,      "720p",     "Küçült"),
+                    new(ActionVideo480,      "480p",     "Küçült"),
+                    new(ActionVideoWhatsApp, "WhatsApp", $"En çok {WhatsAppMegabytes} MB"),
                 ];
                 break;
             case RingFileCategory.Audio:
@@ -190,6 +219,11 @@ public sealed class FileConvertService
                 ];
                 break;
         }
+
+        // ZIP sunan her türde hemen yanına şifreli seçeneği
+        front = front.SelectMany(o => o.Action == "ZIP"
+            ? new[] { o, new RingSliceOption(ActionZipPassword, "Şifreli", "ZIP") }
+            : [o]).ToList();
 
         return new RingSliceSet(category, front, back);
     }
@@ -251,6 +285,33 @@ public sealed class FileConvertService
             return results;
         }
 
+        if (fmt is ActionVideo720 or ActionVideo480 or ActionVideoWhatsApp)
+        {
+            var editor = CreateVideoEditor();
+            for (int i = 0; i < sourceFiles.Count; i++)
+            {
+                var request = new VideoEditRequest(sourceFiles[i], [], TargetDirectory: dir,
+                    ShortSide: fmt == ActionVideo480 ? 480 : 720,
+                    MaxMegabytes: fmt == ActionVideoWhatsApp ? WhatsAppMegabytes : null,
+                    Suffix: fmt switch { ActionVideo720 => "720p", ActionVideo480 => "480p", _ => "whatsapp" });
+                results.AddRange(await editor.ExportAsync(request, Scale(progress, i, sourceFiles.Count)));
+            }
+            return results;
+        }
+
+        if (fmt is "IMG_UP2" or "IMG_UP4")
+        {
+            var upscaler = new UpscaleService();
+            var images = sourceFiles.Where(_imageService.IsSupported).ToList();
+            for (int i = 0; i < images.Count; i++)
+            {
+                int index = i;
+                results.Add(await Task.Run(() => upscaler.UpscaleAsync(images[index], fmt == "IMG_UP2" ? 2 : 4,
+                    options.Quality, dir, Scale(progress, index, images.Count))));
+            }
+            return results;
+        }
+
         return await Task.Run(() => ConvertSync(sourceFiles, fmt, options, progress));
     }
 
@@ -265,6 +326,12 @@ public sealed class FileConvertService
             return results;
         }
 
+        if (fmt == ActionZipPassword)
+        {
+            results.Add(CreateEncryptedZip(sourceFiles, targetDirectory, options.AskPassword));
+            return results;
+        }
+
         if (fmt == "TAR.GZ")
         {
             results.Add(CreateTarGzArchive(sourceFiles, targetDirectory));
@@ -276,7 +343,7 @@ public sealed class FileConvertService
             var archives = sourceFiles.Where(f => ArchiveExtensions.Contains(Path.GetExtension(f))).ToList();
             for (int i = 0; i < archives.Count; i++)
             {
-                results.Add(ExtractArchive(archives[i], targetDirectory));
+                results.Add(ExtractArchive(archives[i], options));
                 progress?.Report((i + 1) / (double)archives.Count);
             }
             return results;
@@ -356,14 +423,17 @@ public sealed class FileConvertService
     private static IProgress<double>? Scale(IProgress<double>? parent, int index, int count) =>
         parent is null ? null : new Progress<double>(v => parent.Report((index + Math.Clamp(v, 0, 1)) / count));
 
-    private static string CreateZipArchive(IReadOnlyList<string> files, string? targetDirectory)
+    /// <summary>Adlar gizlenirken içteki ZIP'in adı; çıkarırken bu adla tanınıp kendiliğinden açılır.</summary>
+    private const string HiddenInnerName = "AsiLiKo_icerik.zip";
+
+    private static string NextZipPath(IReadOnlyList<string> files, string? targetDirectory, bool neutralName = false)
     {
         string first = files[0];
         string dir = !string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory)
             ? targetDirectory
             : Path.GetDirectoryName(first) ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
 
-        string baseName = files.Count == 1 ? Path.GetFileNameWithoutExtension(first) : "AsiLiKo_Arsiv";
+        string baseName = files.Count == 1 && !neutralName ? Path.GetFileNameWithoutExtension(first) : "AsiLiKo_Arsiv";
         string zipPath = Path.Combine(dir, $"{baseName}.zip");
 
         int counter = 1;
@@ -372,7 +442,78 @@ public sealed class FileConvertService
             zipPath = Path.Combine(dir, $"{baseName}_{counter++}.zip");
         }
 
+        return zipPath;
+    }
+
+    private static string CreateEncryptedZip(IReadOnlyList<string> files, string? targetDirectory,
+        Func<PasswordRequest, string?>? askPassword)
+    {
+        string zipPath = NextZipPath(files, targetDirectory);
+        var request = new PasswordRequest(Path.GetFileName(zipPath), Create: true);
+        string password = askPassword?.Invoke(request) ?? throw new OperationCanceledException();
+        if (password.Length == 0) throw new InvalidOperationException("Şifre boş olamaz.");
+        // Adlar gizlenecekse arşivin kendi adı da dosyayı ele vermesin
+        if (request.HideNames) zipPath = NextZipPath(files, targetDirectory, neutralName: true);
+
+        try
+        {
+            using var zip = new ICSharpCode.SharpZipLib.Zip.ZipOutputStream(File.Create(zipPath));
+            zip.Password = password;
+
+            void Add(string file, string entryName)
+            {
+                using var source = File.OpenRead(file);
+                zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry(entryName.Replace('\\', '/'))
+                {
+                    AESKeySize = 256,
+                    IsUnicodeText = true,
+                    DateTime = File.GetLastWriteTime(file),
+                    Size = source.Length
+                });
+                source.CopyTo(zip);
+                zip.CloseEntry();
+            }
+
+            if (request.HideNames)
+            {
+                // ZIP dosya adlarını şifrelemez: her şeyi içteki ZIP'e koyup onu şifreliyoruz.
+                // Doğrudan akışa yazılır, diske şifresiz ara dosya çıkmaz.
+                zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry(HiddenInnerName) { AESKeySize = 256 });
+                using (var inner = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
+                    AddToZip(inner, files);
+                zip.CloseEntry();
+            }
+            else
+            {
+                foreach (var file in files)
+                {
+                    if (File.Exists(file))
+                        Add(file, Path.GetFileName(file));
+                    else if (Directory.Exists(file))
+                        foreach (var sub in Directory.EnumerateFiles(file, "*", SearchOption.AllDirectories))
+                            Add(sub, Path.Combine(Path.GetFileName(file), Path.GetRelativePath(file, sub)));
+                }
+            }
+        }
+        catch
+        {
+            File.Delete(zipPath); // yarım arşiv kalmasın
+            throw;
+        }
+
+        return zipPath;
+    }
+
+    private static string CreateZipArchive(IReadOnlyList<string> files, string? targetDirectory)
+    {
+        string zipPath = NextZipPath(files, targetDirectory);
         using var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create);
+        AddToZip(archive, files);
+        return zipPath;
+    }
+
+    private static void AddToZip(ZipArchive archive, IReadOnlyList<string> files)
+    {
         foreach (var file in files)
         {
             if (File.Exists(file))
@@ -380,8 +521,6 @@ public sealed class FileConvertService
             else if (Directory.Exists(file))
                 AddDirectoryToZip(archive, file, Path.GetFileName(file));
         }
-
-        return zipPath;
     }
 
     private static void AddDirectoryToZip(ZipArchive archive, string sourceDir, string entryPrefix)
@@ -433,8 +572,129 @@ public sealed class FileConvertService
         return tarGzPath;
     }
 
-    private static string ExtractArchive(string archiveFilePath, string? targetDirectory)
+    private static bool IsEncrypted(string archiveFilePath)
     {
+        try
+        {
+            using var archive = ArchiveFactory.OpenArchive(archiveFilePath);
+            return archive.Entries.Any(e => e.IsEncrypted);
+        }
+        catch (SharpCompress.Common.CryptographicException)
+        {
+            return true; // dosya adları da şifreli (rar -hp, 7z -mhe)
+        }
+        catch
+        {
+            return false; // bozuk/tanınmayan arşiv: hatayı normal çıkarma yolu versin
+        }
+    }
+
+    /// <summary>AES şifreli ZIP mi? SharpCompress bazı araçların (bizimki dahil) AES arşivlerini doğrulayamıyor.</summary>
+    private static bool IsAesZip(string archiveFilePath)
+    {
+        if (!Path.GetExtension(archiveFilePath).Equals(".zip", StringComparison.OrdinalIgnoreCase)) return false;
+        using var zip = new ICSharpCode.SharpZipLib.Zip.ZipFile(archiveFilePath);
+        return zip.Cast<ICSharpCode.SharpZipLib.Zip.ZipEntry>().Any(e => e.AESKeySize > 0);
+    }
+
+    private static void ExtractAesZip(string archiveFilePath, string extractDir, string password)
+    {
+        using var zip = new ICSharpCode.SharpZipLib.Zip.ZipFile(archiveFilePath) { Password = password };
+        string root = Path.GetFullPath(extractDir) + Path.DirectorySeparatorChar;
+
+        foreach (ICSharpCode.SharpZipLib.Zip.ZipEntry entry in zip)
+        {
+            string target = Path.GetFullPath(Path.Combine(extractDir, entry.Name));
+            if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
+                throw new IOException($"Arşivde klasör dışına yazmaya çalışan giriş var: {entry.Name}");
+
+            if (entry.IsDirectory)
+            {
+                Directory.CreateDirectory(target);
+                continue;
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            using var source = zip.GetInputStream(entry);
+            using var output = File.Create(target);
+            source.CopyTo(output);
+        }
+    }
+
+    private static void ExtractEntries(string archiveFilePath, string extractDir, string? password)
+    {
+        using var archive = ArchiveFactory.OpenArchive(archiveFilePath, new ReaderOptions { Password = password });
+        foreach (var entry in archive.Entries)
+        {
+            if (!entry.IsDirectory)
+            {
+                entry.WriteToDirectory(extractDir, new ExtractionOptions
+                {
+                    ExtractFullPath = true,
+                    Overwrite = true
+                });
+            }
+        }
+    }
+
+    /// <summary>
+    /// Önce kayıtlı şifreleri dener; tutmazsa doğru şifre girilene ya da vazgeçilene kadar sorar.
+    /// Başarısız denemenin klasörünü siler.
+    /// </summary>
+    private static void ExtractEncrypted(string archiveFilePath, string extractDir, RingConvertOptions options)
+    {
+        string name = Path.GetFileName(archiveFilePath);
+        bool aesZip = IsAesZip(archiveFilePath);
+
+        bool TryExtract(string password)
+        {
+            Directory.CreateDirectory(extractDir);
+            try
+            {
+                if (aesZip) ExtractAesZip(archiveFilePath, extractDir, password);
+                else ExtractEntries(archiveFilePath, extractDir, password);
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Directory.Delete(extractDir, recursive: true); // klasörü az önce biz oluşturduk
+                // Disk/izin hatası şifreyle düzelmez; diğerleri yanlış şifrede kütüphaneden çeşitli türlerde gelir
+                if (ex is IOException or UnauthorizedAccessException) throw;
+                return false;
+            }
+        }
+
+        if (options.SavedPasswords?.Invoke().Any(TryExtract) == true) return;
+
+        if (options.AskPassword is null) throw new InvalidOperationException("Arşiv şifreli.");
+
+        for (bool wrong = false; ; wrong = true)
+        {
+            string password = options.AskPassword(new PasswordRequest(name, Create: false, wrong))
+                              ?? throw new OperationCanceledException();
+            if (!TryExtract(password)) continue;
+
+            options.OfferToSave?.Invoke(name, password);
+            return;
+        }
+    }
+
+    /// <summary>Adları gizlenmiş arşivden yalnızca içteki ZIP çıkar; onu da açıp kaldırır.</summary>
+    private static void UnwrapHiddenNames(string extractDir)
+    {
+        var entries = Directory.GetFileSystemEntries(extractDir);
+        if (entries.Length != 1 || Path.GetFileName(entries[0]) != HiddenInnerName || !File.Exists(entries[0])) return;
+
+        // İçeride aynı adlı bir dosya olabilir: önce çakışmayacak bir ada al
+        string inner = Path.Combine(extractDir, $"{Guid.NewGuid():N}.tmp");
+        File.Move(entries[0], inner);
+        ZipFile.ExtractToDirectory(inner, extractDir);
+        File.Delete(inner);
+    }
+
+    private static string ExtractArchive(string archiveFilePath, RingConvertOptions options)
+    {
+        string? targetDirectory = options.TargetDirectory;
         string dir = !string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory)
             ? targetDirectory
             : Path.GetDirectoryName(archiveFilePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
@@ -450,6 +710,13 @@ public sealed class FileConvertService
         {
             extractDir = Path.Combine(dir, $"{baseName}_{counter++}");
         }
+        if (IsEncrypted(archiveFilePath))
+        {
+            ExtractEncrypted(archiveFilePath, extractDir, options);
+            UnwrapHiddenNames(extractDir);
+            return extractDir;
+        }
+
         Directory.CreateDirectory(extractDir);
 
         if (Path.GetExtension(archiveFilePath).Equals(".zip", StringComparison.OrdinalIgnoreCase))
@@ -458,19 +725,7 @@ public sealed class FileConvertService
             return extractDir;
         }
 
-        using var archive = ArchiveFactory.OpenArchive(archiveFilePath);
-        foreach (var entry in archive.Entries)
-        {
-            if (!entry.IsDirectory)
-            {
-                entry.WriteToDirectory(extractDir, new ExtractionOptions
-                {
-                    ExtractFullPath = true,
-                    Overwrite = true
-                });
-            }
-        }
-
+        ExtractEntries(archiveFilePath, extractDir, null);
         return extractDir;
     }
 }

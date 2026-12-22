@@ -11,7 +11,9 @@ namespace AsiLiKo.Contracts;
 /// </summary>
 public static class TaskbarScreens
 {
-    public sealed record Item(string DeviceName, nint TaskbarHwnd, bool IsPrimary, string Label);
+    /// <param name="DeviceName">Ekranın kalıcı kimliği (monitör arayüz yolu). Uzak masaüstü/ekran değişiminde "\\.\DISPLAYn" numaraları yer değiştirebildiği için seçim buna göre tutulur.</param>
+    /// <param name="GdiName">Eski ayarlarla uyum için "\\.\DISPLAYn" adı.</param>
+    public sealed record Item(string DeviceName, nint TaskbarHwnd, bool IsPrimary, string Label, string GdiName = "");
 
     private delegate bool EnumWindowsProc(nint hWnd, nint lParam);
     [DllImport("user32.dll")] private static extern bool EnumWindows(EnumWindowsProc lpEnumFunc, nint lParam);
@@ -19,6 +21,35 @@ public static class TaskbarScreens
     [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hWnd);
     [DllImport("user32.dll")] private static extern nint MonitorFromWindow(nint hwnd, uint dwFlags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool GetMonitorInfo(nint hMonitor, ref MonitorInfoEx lpmi);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    private static extern bool EnumDisplayDevices(string? lpDevice, uint iDevNum, ref DisplayDevice lpDisplayDevice, uint dwFlags);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct DisplayDevice
+    {
+        public int cb;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string DeviceName;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceString;
+        public uint StateFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceID;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string DeviceKey;
+    }
+
+    private const uint EddGetDeviceInterfaceName = 1;
+
+    /// <summary>Ekran adından ("\\.\DISPLAYn") kalıcı monitör kimliğini üretir; bulunamazsa adın kendisi.</summary>
+    private static string StableId(string gdiName)
+    {
+        try
+        {
+            var dd = new DisplayDevice { cb = Marshal.SizeOf<DisplayDevice>() };
+            if (EnumDisplayDevices(gdiName, 0, ref dd, EddGetDeviceInterfaceName) && !string.IsNullOrWhiteSpace(dd.DeviceID))
+                return dd.DeviceID;
+        }
+        catch { }
+        return gdiName;
+    }
 
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { public int Left, Top, Right, Bottom; }
@@ -61,8 +92,8 @@ public static class TaskbarScreens
             {
                 bool primary = (b.Info.dwFlags & MonitorInfoPrimary) != 0;
                 var r = b.Info.rcMonitor;
-                return new Item(b.Info.szDevice, b.Hwnd, primary,
-                    $"Ekran {i + 1}{(primary ? " (ana)" : "")} — {r.Right - r.Left}×{r.Bottom - r.Top}");
+                return new Item(StableId(b.Info.szDevice), b.Hwnd, primary,
+                    $"Ekran {i + 1}{(primary ? " (ana)" : "")} — {r.Right - r.Left}×{r.Bottom - r.Top}", b.Info.szDevice);
             }).ToList();
     }
 
@@ -71,7 +102,8 @@ public static class TaskbarScreens
     /// </summary>
     public static bool IsSelected(Item item, bool enabled, IReadOnlyCollection<string> screens, bool allMonitors) =>
         enabled && (screens.Count > 0
-            ? screens.Contains(item.DeviceName, StringComparer.OrdinalIgnoreCase)
+            ? screens.Contains(item.DeviceName, StringComparer.OrdinalIgnoreCase) ||
+              (item.GdiName.Length > 0 && screens.Contains(item.GdiName, StringComparer.OrdinalIgnoreCase))
             : allMonitors || item.IsPrimary);
 
     /// <summary>Panele ekran başına bir onay kutusu koyar; değişince işaretli ekran listesini bildirir (boş = kapalı).</summary>

@@ -401,7 +401,7 @@ public partial class PdfPageEditorWindow : Window
         _notifier?.ShowClickableInfo("PDF Sayfa Düzenleyici", message, () => DonutOverlayWindow.OpenInExplorer(path));
 
     private void ShowError(string message) =>
-        MessageBox.Show(this, message, "PDF Sayfa Düzenleyici", MessageBoxButton.OK, MessageBoxImage.Warning);
+        AsiLiKo.Contracts.AppDialog.Show(this, message, "PDF Sayfa Düzenleyici");
 
     // ══ Durum ════════════════════════════════════════════════════════════════
 
@@ -471,8 +471,8 @@ public partial class PdfPageEditorWindow : Window
             e.Cancel = true;
             return;
         }
-        if (_dirty && MessageBox.Show(this, "Kaydedilmemiş değişiklikler var. Kaydetmeden kapatılsın mı?",
-                "PDF Sayfa Düzenleyici", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
+        if (_dirty && !AsiLiKo.Contracts.AppDialog.Show(this, "Kaydedilmemiş değişiklikler var. Kaydetmeden kapatılsın mı?",
+                "PDF Sayfa Düzenleyici", yesNo: true))
         {
             e.Cancel = true;
             return;

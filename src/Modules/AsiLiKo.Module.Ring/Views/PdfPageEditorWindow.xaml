@@ -1,4 +1,5 @@
-<Window x:Class="AsiLiKo.Module.Ring.Views.PdfPageEditorWindow"
+<Window Style="{DynamicResource ChromeWindow}"
+        x:Class="AsiLiKo.Module.Ring.Views.PdfPageEditorWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="AsiLiKo — PDF Sayfa Düzenleyici"

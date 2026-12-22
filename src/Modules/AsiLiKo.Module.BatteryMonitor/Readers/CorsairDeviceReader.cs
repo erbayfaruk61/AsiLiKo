@@ -96,7 +96,7 @@ public sealed class CorsairDeviceReader : IDeviceReader
         byte status = r[4];
         bool connected = status != 0;
         bool charging = status is 4 or 5;
-        int? percent = (status is 1 or 2 || charging) ? Math.Clamp(r[2] & 0x7F, 0, 100) : null;
+        int? percent = (status is 1 or 2 || charging) ? BatteryValue.Percent(r[2] & 0x7F) : null;
 
         if (!connected && percent is null) return null;
 
@@ -122,13 +122,20 @@ public sealed class CorsairDeviceReader : IDeviceReader
         bool numbered = c.OutputReportLength == 64;
 
         // Önce alıcı üzerindeki eşli hedefleri (0x09..0x0F), ardından cihazın kendisini (0x08) sorgula
+        bool pairedAnswered = false;
         for (byte target = 0x09; target <= BragiMaxPairedTarget; target++)
         {
             if (TryReadBragiTarget(handle, c, numbered, target, out var pairedDevice) && pairedDevice is not null)
-                list.Add(pairedDevice);
+            {
+                pairedAnswered = true;
+                // Model kimliği okunamadıysa kayıt alıcının kimliğini alır ve aynı cihaz iki kez görünür;
+                // bu okumayı atla, sonraki turda yeniden denenir
+                if (pairedDevice.Key != $"corsair:bragi:{c.ProductId:X4}")
+                    list.Add(pairedDevice);
+            }
         }
 
-        if (list.Count == 0 && TryReadBragiTarget(handle, c, numbered, BragiTargetSelf, out var selfDevice) && selfDevice is not null)
+        if (!pairedAnswered && TryReadBragiTarget(handle, c, numbered, BragiTargetSelf, out var selfDevice) && selfDevice is not null)
             list.Add(selfDevice);
 
         return list;

@@ -188,6 +188,7 @@ public sealed class BatteryMonitorService : IDisposable
                     existing.LastUpdated = now;
                     if (live.Percent == 100) existing.LastFullyCharged = now;
                     existing.SourceReader = live.SourceReader;
+                    existing.ConnectionVia = live.ConnectionVia;
                     existing.BatteryUnsupported = live.BatteryUnsupported;
                     existing.SubBatteries.Clear();
                     existing.SubBatteries.AddRange(live.SubBatteries);
@@ -227,6 +228,7 @@ public sealed class BatteryMonitorService : IDisposable
                     int pct = current.Percent.Value;
                     if (pct <= criticalThreshold)
                     {
+                        _notifiedLowKeys.Add(key);
                         if (_notifiedCriticalKeys.Add(key))
                             CriticalBatteryDetected?.Invoke(current);
                     }

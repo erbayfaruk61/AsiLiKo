@@ -94,7 +94,7 @@ public partial class PdfPagePickerWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Sayfa al", MessageBoxButton.OK, MessageBoxImage.Warning);
+            AsiLiKo.Contracts.AppDialog.Show(this, ex.Message, "Sayfa al");
             OkButton.IsEnabled = true;
         }
         finally

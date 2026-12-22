@@ -161,6 +161,8 @@ public sealed class RingTriggerService : IDisposable
     {
         if (_overlayVisibleOrRequested) return;
         if (FullscreenGuard.IsSessionLocked || FullscreenGuard.IsRemoteExcluded() || FullscreenGuard.IsForegroundAppFullscreen()) return;
+        // Kendi pencerelerimizde Shift+sürükleme kırpma oranını korur; halka araya girmesin
+        if (IsOwnWindowInForeground()) return;
         if (IsForegroundProcessExcluded()) return;
         _overlayVisibleOrRequested = true;
 
@@ -218,6 +220,12 @@ public sealed class RingTriggerService : IDisposable
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(nint hWnd, out uint lpdwProcessId);
+
+    private static bool IsOwnWindowInForeground()
+    {
+        GetWindowThreadProcessId(GetForegroundWindow(), out uint pid);
+        return pid == Environment.ProcessId;
+    }
 
     private bool IsForegroundProcessExcluded()
     {

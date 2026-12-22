@@ -2,6 +2,23 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.6.0
+
+- **Yeni pencere başlığı:** düzenleyiciler, ayar ve ileti pencereleri Windows başlığı yerine AsiLiKo temalı başlık çubuğu kullanıyor.
+- **Görsel düzenleyici:** fosforlu kalem, numara, çizgi, elips, ileri al ve klavye kısayolları.
+- **Video düzenleyici arayüzü:** simgeli düğmeler, renkli parçaların görüldüğü zaman çubuğu, kenarlarından tutulup boyutlandırılan kırpma alanı, oran seçimi ve Shift ile oran koruma; kaynaktan büyük çözünürlükler gizleniyor.
+- **Resim büyütme:** Ring'de resim halkasının arka yüzüne 2× ve 4× büyütme eklendi (Upscayl motoru ayarlardan indirilir).
+- **Video Düzenle:** Ring'e video bırakıp parça kesme, birleştirme, kenar kırpma ve küçültme penceresi eklendi.
+- **Hızlı video dilimleri:** halkanın arka yüzünde 720p, 480p ve WhatsApp (en çok 64 MB).
+- **Çift Corsair fare:** aynı farenin bazen iki kez listelenmesi ve yanlış bağlantı türü düzeltildi.
+- **Widget ekranı sabit:** uzak masaüstü sonrası Sistem İzleyici ve Pil widget'larının kendiliğinden başka ekrana geçmesi düzeltildi.
+- **Kritik pil uyarısı:** pil kritik seviyeye inince artık bildirim geliyor.
+- **Doğru pil değeri:** cihazın bildirdiği geçersiz sayı %0 veya %100 gibi gösterilmiyor.
+- **Razer fareleri:** Viper V2 Pro, Viper V3 Pro ve DeathAdder V3 Pro pil okuması eklendi (cihaz üzerinde henüz denenmedi).
+- **Şifreli arşivler:** Ring ile ZIP, RAR ve 7z çıkarırken artık şifre soruluyor.
+- **Şifreli ZIP:** Ring'e AES-256 ile şifreli paketleme seçeneği eklendi. İstenirse dosya adları da gizlenir.
+- **Kayıtlı arşiv şifreleri:** Ring ayarlarından eklenir, çıkarırken otomatik denenir; doğru girilen şifre kaydedilebilir.
+
 ## 1.5.0
 
 - **Açılışta simge durumunda başlat:** Ayarlar ve ilk kurulumda seçilebilir; ana panel açılmadan tepside başlar.

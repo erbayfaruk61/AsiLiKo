@@ -216,7 +216,7 @@ public sealed class ScreenCaptureModule : IAsilikoModule
                     string text = await OcrService.ExtractTextAsync(bmp);
                     if (string.IsNullOrWhiteSpace(text))
                     {
-                        System.Windows.MessageBox.Show("Seçilen bölgede okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR", MessageBoxButton.OK, MessageBoxImage.Information);
+                        AsiLiKo.Contracts.AppDialog.Show(null, "Seçilen bölgede okunabilir bir metin tespit edilemedi.", "AsiLiKo OCR");
                     }
                     else
                     {

@@ -56,15 +56,16 @@ public sealed class BluetoothDeviceReader : IDeviceReader
                     continue;
                 }
 
-                int percent;
+                int? percent;
                 try
                 {
-                    percent = Math.Clamp(Convert.ToInt32(rawBattery), 0, 100);
+                    percent = BatteryValue.Percent(Convert.ToInt32(rawBattery));
                 }
                 catch
                 {
                     continue;
                 }
+                if (percent is null) continue;
 
                 string name = CleanDeviceName(dev.Name);
                 if (string.IsNullOrWhiteSpace(name)) continue;

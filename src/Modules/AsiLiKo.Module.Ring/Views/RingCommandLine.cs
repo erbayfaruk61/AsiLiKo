@@ -10,11 +10,12 @@ namespace AsiLiKo.Module.Ring.Views;
 /// <summary>
 /// Ring araçlarını halka olmadan çalıştırır:
 /// <c>AsiLiKo.exe --pdf-editor a.pdf [b.pdf…]</c> düzenleyiciyi açar,
+/// <c>AsiLiKo.exe --video-editor a.mp4</c> video düzenleyiciyi açar,
 /// <c>AsiLiKo.exe --convert PDF_JPG a.pdf</c> bir işlemi çalıştırır (işlem adları halkadakilerle aynı).
 /// </summary>
 public static class RingCommandLine
 {
-    public static bool Handles(string[] args) => args.Contains("--pdf-editor") || args.Contains("--convert");
+    public static bool Handles(string[] args) => args.Contains("--pdf-editor") || args.Contains("--video-editor") || args.Contains("--convert");
 
     /// <summary>İşi yapar; bittiğinde (veya pencere kapanınca) <paramref name="done"/> çağrılır.</summary>
     public static async Task RunAsync(string[] args, INotificationService? notifier, Action<string> log, Action done)
@@ -32,6 +33,26 @@ public static class RingCommandLine
             return;
         }
 
+        index = Array.IndexOf(args, "--video-editor");
+        if (index >= 0)
+        {
+            var video = args.Skip(index + 1).FirstOrDefault(File.Exists);
+            if (video is null) { done(); return; }
+            try
+            {
+                var window = new VideoEditorWindow(video, settings, notifier);
+                window.Closed += (_, _) => done();
+                WindowActivation.ShowInFront(window);
+            }
+            catch (Exception ex)
+            {
+                log($"--video-editor HATA: {ex}");
+                notifier?.ShowError("AsiLiKo", ex.Message);
+                done();
+            }
+            return;
+        }
+
         index = Array.IndexOf(args, "--convert");
         string action = index + 1 < args.Length ? args[index + 1] : "";
         var sources = args.Skip(index + 2).TakeWhile(a => !a.StartsWith("--")).ToList();
@@ -39,7 +60,8 @@ public static class RingCommandLine
         {
             string? targetDir = !settings.SaveNextToOriginal && Directory.Exists(settings.CustomSaveDirectory) ? settings.CustomSaveDirectory : null;
             var outputs = await new FileConvertService().ConvertAsync(sources, action,
-                new RingConvertOptions(settings.Quality, settings.PdfDpi, targetDir));
+                new RingConvertOptions(settings.Quality, settings.PdfDpi, targetDir, PasswordPromptWindow.Ask,
+                    ArchivePasswords.Load, PasswordPromptWindow.OfferToSave));
             log($"--convert {action}: {string.Join(" | ", outputs)}");
             if (outputs.Count > 0)
             {

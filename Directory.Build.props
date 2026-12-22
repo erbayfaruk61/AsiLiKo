@@ -6,7 +6,7 @@
     Yayın için aynı numarayla etiket at: git tag v1.1.0 && git push origin v1.1.0
   -->
   <PropertyGroup>
-    <Version>1.5.0</Version>
+    <Version>1.6.0</Version>
     <Company>AsiLiKo</Company>
     <Product>AsiLiKo</Product>
   </PropertyGroup>

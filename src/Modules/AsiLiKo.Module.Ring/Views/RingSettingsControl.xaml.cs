@@ -20,6 +20,72 @@ public partial class RingSettingsControl : UserControl
         InitializeComponent();
         LoadValues();
         RefreshFfmpegStatus();
+        RefreshUpscaleStatus();
+        // Ring çıkarma sırasında da şifre kaydedebilir: ekran her göründüğünde yeniden oku
+        IsVisibleChanged += (_, _) => { if (IsVisible) RefreshPasswords(); };
+        RefreshPasswords();
+    }
+
+    private void RefreshPasswords()
+    {
+        PasswordList.Children.Clear();
+        var passwords = ArchivePasswords.Load();
+        if (passwords.Count == 0)
+        {
+            PasswordList.Children.Add(Muted("Kayıtlı şifre yok."));
+            return;
+        }
+
+        for (int i = 0; i < passwords.Count; i++)
+        {
+            string password = passwords[i];
+            var text = Muted("••••••••");
+            text.VerticalAlignment = VerticalAlignment.Center;
+
+            var show = RowButton("Göster", $"{i + 1}. şifreyi göster");
+            show.Click += (_, _) =>
+            {
+                bool hidden = (string)show.Content == "Göster";
+                text.Text = hidden ? password : "••••••••";
+                show.Content = hidden ? "Gizle" : "Göster";
+            };
+            var delete = RowButton("Sil", $"{i + 1}. şifreyi sil");
+            delete.Click += (_, _) => { ArchivePasswords.Remove(password); RefreshPasswords(); };
+
+            var row = new DockPanel { Margin = new Thickness(0, 2, 0, 2) };
+            DockPanel.SetDock(delete, Dock.Right);
+            DockPanel.SetDock(show, Dock.Right);
+            row.Children.Add(delete);
+            row.Children.Add(show);
+            row.Children.Add(text);
+            PasswordList.Children.Add(row);
+        }
+    }
+
+    private static TextBlock Muted(string text)
+    {
+        var block = new TextBlock { Text = text, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+        block.SetResourceReference(TextBlock.ForegroundProperty, "BrushText1");
+        return block;
+    }
+
+    private Button RowButton(string content, string accessibleName)
+    {
+        var button = new Button { Content = content, Margin = new Thickness(8, 0, 0, 0), Style = (Style)FindResource("BtnGhost") };
+        System.Windows.Automation.AutomationProperties.SetName(button, accessibleName);
+        return button;
+    }
+
+    private void AddPassword_Click(object sender, RoutedEventArgs e)
+    {
+        ArchivePasswords.Add(NewPasswordBox.Password);
+        NewPasswordBox.Clear();
+        RefreshPasswords();
+    }
+
+    private void NewPasswordBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.Enter) AddPassword_Click(sender, e);
     }
 
     private void LoadValues()
@@ -114,6 +180,37 @@ public partial class RingSettingsControl : UserControl
             DownloadFfmpegBtn.Content = "FFmpeg İndir";
             DownloadFfmpegBtn.IsEnabled = true;
             DownloadFfmpegBtn.Visibility = Visibility.Visible;
+        }
+    }
+
+    private void RefreshUpscaleStatus()
+    {
+        bool installed = UpscaleService.IsInstalled;
+        UpscaleStatusText.Text = installed ? "Resim büyütme: Kurulu ve Hazır" : "Resim büyütme: Kurulu Değil";
+        DownloadUpscaleBtn.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private async void DownloadUpscaleBtn_Click(object sender, RoutedEventArgs e)
+    {
+        DownloadUpscaleBtn.IsEnabled = false;
+        DownloadUpscaleBtn.Content = "İndiriliyor...";
+        UpscaleProgressBar.Visibility = Visibility.Visible;
+        UpscaleProgressBar.Value = 0;
+
+        try
+        {
+            await UpscaleService.DownloadAsync(new Progress<double>(p => UpscaleProgressBar.Value = p));
+            RefreshUpscaleStatus();
+        }
+        catch (Exception ex)
+        {
+            UpscaleStatusText.Text = $"İndirme hatası: {ex.Message}";
+            DownloadUpscaleBtn.Content = "Tekrar Dene";
+            DownloadUpscaleBtn.IsEnabled = true;
+        }
+        finally
+        {
+            UpscaleProgressBar.Visibility = Visibility.Collapsed;
         }
     }
 

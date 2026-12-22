@@ -75,7 +75,7 @@ public sealed class SteelSeriesDeviceReader : IDeviceReader
         var r = HidNative.ReadReport(handle, c.InputReportLength, 300);
         if (r is null || r.Length < 3) return null;
 
-        int percent = Math.Clamp((int)r[0], 0, 100);
+        int? percent = BatteryValue.Percent(r[0]);
         bool charging = r[2] != 0;
 
         return new BatteryDeviceInfo

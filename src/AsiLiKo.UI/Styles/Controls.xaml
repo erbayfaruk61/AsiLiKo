@@ -94,6 +94,115 @@
         </Setter>
     </Style>
 
+    <!-- Ortak pencere başlığı: Windows'un başlık çubuğu yerine -->
+    <Style x:Key="CaptionButton" TargetType="Button">
+        <Setter Property="Width" Value="46"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource BrushText1}"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="WindowChrome.IsHitTestVisibleInChrome" Value="True"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}">
+                        <TextBlock x:Name="Glyph" Text="{TemplateBinding Content}" FontFamily="Segoe MDL2 Assets"
+                                   FontSize="10" Foreground="{TemplateBinding Foreground}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource BrushBg4}"/>
+                            <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource BrushText0}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="CaptionCloseButton" TargetType="Button" BasedOn="{StaticResource CaptionButton}">
+        <Setter Property="Content" Value="&#xE8BB;"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Root" Background="Transparent">
+                        <TextBlock x:Name="Glyph" Text="{TemplateBinding Content}" FontFamily="Segoe MDL2 Assets"
+                                   FontSize="10" Foreground="{TemplateBinding Foreground}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Root" Property="Background" Value="#E5484D"/>
+                            <Setter TargetName="Glyph" Property="Foreground" Value="White"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <Style x:Key="ChromeWindow" TargetType="Window">
+        <Setter Property="Background" Value="{DynamicResource BrushBg1}"/>
+        <Setter Property="WindowChrome.WindowChrome">
+            <Setter.Value>
+                <WindowChrome CaptionHeight="36" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                              CornerRadius="0" UseAeroCaptionButtons="False"/>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Window">
+                    <Border x:Name="Root" Background="{TemplateBinding Background}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Height="36" Background="{DynamicResource BrushBg0}"
+                                    BorderBrush="{DynamicResource BrushBorder1}" BorderThickness="0,0,0,1">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                        <Button x:Name="MinButton" Style="{StaticResource CaptionButton}" Content="&#xE921;"
+                                                Command="{x:Static SystemCommands.MinimizeWindowCommand}"
+                                                AutomationProperties.Name="Simge durumuna küçült" ToolTip="Küçült"/>
+                                        <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Content="&#xE922;"
+                                                Command="{x:Static SystemCommands.MaximizeWindowCommand}"
+                                                AutomationProperties.Name="Ekranı kapla" ToolTip="Büyüt"/>
+                                        <Button x:Name="RestoreButton" Style="{StaticResource CaptionButton}" Content="&#xE923;"
+                                                Command="{x:Static SystemCommands.RestoreWindowCommand}" Visibility="Collapsed"
+                                                AutomationProperties.Name="Önceki boyut" ToolTip="Önceki boyut"/>
+                                        <Button Style="{StaticResource CaptionCloseButton}"
+                                                Command="{x:Static SystemCommands.CloseWindowCommand}"
+                                                AutomationProperties.Name="Kapat" ToolTip="Kapat"/>
+                                    </StackPanel>
+                                    <Image Source="pack://application:,,,/AsiLiKo;component/Assets/logo.png" Width="20" Height="20"
+                                           Margin="10,0,0,0" VerticalAlignment="Center" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    <TextBlock Text="{TemplateBinding Title}" Margin="10,0,10,0" FontSize="12"
+                                               Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"
+                                               TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </Border>
+                            <AdornerDecorator>
+                                <ContentPresenter/>
+                            </AdornerDecorator>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="ResizeMode" Value="NoResize">
+                            <Setter TargetName="MinButton" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="MaxButton" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="ResizeMode" Value="CanMinimize">
+                            <Setter TargetName="MaxButton" Property="Visibility" Value="Collapsed"/>
+                        </Trigger>
+                        <Trigger Property="WindowState" Value="Maximized">
+                            <!-- Büyütülmüş pencere ekran dışına bu kadar taşar -->
+                            <Setter TargetName="Root" Property="Padding" Value="8"/>
+                            <Setter TargetName="MaxButton" Property="Visibility" Value="Collapsed"/>
+                            <Setter TargetName="RestoreButton" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="BtnBase" TargetType="Button">
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="BorderThickness" Value="0"/>

@@ -103,11 +103,11 @@ Sayfa işlemleri kayıpsızdır: içerik yeniden sıkıştırılmaz, yazılar se
 
 | Tür | Ön yüz | Arka yüz |
 |---|---|---|
-| **Görsel** | PNG, JPG, WEBP, PDF (çok görsel → tek PDF), ICO, ZIP | Sola/sağa döndür, gri tonlama, %50 küçült, BMP, TIFF |
-| **Video** | MP4, MKV, GIF, MP3 (sesi çıkar), WAV, ZIP | — |
+| **Görsel** | PNG, JPG, WEBP, PDF (çok görsel → tek PDF), ICO, ZIP | Sola/sağa döndür, gri tonlama, %50 küçült, BMP, TIFF, 2× / 4× büyütme |
+| **Video** | MP4, MKV, GIF, MP3 (sesi çıkar), WAV, Düzenle (kes, birleştir, kırp, küçült), ZIP | 720p, 480p, WhatsApp (en çok 64 MB) |
 | **Ses** | MP3, WAV, FLAC, OGG, AAC, ZIP | — |
 | **Belge** | Markdown ↔ HTML ↔ TXT, ZIP | — |
-| **Arşiv** | ZIP, 7Z, RAR, TAR, GZ, BZ2, XZ açma; ZIP / TAR.GZ paketleme | — |
+| **Arşiv** | ZIP, 7Z, RAR, TAR, GZ, BZ2, XZ açma (şifreliyse şifre sorar); ZIP / TAR.GZ paketleme, AES-256 şifreli ZIP | — |
 
 > Video ve ses için FFmpeg gerekir; **Ayarlar › Ring**'den tek tıkla indirilir.
 
@@ -123,7 +123,7 @@ Sayfa işlemleri kayıpsızdır: içerik yeniden sıkıştırılmaz, yazılar se
 | `Alt + PrintScreen` | Aktif pencere |
 | `Shift + PrintScreen` | Seçilen bölgedeki metni okuyup panoya kopyalar (OCR) |
 
-Görüntüler kalem, şekil, mozaik ve kırpma araçlarıyla düzenlenebilir; düzenleyicideki **Metin Oku** ile yalnızca sürükleyerek seçtiğiniz alanın metni okunur ya da her zaman üstte duran bir pencere olarak ekrana sabitlenebilir. Kısayollar ayarlardan değiştirilebilir.
+Görüntüler kalem, fosforlu kalem, çizgi, dikdörtgen, elips, ok, numara, metin, mozaik ve kırpma araçlarıyla düzenlenebilir (Ctrl+Z geri al, Ctrl+Y ileri al, Ctrl+C kopyala, Ctrl+S kaydet); düzenleyicideki **Metin Oku** ile yalnızca sürükleyerek seçtiğiniz alanın metni okunur ya da her zaman üstte duran bir pencere olarak ekrana sabitlenebilir. Kısayollar ayarlardan değiştirilebilir.
 
 ### 🎨 Renk Seçici
 `Win + Shift + C` ile ekranda büyüteçli bir damlalık açılır; tıkladığınız noktanın rengi panoya kopyalanır.
@@ -180,6 +180,7 @@ dist\portable\AsiLiKo.exe --readme-shots docs\images      # README görsellerini
 |---|---|
 | `--setup` | Kurulum sihirbazını açar |
 | `--pdf-editor dosya.pdf [...]` | PDF sayfa düzenleyiciyi doğrudan açar |
+| `--video-editor video.mp4` | Video düzenleyiciyi doğrudan açar |
 | `--convert İŞLEM dosya [...]` | Bir Ring işlemini halkasız çalıştırır (ör. `PDF_JPG`, `PDF_SPLIT`, `PDF_MERGE`, `PNG`) |
 
 **Yayın:** `Directory.Build.props` içindeki sürümü artırın, `RELEASE_NOTES.md`'ye bu sürümün öne çıkanlarını yazın, `v<sürüm>` etiketini gönderin. GitHub Actions exe'yi üretip yayınlar; etiket ile sürüm farklıysa yayın durur. Değişiklik geçmişi: [CHANGELOG.md](CHANGELOG.md).
@@ -188,3 +189,4 @@ dist\portable\AsiLiKo.exe --readme-shots docs\images      # README görsellerini
 
 - Ring'in halka tasarımı [Filee](https://github.com/KnifeLemon/Filee)'den (MIT) esinlenmiştir.
 - [PDFsharp](https://github.com/empira/PDFsharp), [PdfPig](https://github.com/UglyToad/PdfPig), [Magick.NET](https://github.com/dlemstra/Magick.NET), [SharpCompress](https://github.com/adamhathcock/sharpcompress), [SharpHook](https://github.com/TolikPylypchuk/SharpHook), [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO) ve [FFmpeg](https://ffmpeg.org/).
+- Resim büyütme [Upscayl](https://github.com/upscayl/upscayl-ncnn) motoruyla (AGPL-3.0) yapılır; uygulamayla dağıtılmaz, istenince indirilir.

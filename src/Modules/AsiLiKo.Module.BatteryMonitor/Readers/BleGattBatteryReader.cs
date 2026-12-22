@@ -55,7 +55,7 @@ public sealed class BleGattBatteryReader : IDeviceReader
                                     continue;
 
                                 using var reader = DataReader.FromBuffer(valResult.Value);
-                                int pct = Math.Clamp((int)reader.ReadByte(), 0, 100);
+                                if (BatteryValue.Percent(reader.ReadByte()) is not int pct) continue;
                                 string label = charsResult.Characteristics.Count > 1
                                     ? idx switch { 0 => "Sol", 1 => "Sağ", 2 => "Kutu", _ => $"Pil {idx + 1}" }
                                     : "Ana";

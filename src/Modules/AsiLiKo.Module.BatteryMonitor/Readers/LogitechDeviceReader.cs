@@ -57,7 +57,7 @@ public sealed class LogitechDeviceReader : IDeviceReader
             var resp = SendHidpp(handle, c, deviceIndex, unifiedIdx, 0x10);
             if (resp is not null && resp.Length >= 7)
             {
-                int percent = Math.Clamp((int)resp[4], 0, 100);
+                int? percent = BatteryValue.Percent(resp[4]);
                 bool charging = resp[6] is 1 or 2 or 3;
                 return BuildDevice(c, deviceIndex, percent, charging);
             }
@@ -68,7 +68,7 @@ public sealed class LogitechDeviceReader : IDeviceReader
             var resp = SendHidpp(handle, c, deviceIndex, legacyIdx, 0x00);
             if (resp is not null && resp.Length >= 7)
             {
-                int percent = Math.Clamp((int)resp[4], 0, 100);
+                int? percent = BatteryValue.Percent(resp[4]);
                 bool charging = resp[6] is 1 or 2 or 3;
                 return BuildDevice(c, deviceIndex, percent, charging);
             }
@@ -122,7 +122,7 @@ public sealed class LogitechDeviceReader : IDeviceReader
         return null;
     }
 
-    private BatteryDeviceInfo BuildDevice(HidCollectionInfo c, byte deviceIndex, int percent, bool charging)
+    private BatteryDeviceInfo BuildDevice(HidCollectionInfo c, byte deviceIndex, int? percent, bool charging)
     {
         string name = string.IsNullOrWhiteSpace(c.ProductName) ? "Logitech Kablosuz Cihaz" : c.ProductName;
         var kind = name.Contains("Keyboard", StringComparison.OrdinalIgnoreCase)
