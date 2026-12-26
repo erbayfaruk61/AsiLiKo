@@ -90,8 +90,12 @@ public sealed class TrayIconManager : IDisposable
             ContextMenuStrip = _menu
         };
 
-        _menu.Opened += (_, _) => TopmostRefreshRequested?.Invoke();
-        _menu.Closed += (_, _) => TopmostRefreshRequested?.Invoke();
+        _menu.Opening += (_, _) => AsiLiKo.Contracts.FullscreenGuard.IsTrayMenuOpen = true;
+        _menu.Closed += (_, _) =>
+        {
+            AsiLiKo.Contracts.FullscreenGuard.IsTrayMenuOpen = false;
+            TopmostRefreshRequested?.Invoke();
+        };
 
         _notifyIcon.MouseClick += (_, e) =>
         {

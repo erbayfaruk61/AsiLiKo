@@ -58,8 +58,7 @@ public sealed class TaskbarWidgetManager : IDisposable
             return;
         }
 
-        var targets = AsiLiKo.Contracts.TaskbarScreens.All()
-            .Where(t => AsiLiKo.Contracts.TaskbarScreens.IsSelected(t, true, settings.WidgetScreens, settings.ShowOnAllMonitors))
+        var targets = AsiLiKo.Contracts.TaskbarScreens.Selected(settings.WidgetScreens, settings.ShowOnAllMonitors)
             .Select(t => (Hwnd: t.TaskbarHwnd, t.IsPrimary)).ToList();
         var targetSet = targets.Select(t => t.Hwnd).ToHashSet();
 

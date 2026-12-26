@@ -30,7 +30,7 @@ public sealed class UpscaleService
         (Model + ".bin", "5cea94783710c25d6fffa9fe9b59999498aec3d4")
     ];
 
-    private static string Folder => Path.Combine(
+    public static string Folder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AsiLiKo", "tools", "upscayl");
 
     private static string EnginePath => Path.Combine(Folder, "upscayl-bin.exe");
@@ -40,7 +40,23 @@ public sealed class UpscaleService
 
     public static bool IsInstalled => File.Exists(EnginePath) && ModelFiles.All(m => File.Exists(Path.Combine(ModelFolder, m.File)));
 
+    // İki yerden aynı anda indirilirse dosyalar çakışmasın
+    private static readonly SemaphoreSlim DownloadGate = new(1, 1);
+
     public static async Task DownloadAsync(IProgress<double>? progress = null, CancellationToken ct = default)
+    {
+        await DownloadGate.WaitAsync(ct);
+        try
+        {
+            if (!IsInstalled) await DownloadFilesAsync(progress, ct);
+        }
+        finally
+        {
+            DownloadGate.Release();
+        }
+    }
+
+    private static async Task DownloadFilesAsync(IProgress<double>? progress, CancellationToken ct)
     {
         Directory.CreateDirectory(ModelFolder);
         using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
@@ -71,7 +87,7 @@ public sealed class UpscaleService
         IProgress<double>? progress = null, CancellationToken ct = default)
     {
         if (!IsInstalled)
-            throw new FileNotFoundException("Büyütme motoru kurulu değil. Ayarlar > Ring bölümünden indirebilirsiniz.");
+            throw new FileNotFoundException("Büyütme motoru kurulu değil. Genel Ayarlar > Harici Araçlar bölümünden indirebilirsiniz.");
 
         string temp = Directory.CreateTempSubdirectory("asiliko_buyut_").FullName;
         try

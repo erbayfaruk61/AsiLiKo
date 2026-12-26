@@ -102,7 +102,7 @@ public sealed class SystemMonitorModule : IAsilikoModule
     private void SyncWidgets(SystemMetrics metrics)
     {
         var targets = _isRunning && _settings.ShowTaskbarWidget
-            ? TaskbarScreens.All().Where(t => TaskbarScreens.IsSelected(t, true, _settings.WidgetScreens, _settings.ShowOnAllMonitors)).ToList()
+            ? TaskbarScreens.Selected(_settings.WidgetScreens, _settings.ShowOnAllMonitors)
             : [];
 
         foreach (var name in _widgets.Keys.Where(k => !targets.Any(t => t.DeviceName.Equals(k, StringComparison.OrdinalIgnoreCase))).ToList())

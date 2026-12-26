@@ -1,6 +1,7 @@
 <UserControl x:Class="AsiLiKo.UI.Shell.GeneralSettingsControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:shell="clr-namespace:AsiLiKo.UI.Shell"
              Foreground="{StaticResource BrushText0}"
              Background="Transparent">
 
@@ -108,6 +109,28 @@
                           Content="Uzak Masaüstü (RDP) oturumunda modülleri ve bildirimleri devre dışı bırak"
                           Foreground="{StaticResource BrushText0}"
                           Click="ExcludeInRemoteDesktopCheck_Click"/>
+            </StackPanel>
+        </Border>
+
+        <!-- ══ Harici Araçlar ══ -->
+        <Border Background="{StaticResource BrushBg2}"
+                BorderBrush="{StaticResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{StaticResource RadiusLG}"
+                Padding="16"
+                Margin="0,0,0,12">
+            <StackPanel>
+                <TextBlock Text="Harici Araçlar"
+                           FontSize="{StaticResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{StaticResource BrushText0}"
+                           Margin="0,0,0,4"/>
+                <TextBlock Text="Bazı özellikler için indirilen ek bileşenler. Kaldır yalnızca AsiLiKo'nun indirdiği dosyaları siler."
+                           TextWrapping="Wrap"
+                           FontSize="{StaticResource FontSizeXS}"
+                           Foreground="{StaticResource BrushText2}"
+                           Margin="0,0,0,12"/>
+                <shell:ExternalToolsControl/>
             </StackPanel>
         </Border>
 

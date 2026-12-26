@@ -2,6 +2,15 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.7.5
+
+- **Çökme giderildi:** Uygulama, ekran görüntüsü alınırken (kablosuz cihaz pili okunduğu sırada) kendiliğinden kapanabiliyordu.
+- **VCD videoları:** Ring artık `.dat` dosyalarını video olarak tanıyor; MP4'e çevirebilir veya düzenleyebilirsiniz.
+- **Ses senkronu:** Video düzenleyicide sesi tıklayarak ileri geri kaydırıp dinleyerek ayarlayın; giderek artan kayma iki noktadan düzeltilir.
+- **Çeviri ve metin tanıma:** Çevrimdışı Türkçe ↔ İngilizce çeviri; tanınan metin satır ve sütun düzenini koruyor.
+- **Harici Araçlar:** Ek bileşenler Genel Ayarlar'dan ve kurulum sihirbazından yönetiliyor.
+- **Widget'lar:** Seçili ekran yoksa ana ekranda görünüyor, tepsi menüsünü kapatmıyor.
+
 ## 1.6.0
 
 - **Yeni pencere başlığı:** düzenleyiciler, ayar ve ileti pencereleri Windows başlığı yerine AsiLiKo temalı başlık çubuğu kullanıyor.

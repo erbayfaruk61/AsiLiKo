@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using AsiLiKo.Core;
+using AsiLiKo.UI.Services;
 
 namespace AsiLiKo.UI.Setup;
 
@@ -48,7 +49,7 @@ public partial class SetupWizardWindow : Window
 
     /// <summary>Kullanıcı "Kurulumu Tamamla" ile bitirdi mi? (Pencere X ile kapatılırsa false)</summary>
     public bool Completed { get; private set; }
-    private const int TotalSteps = 3;
+    private const int TotalSteps = 4;
 
     public SetupWizardWindow(SettingsManager settings, ModuleLoader loader, UpdateService update)
     {
@@ -91,16 +92,25 @@ public partial class SetupWizardWindow : Window
 
         Step1Panel.Visibility = step == 1 ? Visibility.Visible : Visibility.Collapsed;
         Step2Panel.Visibility = step == 2 ? Visibility.Visible : Visibility.Collapsed;
-        Step3Panel.Visibility = step == 3 ? Visibility.Visible : Visibility.Collapsed;
+        ToolsPanel.Visibility = step == 3 ? Visibility.Visible : Visibility.Collapsed;
+        Step3Panel.Visibility = step == 4 ? Visibility.Visible : Visibility.Collapsed;
 
         (StepTitle.Text, StepSubtitle.Text) = step switch
         {
             1 => ("AsiLiKo'ya Hoş Geldiniz", "Birkaç adımda kullanmak istediğiniz araçları seçelim."),
             2 => ("Araçlarınızı Seçin", "Her aracın ne işe yaradığını okuyun ve istediklerinizi işaretleyin."),
+            3 => ("Ek Bileşenler", "İstediklerinizi işaretleyin; kurulum bitince arka planda indirilir."),
             _ => ("Hazırsınız", "Seçimlerinizi kontrol edin ve kurulumu tamamlayın."),
         };
 
         if (step == 3)
+        {
+            var needed = NeededTools().ToList();
+            ToolChoices.Show(needed);
+            NoToolsText.Visibility = needed.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        if (step == 4)
         {
             var selected = _modules.Where(m => m.IsEnabled).ToList();
             SummaryList.ItemsSource = selected;
@@ -113,6 +123,7 @@ public partial class SetupWizardWindow : Window
         Dot1.Background = step >= 1 ? active : inactive;
         Dot2.Background = step >= 2 ? active : inactive;
         Dot3.Background = step >= 3 ? active : inactive;
+        Dot4.Background = step >= 4 ? active : inactive;
 
         BackBtn.Visibility = step > 1 ? Visibility.Visible : Visibility.Collapsed;
         NextBtn.Content = step == TotalSteps ? "Kurulumu Tamamla" : "İleri";
@@ -152,8 +163,16 @@ public partial class SetupWizardWindow : Window
             _settings.Save();
         }
 
+        // Beklenmez: sihirbaz kapansa da indirme sürer, sonucu bildirimle gelir
+        foreach (var tool in NeededTools().Where(t => t.IsSelected).ToList())
+            _ = tool.StartDownloadAsync();
+
         Close();
     }
+
+    /// <summary>Seçili modüllerin ihtiyaç duyduğu indirilebilir bileşenler.</summary>
+    private IEnumerable<ExternalTool> NeededTools()
+        => ExternalTool.All.Where(t => t.IsDownloadable && _modules.Any(m => m.IsEnabled && m.Id == t.ModuleId));
 
     private void BackBtn_Click(object sender, RoutedEventArgs e)
     {

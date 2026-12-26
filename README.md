@@ -109,7 +109,9 @@ Sayfa işlemleri kayıpsızdır: içerik yeniden sıkıştırılmaz, yazılar se
 | **Belge** | Markdown ↔ HTML ↔ TXT, ZIP | — |
 | **Arşiv** | ZIP, 7Z, RAR, TAR, GZ, BZ2, XZ açma (şifreliyse şifre sorar); ZIP / TAR.GZ paketleme, AES-256 şifreli ZIP | — |
 
-> Video ve ses için FFmpeg gerekir; **Ayarlar › Ring**'den tek tıkla indirilir.
+> VCD'lerdeki `.dat` videoları da tanınır. Sesi kayan videolarda **Düzenle** penceresinden sesi tıklayarak ileri geri kaydırıp dinleyerek ayarlayabilirsiniz.
+>
+> Video ve ses için FFmpeg gerekir; **Genel Ayarlar › Harici Araçlar**'dan tek tıkla indirilir.
 
 ---
 
@@ -190,3 +192,4 @@ dist\portable\AsiLiKo.exe --readme-shots docs\images      # README görsellerini
 - Ring'in halka tasarımı [Filee](https://github.com/KnifeLemon/Filee)'den (MIT) esinlenmiştir.
 - [PDFsharp](https://github.com/empira/PDFsharp), [PdfPig](https://github.com/UglyToad/PdfPig), [Magick.NET](https://github.com/dlemstra/Magick.NET), [SharpCompress](https://github.com/adamhathcock/sharpcompress), [SharpHook](https://github.com/TolikPylypchuk/SharpHook), [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor), [PawnIO](https://github.com/namazso/PawnIO) ve [FFmpeg](https://ffmpeg.org/).
 - Resim büyütme [Upscayl](https://github.com/upscayl/upscayl-ncnn) motoruyla (AGPL-3.0) yapılır; uygulamayla dağıtılmaz, istenince indirilir.
+- Metin tanıma penceresindeki Türkçe ↔ İngilizce çeviri [translateLocally](https://github.com/XapaJIaMnu/translateLocally) motoruyla (MIT) çevrimdışı yapılır; motor ve dil modelleri (Bergamot, CC-BY-SA-4.0; Mozilla Firefox çeviri modeli) istenince indirilir.

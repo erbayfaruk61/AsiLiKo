@@ -3,7 +3,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="AsiLiKo — Video Düzenle"
-        Width="980" Height="780" MinWidth="760" MinHeight="620"
+        Width="980" Height="860" MinWidth="760" MinHeight="620"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BrushBg1}">
     <Window.Resources>
@@ -142,7 +142,26 @@
                          />
             </WrapPanel>
 
-            <WrapPanel Margin="0,14,0,0">
+            <WrapPanel x:Name="SyncRow" Margin="0,14,0,0">
+                <TextBlock Text="Ses" Width="80" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource BrushText0}"/>
+                <Button Style="{StaticResource BtnSecondary}" Content="−0,5" Tag="-0.5" Margin="0,0,4,0" Click="Shift_Click"
+                        AutomationProperties.Name="Sesi 0,5 saniye öne al" ToolTip="Ses geç geliyorsa: 0,5 sn öne al"/>
+                <Button Style="{StaticResource BtnSecondary}" Content="−0,1" Tag="-0.1" Click="Shift_Click"
+                        AutomationProperties.Name="Sesi 0,1 saniye öne al" ToolTip="Ses geç geliyorsa: 0,1 sn öne al"/>
+                <TextBlock x:Name="SyncText" MinWidth="130" TextAlignment="Center" VerticalAlignment="Center" FontSize="12"
+                           Foreground="{DynamicResource BrushText0}" AutomationProperties.LiveSetting="Polite"/>
+                <Button Style="{StaticResource BtnSecondary}" Content="+0,1" Tag="0.1" Margin="0,0,4,0" Click="Shift_Click"
+                        AutomationProperties.Name="Sesi 0,1 saniye geciktir" ToolTip="Ses erken geliyorsa: 0,1 sn geciktir"/>
+                <Button Style="{StaticResource BtnSecondary}" Content="+0,5" Tag="0.5" Margin="0,0,10,0" Click="Shift_Click"
+                        AutomationProperties.Name="Sesi 0,5 saniye geciktir" ToolTip="Ses erken geliyorsa: 0,5 sn geciktir"/>
+                <Button x:Name="PinButton" Style="{StaticResource BtnGhost}" Content="Burayı sabitle" Click="Pin_Click"
+                        ToolTip="Kayma giderek artıyorsa: burada doğru ayarı bulunca sabitleyin, sonra sona yakın bir yerde tekrar ayarlayın"/>
+                <Button x:Name="SyncResetButton" Style="{StaticResource BtnGhost}" Content="Sıfırla" Click="SyncReset_Click"
+                        AutomationProperties.Name="Ses ayarını sıfırla"/>
+            </WrapPanel>
+            <TextBlock x:Name="SyncHint" Margin="80,4,0,0" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource BrushText2}"/>
+
+            <WrapPanel Margin="0,10,0,0">
                 <TextBlock Text="Görüntü" Width="80" VerticalAlignment="Center" FontSize="12" Foreground="{DynamicResource BrushText0}"/>
                 <CheckBox x:Name="CropBox" Content="Kenarlardan kırp" VerticalAlignment="Center" Margin="0,0,14,0"/>
                 <WrapPanel x:Name="CropFields" Visibility="Collapsed">

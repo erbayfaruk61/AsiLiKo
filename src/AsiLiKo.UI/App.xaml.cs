@@ -177,25 +177,16 @@ public partial class App : System.Windows.Application
         // ── Modülleri kaydet ───────────────────────────────────────────────────────
         // Kurulum (InitializeAsync) her modül için yalnızca bir kez, ModuleLoader içinde yapılır.
         var batteryModule = new BatteryMonitorModule();
-        batteryModule.OpenModuleRequested += () => Dispatcher.Invoke(() =>
-        {
-            if (!_shell.IsVisible) _shell.ToggleOpen();
-            _shell.NavigateToModule(batteryModule.Id);
-        });
+        batteryModule.OpenModuleRequested += () => Dispatcher.Invoke(() => _shell.OpenModule(batteryModule.Id));
 
         var systemMonitorModule = new SystemMonitorModule();
-        systemMonitorModule.OpenModuleRequested += () => Dispatcher.Invoke(() =>
-        {
-            if (!_shell.IsVisible) _shell.ToggleOpen();
-            _shell.NavigateToModule(systemMonitorModule.Id);
-        });
+        systemMonitorModule.OpenModuleRequested += () => Dispatcher.Invoke(() => _shell.OpenModule(systemMonitorModule.Id));
 
         var colorPickerModule = new AsiLiKo.Module.ColorPicker.ColorPickerModule();
-        colorPickerModule.OpenModuleRequested += () => Dispatcher.Invoke(() =>
-        {
-            if (!_shell.IsVisible) _shell.ToggleOpen();
-            _shell.NavigateToModule(colorPickerModule.Id);
-        });
+        colorPickerModule.OpenModuleRequested += () => Dispatcher.Invoke(() => _shell.OpenModule(colorPickerModule.Id));
+
+        var ringModule = new AsiLiKo.Module.Ring.RingModule();
+        ringModule.OpenToolsRequested += () => Dispatcher.Invoke(() => _shell.NavigateToGeneralSettings());
 
         IAsilikoModule[] modules =
         [
@@ -203,7 +194,7 @@ public partial class App : System.Windows.Application
             new WindowManagerModule(),
             new ScreenCaptureModule(),
             systemMonitorModule,
-            new AsiLiKo.Module.Ring.RingModule(),
+            ringModule,
             colorPickerModule
         ];
 
@@ -704,7 +695,7 @@ public partial class App : System.Windows.Application
 
     private static void RefreshTopmostWidgets()
     {
-        if (Current is null) return;
+        if (Current is null || FullscreenGuard.IsTrayMenuOpen) return;
         foreach (Window w in Current.Windows)
         {
             if (w.IsVisible && w.Topmost && w is not MainShellWindow)

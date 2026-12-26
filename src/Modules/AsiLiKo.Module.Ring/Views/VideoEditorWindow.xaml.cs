@@ -50,6 +50,25 @@ public partial class VideoEditorWindow : Window
     private bool _stillOnly;  // oynatıcı videoyu gösteremiyorsa kare kare ön izleme
     private CancellationTokenSource? _export;
 
+    // Ses senkronu: sabitlenmemişken tek gecikme; sabitlenince iki noktadan geçen doğru
+    private double _delay;
+    private (double Time, double Delay)? _pin;
+    private (double Time, double Delay)? _second;
+    private readonly DispatcherTimer _clipDelay = new() { Interval = TimeSpan.FromMilliseconds(500) };
+    private CancellationTokenSource? _clipJob;
+    private string? _clipFile;    // oynatıcıdaki ön izleme parçası; null ise oynatıcıda asıl video var
+    private double _clipStart;
+    private const string ClipPrefix = "asiliko_onizleme_";
+    private const double ClipSeconds = 20;
+    private const double MinPinDistance = 30;
+
+    private AudioSync Sync => _pin is not { } pin ? new AudioSync(_delay)
+        : _second is not { } second ? new AudioSync(pin.Delay)
+        : AudioSync.Through(pin.Time, pin.Delay, second.Time, second.Delay);
+
+    /// <summary>Ses kaydırılmışsa (ya da oynatıcının açamadığı .dat ise) hazırlanan parça oynatılır.</summary>
+    private bool ClipMode => VideoEditService.IsDat(_path) || !Sync.IsZero;
+
     public VideoEditorWindow(string path, RingSettings settings, INotificationService? notifier)
     {
         _path = path;
@@ -57,6 +76,7 @@ public partial class VideoEditorWindow : Window
         _notifier = notifier;
         _editor = new FileConvertService().CreateVideoEditor();
         InitializeComponent();
+        Height = Math.Max(MinHeight, Math.Min(Height, SystemParameters.WorkArea.Height));
 
         SourceText.Text = Path.GetFileName(path);
         // Click yerine Checked: ekran okuyucular kutuyu tıklamadan işaretler
@@ -64,7 +84,8 @@ public partial class VideoEditorWindow : Window
             option.Checked += Option_Changed;
         CropBox.Checked += CropBox_Changed;
         CropBox.Unchecked += CropBox_Changed;
-        _clock.Tick += (_, _) => SetTimeline(Player.Position.TotalSeconds);
+        _clock.Tick += (_, _) => SetTimeline((_clipFile is null ? 0 : _clipStart) + Player.Position.TotalSeconds);
+        _clipDelay.Tick += async (_, _) => { _clipDelay.Stop(); await PlayClipAsync(); };
         _frameDelay.Tick += async (_, _) => { _frameDelay.Stop(); await ShowFrameAsync(); };
         PreviewArea.SizeChanged += (_, _) => DrawCrop();
         SegmentCanvas.SizeChanged += (_, _) => { DrawSegments(); DrawRuler(); };
@@ -86,12 +107,17 @@ public partial class VideoEditorWindow : Window
         {
             _export?.Cancel();
             _clock.Stop();
+            _clipDelay.Stop();
+            _clipJob?.Cancel();
+            DropClip();
             Player.Close();
+            _editor.Cleanup();
         };
     }
 
     private async Task LoadAsync()
     {
+        if (VideoEditService.IsDat(_path)) StatusText.Text = "VCD hazırlanıyor…";
         try
         {
             _info = await _editor.ProbeAsync(_path);
@@ -105,9 +131,12 @@ public partial class VideoEditorWindow : Window
 
         SourceText.Text = $"{Path.GetFileName(_path)} · {_info.Width}×{_info.Height} · {Time(_info.Duration)}";
         Timeline.Maximum = _info.Duration;
-        Player.Source = new Uri(Path.GetFullPath(_path));
-        Player.Play();
-        Player.Pause();
+        DeleteOldClips();
+        SyncRow.Visibility = _info.HasAudio ? Visibility.Visible : Visibility.Collapsed;
+        SyncHint.Visibility = SyncRow.Visibility;
+        if (!VideoEditService.IsDat(_path)) OpenSource();
+        UpdatePreview();
+        UpdateSyncText();
         UpdatePositionText();
         DrawRuler();
         Refresh();
@@ -117,7 +146,10 @@ public partial class VideoEditorWindow : Window
 
     private void Player_MediaOpened(object sender, RoutedEventArgs e)
     {
-        if (_info is null || Player.NaturalVideoWidth == _info.Width) return;
+        // Hazırlanan parça zaten doğru yönde
+        if (_info is null || _clipFile is not null || Player.NaturalVideoWidth == _info.Width) return;
+        // VCD/DVD gibi kare olmayan piksellerde yalnızca genişlik farklı görünür
+        if (_info.Rotation == 0 && Player.NaturalVideoHeight == _info.Height) return;
 
         // Yan kaydedilmiş telefon videosunu oynatıcı döndürmez; burada döndür
         if (Player.NaturalVideoWidth == _info.Height && Player.NaturalVideoHeight == _info.Width)
@@ -126,16 +158,36 @@ public partial class VideoEditorWindow : Window
             UseStills();
     }
 
-    private void Player_MediaFailed(object? sender, ExceptionRoutedEventArgs e) => UseStills();
+    private void Player_MediaFailed(object? sender, ExceptionRoutedEventArgs e)
+    {
+        if (_clipFile is null) { UseStills(); return; }
+        SetPlaying(false);
+        StatusText.Text = "Ön izleme oynatılamadı: " + e.ErrorException.Message;
+    }
 
-    private void Player_MediaEnded(object sender, RoutedEventArgs e) => SetPlaying(false);
+    private void Player_MediaEnded(object sender, RoutedEventArgs e)
+    {
+        SetPlaying(false);
+        if (_clipFile is null) return;
+        DropClip(); // sonraki Oynat kaldığı yerden yeni parça hazırlar
+        UpdatePreview();
+    }
+
+    private void OpenSource()
+    {
+        Player.LayoutTransform = System.Windows.Media.Transform.Identity;
+        Player.Source = new Uri(Path.GetFullPath(_path));
+        Player.Play();
+        Player.Pause();
+        Player.Position = TimeSpan.FromSeconds(Timeline.Value);
+    }
 
     private void UseStills()
     {
         SetPlaying(false);
         _stillOnly = true;
         Player.Close();
-        PlayButton.IsEnabled = false;
+        PlayButton.IsEnabled = ClipMode;
         StatusText.Text = "Bu video oynatılamıyor; çubuğu kaydırarak kare kare bakabilirsiniz.";
         UpdatePreview();
     }
@@ -143,12 +195,13 @@ public partial class VideoEditorWindow : Window
     private void Play_Click(object sender, RoutedEventArgs e)
     {
         CropBox.IsChecked = false; // kırpma tek karede yapılır; oynatmak için kapat
-        SetPlaying(!_playing);
+        if (!_playing && ClipMode && _clipFile is null) _ = PlayClipAsync();
+        else SetPlaying(!_playing);
     }
 
     private void SetPlaying(bool playing)
     {
-        _playing = playing && !_stillOnly;
+        _playing = playing && (_clipFile is not null || !_stillOnly);
         PlayIcon.Text = _playing ? "\uE769" : "\uE768";
         System.Windows.Automation.AutomationProperties.SetName(PlayButton, _playing ? "Duraklat" : "Oynat");
         if (_playing)
@@ -174,7 +227,17 @@ public partial class VideoEditorWindow : Window
     {
         UpdatePositionText();
         if (_start is not null) DrawSegments(); // işaretlenmekte olan aralık imleçle büyür
+        if (_pin is not null) UpdateSyncText(); // gecikme konuma göre değişir
         if (_syncing) return;
+        if (ClipMode)
+        {
+            // Elle başka yere gidildi: hazır parça geçersiz, o anın karesini göster
+            CancelClip();
+            SetPlaying(false);
+            DropClip();
+            UpdatePreview();
+            return;
+        }
         Player.Position = TimeSpan.FromSeconds(e.NewValue);
         if (FrameImage.Visibility == Visibility.Visible)
         {
@@ -256,13 +319,155 @@ public partial class VideoEditorWindow : Window
     private void UpdatePreview()
     {
         bool cropping = CropBox.IsChecked == true;
-        bool still = _stillOnly || cropping;
+        bool still = cropping || (ClipMode ? _clipFile is null : _stillOnly);
         if (still) SetPlaying(false);
         Player.Visibility = still ? Visibility.Collapsed : Visibility.Visible;
         FrameImage.Visibility = still ? Visibility.Visible : Visibility.Collapsed;
         CropCanvas.Visibility = cropping ? Visibility.Visible : Visibility.Collapsed;
         CropFields.Visibility = CropCanvas.Visibility;
-        if (still) _ = ShowFrameAsync();
+        if (still)
+        {
+            _frameDelay.Stop();
+            _frameDelay.Start();
+        }
+    }
+
+    // ── Ses senkronu ──────────────────────────────────────────────────────
+
+    private void Shift_Click(object sender, RoutedEventArgs e)
+    {
+        if (_info is null || _export is not null) return;
+        double step = double.Parse((string)((FrameworkElement)sender).Tag, CultureInfo.InvariantCulture);
+        double time = Timeline.Value;
+        double delay = Math.Round(Math.Clamp(Sync.At(time) + step, -10, 10), 3);
+
+        if (_pin is not { } pin) _delay = delay;
+        else if (Math.Abs(time - pin.Time) < MinPinDistance) _pin = (pin.Time, delay);
+        else _second = (time, delay);
+        SyncChanged();
+    }
+
+    private void Pin_Click(object sender, RoutedEventArgs e)
+    {
+        if (_info is null || _export is not null) return;
+        if (_pin is null)
+            _pin = (Timeline.Value, _delay);
+        else
+        {
+            _delay = Math.Round(Sync.At(Timeline.Value), 3);
+            _pin = _second = null;
+        }
+        SyncChanged(replay: false);
+    }
+
+    private void SyncReset_Click(object sender, RoutedEventArgs e)
+    {
+        if (_info is null || _export is not null) return;
+        _delay = 0;
+        _pin = _second = null;
+        SyncChanged();
+    }
+
+    /// <summary>Ayar değişti: eski parçayı bırak; art arda tıklamalar bitince yenisini hazırla.</summary>
+    private void SyncChanged(bool replay = true)
+    {
+        UpdateSyncText();
+        Refresh();
+        if (!replay) return;
+
+        CancelClip();
+        CropBox.IsChecked = false;
+        SetPlaying(false);
+        DropClip();
+        if (ClipMode)
+        {
+            PlayButton.IsEnabled = true;
+            UpdatePreview();
+            _clipDelay.Start();
+        }
+        else
+        {
+            PlayButton.IsEnabled = !_stillOnly;
+            if (!_stillOnly) OpenSource();
+            UpdatePreview();
+        }
+    }
+
+    private void UpdateSyncText()
+    {
+        double delay = Math.Round(Sync.At(Timeline.Value), 2);
+        SyncText.Text = delay == 0 ? "0 sn"
+            : delay > 0 ? $"+{delay:0.0#} sn (geç)" : $"−{-delay:0.0#} sn (erken)";
+        PinButton.Content = _pin is null ? "Burayı sabitle" : "Sabitlemeyi kaldır";
+        SyncHint.Text = _pin is not { } pin
+            ? "Ses erken geliyorsa +, geç geliyorsa − düğmesine basın; bulunduğunuz yerden yeni ayarla oynatılır."
+            : _second is null
+                ? $"{Time(pin.Time)} sabitlendi. Sona yakın bir yere gidip orada tekrar ayarlayın."
+                : $"{Time(pin.Time)} ve {Time(_second.Value.Time)} noktaları ayarlı; aradaki fark tüm videoya yayılır.";
+    }
+
+    private async Task PlayClipAsync()
+    {
+        if (_info is null || _export is not null) return;
+        CancelClip();
+        DropClip();
+        UpdatePreview();
+        var job = _clipJob = new CancellationTokenSource();
+        double start = Math.Clamp(Timeline.Value, 0, Math.Max(0, _info.Duration - 1));
+        var sync = Sync;
+        string file = Path.Combine(Path.GetTempPath(), $"{ClipPrefix}{Guid.NewGuid():N}.mp4");
+        StatusText.Text = "Ön izleme hazırlanıyor…";
+        try
+        {
+            var info = _info;
+            await Task.Run(() => _editor.RenderPreviewAsync(_path, info, start, ClipSeconds, sync, file, job.Token));
+            job.Token.ThrowIfCancellationRequested();
+            Player.Close();
+            _clipFile = file;
+            _clipStart = start;
+            Player.LayoutTransform = System.Windows.Media.Transform.Identity;
+            Player.Source = new Uri(file);
+            UpdatePreview();
+            SetPlaying(true);
+            Refresh();
+        }
+        catch (OperationCanceledException)
+        {
+            TryDelete(file);
+        }
+        catch (Exception ex)
+        {
+            TryDelete(file);
+            StatusText.Text = ex.Message;
+        }
+    }
+
+    private void CancelClip()
+    {
+        _clipDelay.Stop();
+        _clipJob?.Cancel();
+    }
+
+    private void DropClip()
+    {
+        if (_clipFile is null) return;
+        Player.Close();
+        Player.Source = null;
+        TryDelete(_clipFile);
+        _clipFile = null;
+    }
+
+    private static void TryDelete(string file)
+    {
+        // Oynatıcı dosyayı hemen bırakmayabilir; kalan parça sonraki açılışta silinir
+        try { File.Delete(file); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    private static void DeleteOldClips()
+    {
+        foreach (var file in Directory.GetFiles(Path.GetTempPath(), ClipPrefix + "*.mp4"))
+            TryDelete(file);
     }
 
     private async Task ShowFrameAsync()
@@ -629,7 +834,7 @@ public partial class VideoEditorWindow : Window
         JoinBox.IsEnabled = _segments.Count > 1;
 
         // Kayıpsız kesme yalnızca görüntüye dokunulmadığında yapılabilir
-        bool untouched = CropBox.IsChecked != true && ShortSide is null && MaxMegabytes is null;
+        bool untouched = CropBox.IsChecked != true && ShortSide is null && MaxMegabytes is null && Sync.IsZero;
         LosslessBox.IsEnabled = untouched;
         if (!untouched) LosslessBox.IsChecked = false;
 
@@ -644,12 +849,14 @@ public partial class VideoEditorWindow : Window
     private async void Save_Click(object sender, RoutedEventArgs e)
     {
         if (_info is null || _export is not null) return;
+        CancelClip();
         SetPlaying(false);
         string? targetDir = !_settings.SaveNextToOriginal && Directory.Exists(_settings.CustomSaveDirectory)
             ? _settings.CustomSaveDirectory
             : null;
         var request = new VideoEditRequest(_path, [.. _segments], JoinBox.IsChecked == true,
-            CropBox.IsChecked == true ? _crop : null, ShortSide, MaxMegabytes, LosslessBox.IsChecked == true, targetDir);
+            CropBox.IsChecked == true ? _crop : null, ShortSide, MaxMegabytes, LosslessBox.IsChecked == true, targetDir,
+            Sync: Sync.IsZero ? null : Sync);
 
         _export = new CancellationTokenSource();
         SaveButton.IsEnabled = false;

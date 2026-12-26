@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
@@ -18,6 +19,21 @@ public sealed record VideoSegment(double Start, double End)
 /// <summary>Kenardan kırpma, kaynak videonun pikselleriyle.</summary>
 public sealed record VideoCrop(int X, int Y, int Width, int Height);
 
+/// <summary>Ses kaydırma (saniye). Artı değer sesi geciktirir; <c>Drift</c> videonun her saniyesinde eklenen gecikmedir.</summary>
+public sealed record AudioSync(double Offset, double Drift = 0)
+{
+    public double At(double time) => Offset + Drift * time;
+
+    public bool IsZero => Math.Abs(Offset) < 0.001 && Math.Abs(Drift) < 0.000001;
+
+    /// <summary>Videonun iki anında doğru görülen gecikmeden, aradaki farkı tüm videoya yayar.</summary>
+    public static AudioSync Through(double time1, double delay1, double time2, double delay2)
+    {
+        double drift = Math.Clamp((delay2 - delay1) / (time2 - time1), -0.1, 0.1);
+        return new AudioSync(delay1 - drift * time1, drift);
+    }
+}
+
 /// <param name="Segments">Boşsa videonun tamamı.</param>
 /// <param name="ShortSide">Kısa kenarın en fazla kaç piksel olacağı (720 = 720p); video bundan küçükse büyütülmez.</param>
 /// <param name="MaxMegabytes">Çıktının geçmemesi gereken boyut.</param>
@@ -31,17 +47,95 @@ public sealed record VideoEditRequest(
     int? MaxMegabytes = null,
     bool Lossless = false,
     string? TargetDirectory = null,
-    string Suffix = "kesit");
+    string Suffix = "kesit",
+    AudioSync? Sync = null);
 
 /// <summary>Videodan bölüm alma, kırpma, küçültme ve boyuta sığdırma (FFmpeg ile).</summary>
 public sealed class VideoEditService(string ffmpegPath)
 {
     private const int MinVideoBitrate = 100_000;
 
+    /// <summary>VCD dosyası (.dat): ses, dosyadaki zaman bilgisine göre hizalanır.</summary>
+    public static bool IsDat(string path) => Path.GetExtension(path).Equals(".dat", StringComparison.OrdinalIgnoreCase);
+
+    private const string CopyPrefix = "asiliko_vcd_";
+    private readonly ConcurrentDictionary<string, Lazy<Task<string>>> _copies = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// VCD'de (.dat) ortaya atlayınca görüntünün zamanı yarım saniye kayabiliyor. Bu yüzden bir kez,
+    /// yeniden kodlamadan aranabilir geçici bir kopya çıkarılır ve işlemler onun üzerinden yapılır.
+    /// </summary>
+    private async Task<string> ReadableAsync(string path)
+    {
+        if (!IsDat(path)) return path;
+        var copy = _copies.GetOrAdd(path, source => new Lazy<Task<string>>(async () =>
+        {
+            foreach (var old in Directory.GetFiles(Path.GetTempPath(), CopyPrefix + "*.mkv"))
+                if (File.GetLastWriteTimeUtc(old) < DateTime.UtcNow.AddDays(-1)) TryDelete(old);
+            string target = Path.Combine(Path.GetTempPath(), $"{CopyPrefix}{Guid.NewGuid():N}.mkv");
+            try
+            {
+                await RunCheckedAsync(["-fflags", "+genpts", "-i", source, "-map", "0:v:0", "-map", "0:a?", "-c", "copy", target],
+                    1, null, CancellationToken.None);
+                return target;
+            }
+            catch
+            {
+                TryDelete(target);
+                throw;
+            }
+        }));
+        try
+        {
+            return await copy.Value;
+        }
+        catch
+        {
+            _copies.TryRemove(path, out _); // sonraki deneme yeniden kopyalasın
+            throw;
+        }
+    }
+
+    /// <summary>Geçici VCD kopyalarını siler.</summary>
+    public void Cleanup()
+    {
+        foreach (var copy in _copies.Values)
+            if (copy.IsValueCreated && copy.Value.IsCompletedSuccessfully) TryDelete(copy.Value.Result);
+        _copies.Clear();
+    }
+
+    private static void TryDelete(string file)
+    {
+        // Kullanımdaysa bir sonraki temizlikte silinir
+        try { File.Delete(file); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+    }
+
+    /// <summary>Çıktı klasörü. Kaynak CD/DVD'deyse yanına yazılamaz; Videolar klasörü kullanılır.</summary>
+    public static string OutputFolder(string source, string? targetDirectory)
+    {
+        if (!string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory)) return targetDirectory;
+        string full = Path.GetFullPath(source);
+        if (full is [_, ':', ..] && new DriveInfo(full[..1]).DriveType == DriveType.CDRom)
+            return Environment.GetFolderPath(Environment.SpecialFolder.MyVideos);
+        return Path.GetDirectoryName(full)!;
+    }
+
+    /// <summary>Kaydetmeyle aynı ses ayarını kullanan kısa ön izleme parçası.</summary>
+    public async Task RenderPreviewAsync(string source, VideoInfo info, double start, double seconds, AudioSync sync,
+        string target, CancellationToken ct)
+    {
+        var segment = new VideoSegment(start, Math.Min(start + seconds, info.Duration));
+        var request = new VideoEditRequest(source, [segment], ShortSide: 480, Sync: sync);
+        var input = BuildInput(request, await ReadableAsync(source), info, [segment]);
+        await RunCheckedAsync([.. input, "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23", "-c:a", "aac", "-b:a", "160k", target],
+            segment.Length, null, ct);
+    }
+
     public async Task<VideoInfo> ProbeAsync(string path, CancellationToken ct = default)
     {
         // ffprobe indirilmiyor; ffmpeg -i bilgiyi hata akışına yazar
-        var (_, log) = await RunAsync(["-hide_banner", "-i", path], null, ct);
+        var (_, log) = await RunAsync(["-hide_banner", "-i", await ReadableAsync(path)], null, ct);
 
         var duration = Regex.Match(log, @"Duration: (\d+):(\d+):(\d+(?:\.\d+)?)");
         var video = Regex.Matches(log, @"Stream #.*?: Video: .*")
@@ -72,7 +166,7 @@ public sealed class VideoEditService(string ffmpegPath)
         string file = Path.Combine(Path.GetTempPath(), $"asiliko_kare_{Guid.NewGuid():N}.png");
         try
         {
-            await RunCheckedAsync(["-ss", Number(seconds), "-i", path, "-frames:v", "1",
+            await RunCheckedAsync(["-ss", Number(seconds), "-i", await ReadableAsync(path), "-frames:v", "1",
                 "-vf", "scale='min(1280,iw)':-2", file], 1, null, ct);
             return await File.ReadAllBytesAsync(file, ct);
         }
@@ -99,10 +193,12 @@ public sealed class VideoEditService(string ffmpegPath)
         {
             int index = i;
             var sub = progress is null ? null : new Relay(v => progress.Report((index + v) / groups.Count));
-            string target = UniquePath(request, request.Lossless ? Path.GetExtension(request.Source) : ".mp4");
+            // .dat uzantısına kopyalanamaz; VCD'nin içindeki biçim zaten MPEG
+            string extension = !request.Lossless ? ".mp4" : IsDat(request.Source) ? ".mpg" : Path.GetExtension(request.Source);
+            string target = UniquePath(request, extension);
             try
             {
-                if (request.Lossless) await CopyAsync(request.Source, groups[i], target, sub, ct);
+                if (request.Lossless) await CopyAsync(await ReadableAsync(request.Source), groups[i], target, sub, ct);
                 else await EncodeAsync(request, info, groups[i], target, sub, ct);
             }
             catch
@@ -122,30 +218,7 @@ public sealed class VideoEditService(string ffmpegPath)
         string target, IProgress<double>? progress, CancellationToken ct)
     {
         double seconds = segments.Sum(s => s.Length);
-        var input = new List<string>();
-        foreach (var s in segments)
-            input.AddRange(["-ss", Number(s.Start), "-t", Number(s.Length), "-i", request.Source]);
-
-        var graph = new List<string>();
-        string videoSource = "[0:v:0]", audioMap = "0:a:0";
-        if (segments.Count > 1)
-        {
-            var parts = string.Concat(segments.Select((_, i) => info.HasAudio ? $"[{i}:v:0][{i}:a:0]" : $"[{i}:v:0]"));
-            graph.Add($"{parts}concat=n={segments.Count}:v=1:a={(info.HasAudio ? "1[jv][a]" : "0[jv]")}");
-            videoSource = "[jv]";
-            audioMap = "[a]";
-        }
-
-        var filters = new List<string>();
-        if (request.Crop is { } c) filters.Add($"crop={c.Width}:{c.Height}:{c.X}:{c.Y}");
-        if (request.ShortSide is int side)
-            filters.Add($"scale=w='if(gt(iw,ih),-2,min({side},iw))':h='if(gt(iw,ih),min({side},ih),-2)'");
-        filters.Add("scale=trunc(iw/2)*2:trunc(ih/2)*2"); // H.264 tek sayılı kenarı kabul etmez
-        filters.Add("format=yuv420p");
-        graph.Add($"{videoSource}{string.Join(",", filters)}[v]");
-
-        input.AddRange(["-filter_complex", string.Join(";", graph), "-map", "[v]"]);
-        if (info.HasAudio) input.AddRange(["-map", audioMap]);
+        var input = BuildInput(request, await ReadableAsync(request.Source), info, segments);
         input.AddRange(["-c:v", "libx264", "-preset", "medium"]);
 
         if (request.MaxMegabytes is not int megabytes)
@@ -188,6 +261,58 @@ public sealed class VideoEditService(string ffmpegPath)
             foreach (var file in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(passLog) + "*"))
                 File.Delete(file);
         }
+    }
+
+    /// <summary>Girdiler ve süzgeç grafiği; hem kaydetme hem ön izleme bunu kullanır.</summary>
+    private static List<string> BuildInput(VideoEditRequest request, string file, VideoInfo info, IReadOnlyList<VideoSegment> segments)
+    {
+        var input = new List<string>();
+        foreach (var s in segments)
+            input.AddRange(["-ss", Number(s.Start), "-t", Number(s.Length), "-i", file]);
+
+        var sync = request.Sync ?? new AudioSync(0);
+        bool fixAudio = info.HasAudio && (!sync.IsZero || IsDat(request.Source));
+        var graph = new List<string>();
+        var audio = segments.Select((_, i) => $"[{i}:a:0]").ToList();
+        if (fixAudio)
+        {
+            // Kaydırılan ses aynı dosyadan ayrı bir girdi olarak, kendi aralığından okunur
+            for (int i = 0; i < segments.Count; i++)
+            {
+                var s = segments[i];
+                double from = s.Start - sync.At(s.Start), to = s.End - sync.At(s.End);
+                input.AddRange(["-ss", Number(Math.Max(0, from)), "-t", Number(Math.Max(0.001, to - Math.Max(0, from))), "-i", file]);
+
+                var chain = new List<string> { "aresample=async=1" };
+                if (sync.Drift != 0) chain.Add("atempo=" + (1 - sync.Drift).ToString("0.########", CultureInfo.InvariantCulture));
+                // Ses dosyanın başından önceye düşüyorsa aradaki boşluk sessizlikle doldurulur
+                if (from < 0) chain.Add($"adelay={(long)(-from / (1 - sync.Drift) * 1000)}:all=1");
+                chain.Add($"apad,atrim=duration={Number(s.Length)}");
+                graph.Add($"[{segments.Count + i}:a:0]{string.Join(",", chain)}[a{i}]");
+                audio[i] = $"[a{i}]";
+            }
+        }
+
+        string videoSource = "[0:v:0]", audioMap = fixAudio ? "[a0]" : "0:a:0";
+        if (segments.Count > 1)
+        {
+            var parts = string.Concat(segments.Select((_, i) => info.HasAudio ? $"[{i}:v:0]{audio[i]}" : $"[{i}:v:0]"));
+            graph.Add($"{parts}concat=n={segments.Count}:v=1:a={(info.HasAudio ? "1[jv][a]" : "0[jv]")}");
+            videoSource = "[jv]";
+            audioMap = "[a]";
+        }
+
+        var filters = new List<string>();
+        if (request.Crop is { } c) filters.Add($"crop={c.Width}:{c.Height}:{c.X}:{c.Y}");
+        if (request.ShortSide is int side)
+            filters.Add($"scale=w='if(gt(iw,ih),-2,min({side},iw))':h='if(gt(iw,ih),min({side},ih),-2)'");
+        filters.Add("scale=trunc(iw/2)*2:trunc(ih/2)*2"); // H.264 tek sayılı kenarı kabul etmez
+        filters.Add("format=yuv420p");
+        graph.Add($"{videoSource}{string.Join(",", filters)}[v]");
+
+        input.AddRange(["-filter_complex", string.Join(";", graph), "-map", "[v]"]);
+        if (info.HasAudio) input.AddRange(["-map", audioMap]);
+        return input;
     }
 
     // ── Kayıpsız (kopyalayarak) ───────────────────────────────────────────
@@ -268,9 +393,7 @@ public sealed class VideoEditService(string ffmpegPath)
 
     private static string UniquePath(VideoEditRequest request, string extension)
     {
-        string dir = !string.IsNullOrEmpty(request.TargetDirectory) && Directory.Exists(request.TargetDirectory)
-            ? request.TargetDirectory
-            : Path.GetDirectoryName(Path.GetFullPath(request.Source))!;
+        string dir = OutputFolder(request.Source, request.TargetDirectory);
         string name = $"{Path.GetFileNameWithoutExtension(request.Source)}_{request.Suffix}";
         string path = Path.Combine(dir, name + extension);
         for (int i = 1; File.Exists(path); i++) path = Path.Combine(dir, $"{name}_{i}{extension}");

@@ -84,7 +84,7 @@ public partial class TaskbarWidgetWindow : Window
 
     public void EnsureTopmostZOrder()
     {
-        if (_hwnd == nint.Zero || !IsVisible) return;
+        if (_hwnd == nint.Zero || !IsVisible || AsiLiKo.Contracts.FullscreenGuard.IsTrayMenuOpen) return;
         SetWindowPos(_hwnd, HwndTopmost, 0, 0, 0, 0, SwpNoMove | SwpNoSize | SwpNoActivate | SwpShowWindow);
     }
 

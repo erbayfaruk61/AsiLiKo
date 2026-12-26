@@ -9,18 +9,18 @@ public partial class RingSettingsControl : UserControl
 {
     private readonly RingSettings _settings;
     private readonly Action? _onSettingsChanged;
+    private readonly Action? _openTools;
     private bool _isLoading;
     private System.Windows.Threading.DispatcherTimer? _pickerTimer;
     private int _pickerSecondsLeft;
 
-    public RingSettingsControl(RingSettings settings, Action? onSettingsChanged = null)
+    public RingSettingsControl(RingSettings settings, Action? onSettingsChanged = null, Action? openTools = null)
     {
         _settings = settings;
         _onSettingsChanged = onSettingsChanged;
+        _openTools = openTools;
         InitializeComponent();
         LoadValues();
-        RefreshFfmpegStatus();
-        RefreshUpscaleStatus();
         // Ring çıkarma sırasında da şifre kaydedebilir: ekran her göründüğünde yeniden oku
         IsVisibleChanged += (_, _) => { if (IsVisible) RefreshPasswords(); };
         RefreshPasswords();
@@ -163,83 +163,7 @@ public partial class RingSettingsControl : UserControl
         }
     }
 
-    private void RefreshFfmpegStatus()
-    {
-        var ffmpeg = new FfmpegService();
-        string? path = ffmpeg.ResolveFfmpegPath();
-        if (path != null)
-        {
-            FfmpegStatusText.Text = "FFmpeg: Kurulu ve Hazır";
-            FfmpegStatusText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x10, 0xB9, 0x81));
-            DownloadFfmpegBtn.Visibility = Visibility.Collapsed;
-        }
-        else
-        {
-            FfmpegStatusText.Text = "FFmpeg: Kurulu Değil";
-            FfmpegStatusText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xF5, 0x9E, 0x0B));
-            DownloadFfmpegBtn.Content = "FFmpeg İndir";
-            DownloadFfmpegBtn.IsEnabled = true;
-            DownloadFfmpegBtn.Visibility = Visibility.Visible;
-        }
-    }
-
-    private void RefreshUpscaleStatus()
-    {
-        bool installed = UpscaleService.IsInstalled;
-        UpscaleStatusText.Text = installed ? "Resim büyütme: Kurulu ve Hazır" : "Resim büyütme: Kurulu Değil";
-        DownloadUpscaleBtn.Visibility = installed ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    private async void DownloadUpscaleBtn_Click(object sender, RoutedEventArgs e)
-    {
-        DownloadUpscaleBtn.IsEnabled = false;
-        DownloadUpscaleBtn.Content = "İndiriliyor...";
-        UpscaleProgressBar.Visibility = Visibility.Visible;
-        UpscaleProgressBar.Value = 0;
-
-        try
-        {
-            await UpscaleService.DownloadAsync(new Progress<double>(p => UpscaleProgressBar.Value = p));
-            RefreshUpscaleStatus();
-        }
-        catch (Exception ex)
-        {
-            UpscaleStatusText.Text = $"İndirme hatası: {ex.Message}";
-            DownloadUpscaleBtn.Content = "Tekrar Dene";
-            DownloadUpscaleBtn.IsEnabled = true;
-        }
-        finally
-        {
-            UpscaleProgressBar.Visibility = Visibility.Collapsed;
-        }
-    }
-
-    private async void DownloadFfmpegBtn_Click(object sender, RoutedEventArgs e)
-    {
-        DownloadFfmpegBtn.IsEnabled = false;
-        DownloadFfmpegBtn.Content = "İndiriliyor...";
-        FfmpegProgressBar.Visibility = Visibility.Visible;
-        FfmpegProgressBar.Value = 0;
-
-        try
-        {
-            var ffmpeg = new FfmpegService();
-            var progress = new Progress<double>(p => FfmpegProgressBar.Value = p);
-            await ffmpeg.DownloadFfmpegAsync(progress);
-            RefreshFfmpegStatus();
-        }
-        catch (Exception ex)
-        {
-            FfmpegStatusText.Text = $"FFmpeg indirme hatası: {ex.Message}";
-            FfmpegStatusText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0xEF, 0x44, 0x44));
-            DownloadFfmpegBtn.Content = "Tekrar Dene";
-            DownloadFfmpegBtn.IsEnabled = true;
-        }
-        finally
-        {
-            FfmpegProgressBar.Visibility = Visibility.Collapsed;
-        }
-    }
+    private void OpenTools_Click(object sender, RoutedEventArgs e) => _openTools?.Invoke();
 
     private void ExcludedProcessesBox_TextChanged(object sender, TextChangedEventArgs e)
     {

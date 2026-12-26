@@ -51,7 +51,24 @@ public sealed class FfmpegService
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "AsiLiKo", "tools", "ffmpeg.exe");
 
+    // İki yerden aynı anda indirilirse dosyalar çakışmasın
+    private static readonly SemaphoreSlim DownloadGate = new(1, 1);
+
     public async Task<string> DownloadFfmpegAsync(IProgress<double>? progress = null, CancellationToken cancellationToken = default)
+    {
+        await DownloadGate.WaitAsync(cancellationToken);
+        try
+        {
+            string target = GetDefaultInstallPath();
+            return File.Exists(target) ? target : await DownloadFileAsync(progress, cancellationToken);
+        }
+        finally
+        {
+            DownloadGate.Release();
+        }
+    }
+
+    private async Task<string> DownloadFileAsync(IProgress<double>? progress, CancellationToken cancellationToken)
     {
         string targetExe = GetDefaultInstallPath();
         string toolsDir = Path.GetDirectoryName(targetExe)!;
@@ -110,9 +127,7 @@ public sealed class FfmpegService
             throw new FileNotFoundException("Kaynak dosya bulunamadı", sourceFilePath);
 
         string ext = targetFormat.TrimStart('.').ToLowerInvariant();
-        string dir = !string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory)
-            ? targetDirectory
-            : Path.GetDirectoryName(sourceFilePath) ?? Environment.GetFolderPath(Environment.SpecialFolder.Desktop);
+        string dir = VideoEditService.OutputFolder(sourceFilePath, targetDirectory);
 
         string baseName = Path.GetFileNameWithoutExtension(sourceFilePath);
         string targetFilePath = Path.Combine(dir, $"{baseName}.{ext}");
@@ -123,6 +138,9 @@ public sealed class FfmpegService
             targetFilePath = Path.Combine(dir, $"{baseName}_{counter++}.{ext}");
         }
 
+        // VCD (.dat): ses, dosyadaki zaman bilgisine göre hizalanır
+        string align = VideoEditService.IsDat(sourceFilePath) ? "-af aresample=async=1 " : "";
+
         string args = ext switch
         {
             "mp3" => $"-y -i \"{sourceFilePath}\" -vn -acodec libmp3lame -q:a 2 \"{targetFilePath}\"",
@@ -131,7 +149,7 @@ public sealed class FfmpegService
             "ogg" => $"-y -i \"{sourceFilePath}\" -vn -acodec libvorbis -q:a 4 \"{targetFilePath}\"",
             "aac" => $"-y -i \"{sourceFilePath}\" -vn -acodec aac -b:a 192k \"{targetFilePath}\"",
             "gif" => $"-y -i \"{sourceFilePath}\" -vf \"fps=15,scale=640:-1:flags=lanczos\" \"{targetFilePath}\"",
-            "mp4" => $"-y -i \"{sourceFilePath}\" -c:v libx264 -preset fast -crf 23 -c:a aac \"{targetFilePath}\"",
+            "mp4" => $"-y -i \"{sourceFilePath}\" -c:v libx264 -preset fast -crf 23 -c:a aac {align}\"{targetFilePath}\"",
             "mkv" => $"-y -i \"{sourceFilePath}\" -c copy \"{targetFilePath}\"",
             _ => $"-y -i \"{sourceFilePath}\" \"{targetFilePath}\""
         };

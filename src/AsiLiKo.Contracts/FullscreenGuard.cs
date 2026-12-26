@@ -48,6 +48,8 @@ public static class FullscreenGuard
     private const int SmRemoteSession = 0x1000;
 
     public static bool IsSessionLocked { get; set; }
+    /// <summary>Tepsi menüsü açıkken widget'lar üste alınmaz; yoksa menünün üstünü kapatırlar.</summary>
+    public static bool IsTrayMenuOpen { get; set; }
     public static bool ExcludeInRemoteDesktop { get; set; } = true;
 
     public static bool IsRemoteSession()

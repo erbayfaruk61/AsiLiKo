@@ -106,6 +106,17 @@ public static class TaskbarScreens
               (item.GdiName.Length > 0 && screens.Contains(item.GdiName, StringComparer.OrdinalIgnoreCase))
             : allMonitors || item.IsPrimary);
 
+    /// <summary>
+    /// Widget'ın gösterileceği görev çubukları. Seçili ekranların hiçbiri bulunamazsa (ekran kapandı, numarası
+    /// değişti) widget kaybolmasın diye ana ekran kullanılır.
+    /// </summary>
+    public static List<Item> Selected(IReadOnlyCollection<string> screens, bool allMonitors)
+    {
+        var all = All();
+        var selected = all.Where(t => IsSelected(t, true, screens, allMonitors)).ToList();
+        return selected.Count > 0 ? selected : all.Where(t => t.IsPrimary).ToList();
+    }
+
     /// <summary>Panele ekran başına bir onay kutusu koyar; değişince işaretli ekran listesini bildirir (boş = kapalı).</summary>
     public static void FillChecks(System.Windows.Controls.Panel panel, bool enabled, IReadOnlyCollection<string> screens, bool allMonitors,
         Action<List<string>> onChanged)

@@ -24,6 +24,8 @@
                 <RowDefinition Height="Auto"/>
                 <!-- Metin İçerik Alanı -->
                 <RowDefinition Height="*"/>
+                <!-- Çeviri Butonları -->
+                <RowDefinition Height="Auto"/>
                 <!-- Alt Eylem Butonları -->
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
@@ -78,14 +80,38 @@
                          TextChanged="OcrTextBox_TextChanged"/>
             </Border>
 
-            <!-- Alt Butonlar -->
-            <Grid Grid.Row="3">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-
+            <!-- Çeviri -->
+            <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,0,0,10">
+                <Button x:Name="ToEnglishBtn" Content="İngilizceye çevir" Tag="en"
+                        Background="{DynamicResource BrushBg3}"
+                        Foreground="{DynamicResource BrushText0}"
+                        BorderBrush="{DynamicResource BrushBorder2}"
+                        BorderThickness="1"
+                        Padding="14,7"
+                        Margin="0,0,8,0"
+                        Cursor="Hand"
+                        Click="TranslateBtn_Click">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
+                <Button x:Name="ToTurkishBtn" Content="Türkçeye çevir" Tag="tr"
+                        Background="{DynamicResource BrushBg3}"
+                        Foreground="{DynamicResource BrushText0}"
+                        BorderBrush="{DynamicResource BrushBorder2}"
+                        BorderThickness="1"
+                        Padding="14,7"
+                        Margin="0,0,8,0"
+                        Cursor="Hand"
+                        Click="TranslateBtn_Click">
+                    <Button.Resources>
+                        <Style TargetType="Border">
+                            <Setter Property="CornerRadius" Value="6"/>
+                        </Style>
+                    </Button.Resources>
+                </Button>
                 <Button x:Name="ClearBtn"
                         Content="Temizle"
                         Background="{DynamicResource BrushBg3}"
@@ -101,6 +127,16 @@
                         </Style>
                     </Button.Resources>
                 </Button>
+            </StackPanel>
+
+            <!-- Alt Butonlar -->
+            <Grid Grid.Row="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
 
                 <StackPanel Grid.Column="2" Orientation="Horizontal">
                     <Button x:Name="CopyBtn"

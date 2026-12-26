@@ -78,9 +78,27 @@ public sealed class FileConvertService
     public bool IsFfmpegAvailable() => _ffmpegService.IsAvailable();
 
     public VideoEditService CreateVideoEditor() => new(_ffmpegService.ResolveFfmpegPath()
-        ?? throw new FileNotFoundException("FFmpeg (ffmpeg.exe) bulunamadı. Ayarlar > Ring bölümünden indirebilirsiniz."));
+        ?? throw new FileNotFoundException("FFmpeg (ffmpeg.exe) bulunamadı. Genel Ayarlar > Harici Araçlar bölümünden indirebilirsiniz."));
 
     public static bool IsPdf(string file) => Path.GetExtension(file).Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>.dat uzantısını pek çok program kullanır; yalnızca içi MPEG video olanlar (VCD) video sayılır.</summary>
+    public static bool IsVideoDat(string file)
+    {
+        if (!VideoEditService.IsDat(file) || !File.Exists(file)) return false;
+        try
+        {
+            Span<byte> head = stackalloc byte[12];
+            using var stream = File.OpenRead(file);
+            if (stream.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length) return false;
+            return head[..4].SequenceEqual("RIFF"u8) && head[8..].SequenceEqual("CDXA"u8)
+                   || head[..4].SequenceEqual(new byte[] { 0, 0, 1, 0xBA });
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     public RingFileCategory DetectCategory(IEnumerable<string> files)
     {
@@ -91,7 +109,7 @@ public sealed class FileConvertService
                 if (IsPdf(f)) return RingFileCategory.Pdf;
                 if (_documentService.IsSupported(f)) return RingFileCategory.Document;
                 if (_imageService.IsSupported(f)) return RingFileCategory.Image;
-                if (VideoExtensions.Contains(ext)) return RingFileCategory.Video;
+                if (VideoExtensions.Contains(ext) || IsVideoDat(f)) return RingFileCategory.Video;
                 if (AudioExtensions.Contains(ext)) return RingFileCategory.Audio;
                 if (ArchiveExtensions.Contains(ext)) return RingFileCategory.Archive;
                 return RingFileCategory.Other;
@@ -295,6 +313,7 @@ public sealed class FileConvertService
                     MaxMegabytes: fmt == ActionVideoWhatsApp ? WhatsAppMegabytes : null,
                     Suffix: fmt switch { ActionVideo720 => "720p", ActionVideo480 => "480p", _ => "whatsapp" });
                 results.AddRange(await editor.ExportAsync(request, Scale(progress, i, sourceFiles.Count)));
+                editor.Cleanup();
             }
             return results;
         }

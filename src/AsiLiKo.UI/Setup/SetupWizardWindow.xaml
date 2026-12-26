@@ -1,5 +1,6 @@
 <Window Style="{DynamicResource ChromeWindow}"
         x:Class="AsiLiKo.UI.Setup.SetupWizardWindow"
+        xmlns:shell="clr-namespace:AsiLiKo.UI.Shell"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Background="{StaticResource BrushBg1}"
@@ -54,14 +55,15 @@
                 <!-- Adım göstergesi -->
                 <StackPanel Grid.Column="2" VerticalAlignment="Top" HorizontalAlignment="Right">
                     <TextBlock x:Name="StepCounterText"
-                               Text="Adım 1 / 3"
+                               Text="Adım 1 / 4"
                                FontSize="{StaticResource FontSizeSM}"
                                Foreground="{StaticResource BrushText1}"
                                HorizontalAlignment="Right"/>
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,0" HorizontalAlignment="Right">
                         <Border x:Name="Dot1" Width="20" Height="4" CornerRadius="2" Background="{StaticResource BrushAccent}" Margin="0,0,4,0"/>
                         <Border x:Name="Dot2" Width="20" Height="4" CornerRadius="2" Background="{StaticResource BrushBorder2}" Margin="0,0,4,0"/>
-                        <Border x:Name="Dot3" Width="20" Height="4" CornerRadius="2" Background="{StaticResource BrushBorder2}"/>
+                        <Border x:Name="Dot3" Width="20" Height="4" CornerRadius="2" Background="{StaticResource BrushBorder2}" Margin="0,0,4,0"/>
+                        <Border x:Name="Dot4" Width="20" Height="4" CornerRadius="2" Background="{StaticResource BrushBorder2}"/>
                     </StackPanel>
                 </StackPanel>
             </Grid>
@@ -205,7 +207,24 @@
                 </ScrollViewer>
             </Grid>
 
-            <!-- ADIM 3: Özet ve Tercihler -->
+            <!-- ADIM 3: Ek Bileşenler -->
+            <ScrollViewer x:Name="ToolsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="32,24">
+                <StackPanel>
+                    <TextBlock Text="Yalnızca seçtiğiniz araçların kullandığı bileşenler listelenir. Şimdi indirmek zorunda değilsiniz; Genel Ayarlar'dan sonra da indirebilirsiniz."
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,14"
+                               FontSize="{StaticResource FontSizeMD}"
+                               Foreground="{StaticResource BrushText1}"/>
+                    <shell:ExternalToolsControl x:Name="ToolChoices" Tag="select"/>
+                    <TextBlock x:Name="NoToolsText"
+                               Text="Seçtiğiniz araçlar ek bileşen gerektirmiyor."
+                               Visibility="Collapsed"
+                               FontSize="{StaticResource FontSizeMD}"
+                               Foreground="{StaticResource BrushText0}"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ADIM 4: Özet ve Tercihler -->
             <ScrollViewer x:Name="Step3Panel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="32,24">
                 <StackPanel>
                     <TextBlock Text="Seçtiğiniz araçlar"

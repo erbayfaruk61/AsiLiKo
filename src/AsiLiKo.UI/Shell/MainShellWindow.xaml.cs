@@ -88,6 +88,19 @@ public partial class MainShellWindow : Window
         _tray?.SetWindowVisibleState(true);
     }
 
+    /// <summary>Widget tıklaması: pencereyi (gizli, simge durumunda ya da arkada olsa da) öne getirip modülü açar.</summary>
+    public void OpenModule(string moduleId)
+    {
+        if (!IsVisible) ToggleOpen();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+        NavigateToModule(moduleId);
+
+        // Yalnız Activate() arkadaki pencereyi her zaman öne almaz; kısa süre Topmost yapmak alır.
+        Topmost = true;
+        Activate();
+        Topmost = _settings.Global.AlwaysOnTop;
+    }
+
     /// <summary>
     /// Modül veya genel ayarlar tıklandığında sayfa görünümünü ana pencere içine gömer (drill-down).
     /// İkinci bir pencere açılmaz.
@@ -113,6 +126,7 @@ public partial class MainShellWindow : Window
         // UI durumunu güncelle: Ana listeyi gizle, detay görünümünü aç
         MainListScrollViewer.Visibility = Visibility.Collapsed;
         ModuleDetailScrollViewer.Visibility = Visibility.Visible;
+        ModuleDetailScrollViewer.ScrollToTop();
 
         // Header durumunu detay sayfasına uyarla
         BackBtn.Visibility = Visibility.Visible;

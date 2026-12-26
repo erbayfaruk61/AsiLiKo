@@ -82,7 +82,7 @@ public sealed class RingModule : IAsilikoModule
         {
             _notifier?.ShowInfo(
                 "FFmpeg Bulunamadı",
-                "Video ve ses dönüştürme (MP4, MP3, GIF vb.) için FFmpeg gereklidir. Ayarlar > Ring bölümünden tek tıkla indirebilirsiniz.");
+                "Video ve ses dönüştürme (MP4, MP3, GIF vb.) için FFmpeg gereklidir. Genel Ayarlar > Harici Araçlar bölümünden tek tıkla indirebilirsiniz.");
         }
 
         return Task.CompletedTask;
@@ -122,8 +122,11 @@ public sealed class RingModule : IAsilikoModule
         return new RingSettingsControl(_settings, () =>
         {
             _settingsManager?.SaveModuleSettings(Id, _settings);
-        });
+        }, () => OpenToolsRequested?.Invoke());
     }
+
+    /// <summary>Ring ayarlarından "Harici araçları aç" istendiğinde kabuk Genel Ayarlar'ı açar.</summary>
+    public event Action? OpenToolsRequested;
 
     public IEnumerable<HotkeyDescriptor> GetHotkeys() => [];
 

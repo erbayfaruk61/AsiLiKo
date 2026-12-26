@@ -240,17 +240,26 @@ public static class HidNative
         using var evt = new ManualResetEvent(false);
         var overlapped = new NativeOverlapped { EventHandle = evt.SafeWaitHandle.DangerousGetHandle() };
 
-        if (!WriteFile(handle, buffer, buffer.Length, out _, ref overlapped))
+        // Windows tampona çağrı döndükten sonra da erişir; çöp toplayıcı taşımasın diye sabitlenir
+        var pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
         {
-            if (Marshal.GetLastWin32Error() != ErrorIoPending) return false;
-            if (!evt.WaitOne(timeoutMs))
+            if (!WriteFile(handle, buffer, buffer.Length, out _, ref overlapped))
             {
-                CancelIoEx(handle, ref overlapped);
-                return false;
+                if (Marshal.GetLastWin32Error() != ErrorIoPending) return false;
+                if (!evt.WaitOne(timeoutMs))
+                {
+                    CancelAndWait(handle, ref overlapped);
+                    return false;
+                }
+                return GetOverlappedResult(handle, ref overlapped, out _, false);
             }
-            return GetOverlappedResult(handle, ref overlapped, out _, false);
+            return true;
         }
-        return true;
+        finally
+        {
+            pin.Free();
+        }
     }
 
     public static byte[]? ReadReport(SafeFileHandle handle, int inputReportLength, int timeoutMs = BatteryMonitorConstants.HidTimeoutMs)
@@ -261,18 +270,33 @@ public static class HidNative
         using var evt = new ManualResetEvent(false);
         var overlapped = new NativeOverlapped { EventHandle = evt.SafeWaitHandle.DangerousGetHandle() };
 
-        if (!ReadFile(handle, buffer, buffer.Length, out int readBytes, ref overlapped))
+        var pin = GCHandle.Alloc(buffer, GCHandleType.Pinned);
+        try
         {
-            if (Marshal.GetLastWin32Error() != ErrorIoPending) return null;
-            if (!evt.WaitOne(timeoutMs))
+            if (!ReadFile(handle, buffer, buffer.Length, out int readBytes, ref overlapped))
             {
-                CancelIoEx(handle, ref overlapped);
-                return null;
+                if (Marshal.GetLastWin32Error() != ErrorIoPending) return null;
+                if (!evt.WaitOne(timeoutMs))
+                {
+                    CancelAndWait(handle, ref overlapped);
+                    return null;
+                }
+                if (!GetOverlappedResult(handle, ref overlapped, out readBytes, false) || readBytes <= 0)
+                    return null;
             }
-            if (!GetOverlappedResult(handle, ref overlapped, out readBytes, false) || readBytes <= 0)
-                return null;
-        }
 
-        return buffer[..readBytes];
+            return buffer[..readBytes];
+        }
+        finally
+        {
+            pin.Free();
+        }
+    }
+
+    /// <summary>İptal, işlem gerçekten bitene kadar beklenir; yoksa Windows serbest kalan belleğe yazar.</summary>
+    private static void CancelAndWait(SafeFileHandle handle, ref NativeOverlapped overlapped)
+    {
+        CancelIoEx(handle, ref overlapped);
+        GetOverlappedResult(handle, ref overlapped, out _, true);
     }
 }

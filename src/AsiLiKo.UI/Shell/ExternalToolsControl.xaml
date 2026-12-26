@@ -1,0 +1,68 @@
+<UserControl x:Class="AsiLiKo.UI.Shell.ExternalToolsControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!-- Tag="select": kurulum sihirbazında onay kutulu, yoksa genel ayarlarda İndir / Kaldır -->
+    <ItemsControl x:Name="ToolList" Focusable="False">
+        <ItemsControl.ItemTemplate>
+            <DataTemplate>
+                <Border Background="{StaticResource BrushBg3}"
+                        CornerRadius="{StaticResource RadiusMD}"
+                        Padding="12,10"
+                        Margin="0,0,0,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <CheckBox x:Name="SelectCheck" IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                  IsEnabled="{Binding CanDownload, Mode=OneWay}" AutomationProperties.Name="{Binding Name}"
+                                  VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed"/>
+
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                                       Foreground="{StaticResource BrushText0}"/>
+                            <TextBlock Text="{Binding Purpose}" FontSize="11" TextWrapping="Wrap" Margin="0,2,0,0"
+                                       Foreground="{StaticResource BrushText2}"/>
+                            <TextBlock Text="{Binding Status, Mode=OneWay}" FontSize="11" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="Foreground" Value="{StaticResource BrushText1}"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsInstalled, Mode=OneWay}" Value="True">
+                                                <Setter Property="Foreground" Value="#10B981"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </StackPanel>
+
+                        <StackPanel x:Name="Buttons" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button x:Name="DownloadButton" Content="İndir" Style="{StaticResource BtnSecondary}" Click="Download_Click"
+                                    Visibility="Collapsed"
+                                    AutomationProperties.Name="{Binding Name, StringFormat={}{0}: indir}"/>
+                            <Button x:Name="RemoveButton" Content="Kaldır" Style="{StaticResource BtnGhost}" Click="Remove_Click"
+                                    Margin="8,0,0,0" Visibility="Collapsed"
+                                    AutomationProperties.Name="{Binding Name, StringFormat={}{0}: kaldır}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding CanDownload, Mode=OneWay}" Value="True">
+                        <Setter TargetName="DownloadButton" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding CanRemove, Mode=OneWay}" Value="True">
+                        <Setter TargetName="RemoveButton" Property="Visibility" Value="Visible"/>
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding Tag, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="select">
+                        <Setter TargetName="SelectCheck" Property="Visibility" Value="Visible"/>
+                        <Setter TargetName="Buttons" Property="Visibility" Value="Collapsed"/>
+                    </DataTrigger>
+                </DataTemplate.Triggers>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>
