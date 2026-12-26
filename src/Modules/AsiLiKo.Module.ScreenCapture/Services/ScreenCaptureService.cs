@@ -134,14 +134,7 @@ public sealed class ScreenCaptureService
             });
         }
 
-        if (_settings.PlaySound)
-        {
-            try
-            {
-                System.Media.SystemSounds.Asterisk.Play();
-            }
-            catch { }
-        }
+        if (_settings.PlaySound) AsiLiKo.Contracts.AppSounds.Play(AsiLiKo.Contracts.AppSound.Ekran);
 
         Captured?.Invoke(bmp, savedFilePath);
     }

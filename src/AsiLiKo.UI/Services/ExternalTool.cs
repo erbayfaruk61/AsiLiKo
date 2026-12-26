@@ -71,7 +71,7 @@ public sealed class ExternalTool : INotifyPropertyChanged
                 _progress = text;
                 Refresh();
             }));
-            NotificationHub.ShowInfo("AsiLiKo", $"{Name} indirildi.");
+            NotificationHub.ShowDone("AsiLiKo", $"{Name} indirildi.");
         }
         catch (Exception ex)
         {

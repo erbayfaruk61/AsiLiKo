@@ -296,11 +296,18 @@ public partial class MainShellWindow : Window
 
     private async void UpdateDownloadBtn_Click(object sender, RoutedEventArgs e)
     {
-        if (_pendingRelease is null) return;
-        UpdateDownloadBtn.IsEnabled = false;
+        // Düğme devre dışı bırakılmaz (silikleşir); ikinci tıklama burada engellenir
+        if (_pendingRelease is null || !UpdateDownloadBtn.IsHitTestVisible) return;
+        UpdateDownloadBtn.IsHitTestVisible = false;
+        UpdateDownloadBtn.MinWidth = 140; // yüzde değiştikçe genişlik oynamasın
         UpdateDownloadBtn.Content = "İndiriliyor...";
+        ShowDownloadFill(0);
 
-        var progress = new Progress<double>(p => UpdateDownloadBtn.Content = $"İndiriliyor... %{p * 100:0}");
+        var progress = new Progress<double>(p =>
+        {
+            UpdateDownloadBtn.Content = $"İndiriliyor... %{p * 100:0}";
+            ShowDownloadFill(p);
+        });
         try
         {
             if (await _update.DownloadAndUpdateAsync(_pendingRelease, progress))
@@ -317,7 +324,18 @@ public partial class MainShellWindow : Window
             NotificationHub.ShowError("Güncelleme indirilemedi", ex.Message);
         }
 
-        UpdateDownloadBtn.IsEnabled = true;
+        UpdateDownloadBtn.IsHitTestVisible = true;
+        UpdateDownloadBtn.ClearValue(MinWidthProperty);
+        UpdateDownloadBtn.ClearValue(BackgroundProperty);
         UpdateDownloadBtn.Content = "Güncelle";
+    }
+
+    /// <summary>Güncelle düğmesini soldan sağa, indirme oranı (0-1) kadar doldurur.</summary>
+    private void ShowDownloadFill(double ratio)
+    {
+        var filled = (System.Windows.Media.Color)FindResource("ColorAccent");
+        var empty = System.Windows.Media.Color.FromRgb(0x2B, 0x2F, 0x55); // beyaz yazı iki temada da okunur
+        UpdateDownloadBtn.Background = new System.Windows.Media.LinearGradientBrush(
+            [new(filled, 0), new(filled, ratio), new(empty, ratio), new(empty, 1)], 0);
     }
 }

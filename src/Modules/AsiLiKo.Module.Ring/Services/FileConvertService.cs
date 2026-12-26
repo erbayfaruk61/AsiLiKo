@@ -440,7 +440,7 @@ public sealed class FileConvertService
 
     /// <summary>Toplam ilerlemenin i. parçasını raporlayan alt ilerleme.</summary>
     private static IProgress<double>? Scale(IProgress<double>? parent, int index, int count) =>
-        parent is null ? null : new Progress<double>(v => parent.Report((index + Math.Clamp(v, 0, 1)) / count));
+        parent is null ? null : new Progress<double>(v => parent.Report(v < 0 ? v : (index + Math.Min(v, 1)) / count));
 
     /// <summary>Adlar gizlenirken içteki ZIP'in adı; çıkarırken bu adla tanınıp kendiliğinden açılır.</summary>
     private const string HiddenInnerName = "AsiLiKo_icerik.zip";

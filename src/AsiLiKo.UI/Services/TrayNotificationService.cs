@@ -22,21 +22,24 @@ public sealed class TrayNotificationService : INotificationService
     }
 
     public void ShowInfo(string title, string message, int durationMs = 4000)
-        => ShowToast(title, message, InfoColor, durationMs, System.Media.SystemSounds.Asterisk);
+        => ShowToast(title, message, InfoColor, durationMs, AppSound.Bilgi);
 
     public void ShowClickableInfo(string title, string message, Action onClick, int durationMs = 5000)
-        => ShowToast(title, message, InfoColor, durationMs, System.Media.SystemSounds.Asterisk, onClick);
+        => ShowToast(title, message, InfoColor, durationMs, AppSound.Bilgi, onClick);
+
+    public void ShowDone(string title, string message, Action? onClick = null, int durationMs = 5000)
+        => ShowToast(title, message, InfoColor, durationMs, AppSound.Bitti, onClick);
 
     public void ShowWarning(string title, string message, int durationMs = 5000)
-        => ShowToast(title, message, WarningColor, durationMs, System.Media.SystemSounds.Exclamation);
+        => ShowToast(title, message, WarningColor, durationMs, AppSound.Uyari);
 
     public void ShowError(string title, string message, int durationMs = 6000)
-        => ShowToast(title, message, ErrorColor, durationMs, System.Media.SystemSounds.Hand);
+        => ShowToast(title, message, ErrorColor, durationMs, AppSound.Hata);
 
     public void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload)
-        => ShowToast("AsiLiKo Güncellemesi Mevcut", $"{release.TagName} sürümü indirilebilir. İndirmek için tıklayın.", InfoColor, 6000, System.Media.SystemSounds.Asterisk, onDownload);
+        => ShowToast("AsiLiKo güncellemesi var", $"{release.TagName} sürümü hazır. Güncellemek için tıklayın.", InfoColor, 8000, AppSound.Guncelleme, onDownload);
 
-    private static void ShowToast(string title, string message, WpfColor accentColor, int durationMs, System.Media.SystemSound? sound = null, Action? onClick = null)
+    private static void ShowToast(string title, string message, WpfColor accentColor, int durationMs, AppSound sound, Action? onClick = null)
     {
         if (FullscreenGuard.IsSessionLocked || FullscreenGuard.IsRemoteExcluded()) return;
 
@@ -45,7 +48,7 @@ public sealed class TrayNotificationService : INotificationService
 
         app.Dispatcher.InvokeAsync(() =>
         {
-            if (SoundEnabled) sound?.Play();
+            if (SoundEnabled) AppSounds.Play(sound);
             var toast = new ToastNotificationWindow(title, message, accentColor, durationMs, onClick);
             toast.Show();
         });

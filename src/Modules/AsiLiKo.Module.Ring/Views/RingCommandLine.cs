@@ -65,7 +65,7 @@ public static class RingCommandLine
             log($"--convert {action}: {string.Join(" | ", outputs)}");
             if (outputs.Count > 0)
             {
-                notifier?.ShowInfo("AsiLiKo", $"{System.IO.Path.GetFileName(outputs[0])} hazır.");
+                notifier?.ShowDone("AsiLiKo", $"{System.IO.Path.GetFileName(outputs[0])} hazır.");
                 DonutOverlayWindow.OpenInExplorer(outputs[0]); // sağ tıkla çalıştırıldı: sonucu göster
             }
         }

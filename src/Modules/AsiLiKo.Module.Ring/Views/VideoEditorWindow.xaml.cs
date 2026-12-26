@@ -877,7 +877,7 @@ public partial class VideoEditorWindow : Window
             StatusText.Text = outputs.Count == 1
                 ? $"Hazır: {Path.GetFileName(first)} ({new FileInfo(first).Length / 1048576.0:0.#} MB)"
                 : $"{outputs.Count} dosya hazır.";
-            _notifier?.ShowClickableInfo("AsiLiKo Ring", $"{Path.GetFileName(first)} hazır. Göstermek için tıklayın.",
+            _notifier?.ShowDone("AsiLiKo Ring", $"{Path.GetFileName(first)} hazır. Göstermek için tıklayın.",
                 () => DonutOverlayWindow.OpenInExplorer(first));
         }
         catch (OperationCanceledException)

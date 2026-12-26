@@ -614,6 +614,15 @@ public partial class DonutOverlayWindow : Window
 
         var progress = new Progress<double>(value =>
         {
+            if (value < 0) // yüzde bilinmiyor: sayı yerine dönen halka
+            {
+                if (!indeterminate)
+                {
+                    indeterminate = true;
+                    ShowSpinner();
+                }
+                return;
+            }
             if (value <= shown) return;
             shown = Math.Min(1, value);
             if (indeterminate)
@@ -686,6 +695,11 @@ public partial class DonutOverlayWindow : Window
         CenterContent.Visibility = Visibility.Collapsed;
         CenterCircle.BorderBrush = _sliceBorder;
         ProgressHost.Visibility = Visibility.Visible;
+        ShowSpinner();
+    }
+
+    private void ShowSpinner()
+    {
         ProgressText.Text = "";
         SetArc(0.22);
         ProgressSpin.BeginAnimation(RotateTransform.AngleProperty,
@@ -750,7 +764,7 @@ public partial class DonutOverlayWindow : Window
                 ? $"{label}: {System.IO.Path.GetFileName(first)} klasörü hazır. Açmak için tıklayın."
                 : $"{label}: {System.IO.Path.GetFileName(first)} hazır. Göstermek için tıklayın."
             : $"{label}: {outputs.Count} dosya hazır. Klasörü açmak için tıklayın.";
-        _notifier?.ShowClickableInfo("AsiLiKo Ring", message, () => OpenInExplorer(first));
+        _notifier?.ShowDone("AsiLiKo Ring", message, () => OpenInExplorer(first));
     }
 
     // ══ README görselleri için önizleme ═════════════════════════════════════

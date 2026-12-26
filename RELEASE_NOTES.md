@@ -1,4 +1,5 @@
 ## Yenilikler
 
-- 📊 **Dönüştürme yüzdesi** — video ve ses dönüştürürken Ring'in ortasında ilerleme yüzdesi görünüyor; önceden halka yalnızca dönüyordu.
-- ⚡ **Ekran kartıyla dönüştürme** — MP4'e dönüştürme NVIDIA ya da AMD ekran kartını kullanıyor (AMD henüz denenmedi); kart yoksa veya hata verirse işlemciyle devam ediyor.
+- 🔔 **Kendi bildirim sesleri** — Windows sesleri yerine AsiLiKo'nun çan sesleri: bilgi, işlem bitti, uyarı, hata, güncelleme ve ekran görüntüsü ayrı ayrı duyuluyor.
+- 📊 **Dönüştürme yüzdesi** — süresi yanlış yazılmış dosyalarda (ör. bazı VCD'ler) %99'da takılı kalmıyor; yerine dönen halka görünüyor.
+- 🟦 **Güncelleme düğmesi** — indirme sırasında silikleşmiyor; yüzdeye göre soldan sağa doluyor.

@@ -85,7 +85,7 @@ public partial class PdfPagePickerWindow : Window
             }
 
             string first = outputs[0];
-            _notifier?.ShowClickableInfo("AsiLiKo Ring",
+            _notifier?.ShowDone("AsiLiKo Ring",
                 Directory.Exists(first)
                     ? $"{pages.Count} sayfa {Path.GetFileName(first)} klasörüne kaydedildi. Açmak için tıklayın."
                     : $"{Path.GetFileName(first)} hazır. Göstermek için tıklayın.",

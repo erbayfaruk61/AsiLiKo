@@ -1070,7 +1070,7 @@ public partial class ImageEditorWindow : Window
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), $"Ekran_Goruntusu_{DateTime.Now:yyyy-MM-dd_HH-mm-ss}.png");
 
         SaveToFile(finalBmp, targetPath);
-        AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo", $"Görsel başarıyla kaydedildi:\n{targetPath}");
+        AsiLiKo.Contracts.NotificationHub.ShowDone("AsiLiKo", $"Görsel başarıyla kaydedildi:\n{targetPath}");
         Close();
     }
 
@@ -1087,7 +1087,7 @@ public partial class ImageEditorWindow : Window
         {
             var finalBmp = RenderCompositeBitmap();
             SaveToFile(finalBmp, dlg.FileName);
-            AsiLiKo.Contracts.NotificationHub.ShowInfo("AsiLiKo", $"Görsel kaydedildi:\n{dlg.FileName}");
+            AsiLiKo.Contracts.NotificationHub.ShowDone("AsiLiKo", $"Görsel kaydedildi:\n{dlg.FileName}");
         }
     }
 

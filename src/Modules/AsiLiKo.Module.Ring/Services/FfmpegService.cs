@@ -211,7 +211,11 @@ public sealed class FfmpegService
         while (proc.StandardOutput.ReadLine() is { } line)
             if (seconds > 0 && line.StartsWith("out_time_us=", StringComparison.Ordinal)
                 && long.TryParse(line.AsSpan(12), out long microseconds))
-                progress?.Report(Math.Clamp(microseconds / 1_000_000.0 / seconds, 0, 0.99));
+            {
+                // Bazı dosyalar (ör. VCD) süresini olduğundan kısa bildirir; aşılınca yüzde bilinmiyor (-1) sayılır
+                double done = microseconds / 1_000_000.0;
+                progress?.Report(done > seconds + 2 ? -1 : Math.Clamp(done / seconds, 0, 0.99));
+            }
         proc.WaitForExit();
 
         return (proc.ExitCode, lastError);

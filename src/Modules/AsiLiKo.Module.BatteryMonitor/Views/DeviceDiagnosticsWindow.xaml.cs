@@ -84,7 +84,7 @@ public partial class DeviceDiagnosticsWindow : Window
         {
             string path = DeviceDiagnostics.SaveReport(_last, _appVersion);
             SendBtn.Content = "Kaydedildi";
-            AsiLiKo.Contracts.NotificationHub.ShowClickableInfo("Rapor masaüstüne kaydedildi",
+            AsiLiKo.Contracts.NotificationHub.ShowDone("Rapor masaüstüne kaydedildi",
                 System.IO.Path.GetFileName(path),
                 () => System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""), 6000);
         }

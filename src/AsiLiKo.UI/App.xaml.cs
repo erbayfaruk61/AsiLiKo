@@ -224,8 +224,8 @@ public partial class App : System.Windows.Application
                 {
                     settings.Global.LastSeenVersion = info.TagName;
                     settings.Save();
-                    NotificationHub.ShowClickableInfo("AsiLiKo güncellemesi var",
-                        $"{info.TagName} sürümü hazır. Güncellemek için tıklayın.", () => Dispatcher.Invoke(() => { if (!_shell.IsVisible) _shell.ToggleOpen(); }), 8000);
+                    _services.GetRequiredService<INotificationService>().ShowUpdateAvailable(info,
+                        () => Dispatcher.Invoke(() => { if (!_shell.IsVisible) _shell.ToggleOpen(); }));
                 }
             });
         };
@@ -659,6 +659,7 @@ public partial class App : System.Windows.Application
 
         public void ShowInfo(string title, string message, int durationMs = 4000) => _toast.ShowInfo(title, message, durationMs);
         public void ShowClickableInfo(string title, string message, Action onClick, int durationMs = 5000) => _toast.ShowClickableInfo(title, message, onClick, durationMs);
+        public void ShowDone(string title, string message, Action? onClick = null, int durationMs = 5000) => _toast.ShowDone(title, message, onClick, durationMs);
         public void ShowWarning(string title, string message, int durationMs = 5000) => _toast.ShowWarning(title, message, durationMs);
         public void ShowError(string title, string message, int durationMs = 6000) => _toast.ShowError(title, message, durationMs);
         public void ShowUpdateAvailable(GitHubReleaseInfo release, Action onDownload) { }

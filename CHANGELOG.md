@@ -2,6 +2,12 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.8.0
+
+- **Kendi bildirim sesleri:** Windows sesleri yerine AsiLiKo'nun çan sesleri; her olayın sesi ayrı.
+- **Dönüştürme yüzdesi:** Süresi yanlış yazılmış dosyalarda %99'da takılı kalmıyor; dönen halka görünüyor.
+- **Güncelleme düğmesi:** İndirme sırasında silikleşmiyor; yüzdeye göre soldan sağa doluyor.
+
 ## 1.7.7
 
 - **Dönüştürme yüzdesi:** Video ve ses dönüştürürken Ring'in ortasında ilerleme yüzdesi görünüyor.

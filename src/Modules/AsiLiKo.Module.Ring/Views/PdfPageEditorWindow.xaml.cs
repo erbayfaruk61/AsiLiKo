@@ -398,7 +398,7 @@ public partial class PdfPageEditorWindow : Window
     }
 
     private void Notify(string message, string path) =>
-        _notifier?.ShowClickableInfo("PDF Sayfa Düzenleyici", message, () => DonutOverlayWindow.OpenInExplorer(path));
+        _notifier?.ShowDone("PDF Sayfa Düzenleyici", message, () => DonutOverlayWindow.OpenInExplorer(path));
 
     private void ShowError(string message) =>
         AsiLiKo.Contracts.AppDialog.Show(this, message, "PDF Sayfa Düzenleyici");
