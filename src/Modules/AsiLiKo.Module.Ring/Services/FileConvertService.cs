@@ -419,7 +419,7 @@ public sealed class FileConvertService
         {
             for (int i = 0; i < sourceFiles.Count; i++)
             {
-                results.Add(_ffmpegService.Convert(sourceFiles[i], fmt, targetDirectory));
+                results.Add(_ffmpegService.Convert(sourceFiles[i], fmt, targetDirectory, Scale(progress, i, sourceFiles.Count)));
                 progress?.Report((i + 1) / (double)sourceFiles.Count);
             }
             return results;

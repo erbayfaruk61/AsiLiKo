@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -117,7 +118,8 @@ public sealed class FfmpegService
         }
     }
 
-    public string Convert(string sourceFilePath, string targetFormat, string? targetDirectory = null)
+    public string Convert(string sourceFilePath, string targetFormat, string? targetDirectory = null,
+        IProgress<double>? progress = null)
     {
         string? ffmpegExe = ResolveFfmpegPath();
         if (ffmpegExe == null)
@@ -154,25 +156,64 @@ public sealed class FfmpegService
             _ => $"-y -i \"{sourceFilePath}\" \"{targetFilePath}\""
         };
 
+        // MP4: önce ekran kartı (NVIDIA, sonra AMD); kart yoksa ya da hata verirse işlemci
+        if (ext == "mp4")
+        {
+            foreach (string video in GpuEncoders)
+            {
+                string gpuArgs = $"-y -hwaccel auto -i \"{sourceFilePath}\" {video} -pix_fmt yuv420p -c:a aac {align}\"{targetFilePath}\"";
+                if (Run(ffmpegExe, gpuArgs, progress).Code == 0) return targetFilePath;
+            }
+        }
+
+        var (code, lastError) = Run(ffmpegExe, args, progress);
+        if (code != 0)
+            throw new InvalidOperationException($"FFmpeg dönüştürme hatası (kod {code}): {lastError}");
+
+        return targetFilePath;
+    }
+
+    private static readonly string[] GpuEncoders =
+    [
+        "-c:v h264_nvenc -preset p5 -rc vbr -cq 23 -b:v 0",
+        "-c:v h264_amf -quality balanced -rc cqp -qp_i 23 -qp_p 23"
+    ];
+
+    private static (int Code, string LastError) Run(string ffmpegExe, string args, IProgress<double>? progress)
+    {
         using var proc = new Process
         {
             StartInfo = new ProcessStartInfo
             {
                 FileName = ffmpegExe,
-                Arguments = args,
+                Arguments = "-nostats -progress pipe:1 " + args,
                 UseShellExecute = false,
                 CreateNoWindow = true,
+                RedirectStandardOutput = true,
                 RedirectStandardError = true
             }
         };
 
+        // Yüzde: toplam süre hata akışındaki dosya bilgisinden, işlenen süre ilerleme akışından okunur
+        double seconds = 0;
+        string lastError = "";
+        proc.ErrorDataReceived += (_, e) =>
+        {
+            if (string.IsNullOrWhiteSpace(e.Data)) return;
+            lastError = e.Data.Trim();
+            if (seconds == 0 && lastError.StartsWith("Duration: ", StringComparison.Ordinal)
+                && TimeSpan.TryParse(lastError[10..].Split(',')[0], CultureInfo.InvariantCulture, out var duration))
+                seconds = duration.TotalSeconds;
+        };
+
         proc.Start();
-        string stderr = proc.StandardError.ReadToEnd();
+        proc.BeginErrorReadLine();
+        while (proc.StandardOutput.ReadLine() is { } line)
+            if (seconds > 0 && line.StartsWith("out_time_us=", StringComparison.Ordinal)
+                && long.TryParse(line.AsSpan(12), out long microseconds))
+                progress?.Report(Math.Clamp(microseconds / 1_000_000.0 / seconds, 0, 0.99));
         proc.WaitForExit();
 
-        if (proc.ExitCode != 0)
-            throw new InvalidOperationException($"FFmpeg dönüştürme hatası (kod {proc.ExitCode}): {stderr.Split('\n').LastOrDefault()?.Trim()}");
-
-        return targetFilePath;
+        return (proc.ExitCode, lastError);
     }
 }

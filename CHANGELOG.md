@@ -2,6 +2,11 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.7.7
+
+- **Dönüştürme yüzdesi:** Video ve ses dönüştürürken Ring'in ortasında ilerleme yüzdesi görünüyor.
+- **Ekran kartıyla dönüştürme:** MP4'e dönüştürme NVIDIA ya da AMD kartı varsa onu kullanıyor; olmazsa işlemciyle devam ediyor.
+
 ## 1.7.5
 
 - **Çökme giderildi:** Uygulama, ekran görüntüsü alınırken (kablosuz cihaz pili okunduğu sırada) kendiliğinden kapanabiliyordu.
