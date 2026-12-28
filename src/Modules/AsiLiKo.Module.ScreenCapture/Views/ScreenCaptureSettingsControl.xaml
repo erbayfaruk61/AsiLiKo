@@ -7,7 +7,66 @@
              PreviewKeyDown="UserControl_PreviewKeyDown"
              PreviewKeyUp="UserControl_PreviewKeyUp">
 
+    <UserControl.Resources>
+        <!-- Koyu temaya uyan sağ tık menüsü -->
+        <Style x:Key="ShotMenuItem" TargetType="MenuItem">
+            <Setter Property="Foreground" Value="{DynamicResource BrushText0}"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="MenuItem">
+                        <Border x:Name="Bg" Background="Transparent" CornerRadius="4" Padding="12,6">
+                            <ContentPresenter ContentSource="Header"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource BrushBg3}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <ContextMenu x:Key="ShotMenu" ItemContainerStyle="{StaticResource ShotMenuItem}">
+            <ContextMenu.Template>
+                <ControlTemplate TargetType="ContextMenu">
+                    <Border Background="{DynamicResource BrushBg2}"
+                            BorderBrush="{DynamicResource BrushBorder1}"
+                            BorderThickness="1"
+                            CornerRadius="6"
+                            Padding="4"
+                            MinWidth="170">
+                        <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
+                    </Border>
+                </ControlTemplate>
+            </ContextMenu.Template>
+            <MenuItem Header="Aç" Click="ShotOpen_Click"/>
+            <MenuItem Header="Düzenle" Click="ShotEdit_Click"/>
+            <MenuItem Header="Kopyala" Click="ShotCopy_Click"/>
+            <MenuItem Header="Ekrana sabitle" Click="ShotPin_Click"/>
+            <MenuItem Header="Klasöre git" Click="ShotReveal_Click"/>
+            <MenuItem Header="Sil (Geri Dönüşüm Kutusu)" Click="ShotDelete_Click"/>
+        </ContextMenu>
+    </UserControl.Resources>
+
     <StackPanel Margin="4">
+        <!-- Kart: Bildirim sesi -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16,12"
+                Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="Yakalama bildirim sesi çal" FontSize="12" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"/>
+                <CheckBox x:Name="SoundCheck" Grid.Column="1" IsChecked="True" Click="SoundCheck_Click" AutomationProperties.Name="Yakalama bildirim sesi çal"/>
+            </Grid>
+        </Border>
+
         <!-- Kart: Kısayol Tuşları (ShareX Görselindeki Gibi Görev & Kısayol Tablosu) -->
         <Border Background="{DynamicResource BrushBg2}"
                 BorderBrush="{DynamicResource BrushBorder1}"
@@ -189,7 +248,8 @@
                 BorderBrush="{DynamicResource BrushBorder1}"
                 BorderThickness="1"
                 CornerRadius="{DynamicResource RadiusLG}"
-                Padding="16">
+                Padding="16"
+                Margin="0,0,0,12">
             <StackPanel>
                 <TextBlock Text="Yakalama Sonrası İşlemler"
                            FontSize="{DynamicResource FontSizeMD}"
@@ -248,14 +308,49 @@
                             Click="OpenFolderBtn_Click"/>
                 </Grid>
 
-                <Grid Margin="0,0,0,4">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="Yakalama bildirim sesi çal" FontSize="12" Foreground="{DynamicResource BrushText1}" VerticalAlignment="Center"/>
-                    <CheckBox x:Name="SoundCheck" Grid.Column="1" IsChecked="True" Click="SoundCheck_Click"/>
-                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- Kart: Son ekran görüntüleri -->
+        <Border Background="{DynamicResource BrushBg2}"
+                BorderBrush="{DynamicResource BrushBorder1}"
+                BorderThickness="1"
+                CornerRadius="{DynamicResource RadiusLG}"
+                Padding="16">
+            <StackPanel>
+                <TextBlock Text="Son Ekran Görüntüleri"
+                           FontSize="{DynamicResource FontSizeMD}"
+                           FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushText0}"
+                           Margin="0,0,0,10"/>
+                <TextBlock x:Name="NoShotsText"
+                           Text="Kayıt klasöründe henüz ekran görüntüsü yok."
+                           FontSize="12"
+                           TextWrapping="Wrap"
+                           Foreground="{DynamicResource BrushText2}"/>
+                <ItemsControl x:Name="RecentList" Focusable="False" Margin="-4">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Columns="3"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Style="{DynamicResource BtnSecondary}"
+                                    Height="72"
+                                    Margin="4"
+                                    Padding="3"
+                                    HorizontalContentAlignment="Stretch"
+                                    VerticalContentAlignment="Stretch"
+                                    ToolTip="{Binding Tip}"
+                                    AutomationProperties.Name="{Binding Name}"
+                                    ContextMenu="{StaticResource ShotMenu}"
+                                    Click="Shot_Click">
+                                <Image Source="{Binding Thumb}" Stretch="Uniform"/>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
         </Border>
     </StackPanel>

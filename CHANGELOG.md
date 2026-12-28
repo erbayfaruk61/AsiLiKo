@@ -2,6 +2,11 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.9.0
+
+- **Son ekran görüntüleri:** Ekran Yakalama sekmesinde son 6 görüntünün önizlemesi; tıklayınca açılıyor, sağ tıkla düzenle, kopyala, sabitle, klasöre git ve sil.
+- **Bildirim sesi ayarı:** Sekmenin en üstüne taşındı.
+
 ## 1.8.0
 
 - **Kendi bildirim sesleri:** Windows sesleri yerine AsiLiKo'nun çan sesleri; her olayın sesi ayrı.

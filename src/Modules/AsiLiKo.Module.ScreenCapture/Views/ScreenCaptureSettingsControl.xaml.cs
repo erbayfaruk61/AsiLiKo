@@ -1,6 +1,9 @@
+using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Input;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using WpfButton = System.Windows.Controls.Button;
 using WpfKeyEventArgs = System.Windows.Input.KeyEventArgs;
 using WpfUserControl = System.Windows.Controls.UserControl;
@@ -16,6 +19,8 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
     private readonly Action? _onSettingsChanged;
     private readonly Action<bool>? _setHotkeyPaused;
     private string? _editingTarget;
+    private FileSystemWatcher? _watcher;
+    private readonly DispatcherTimer _refreshTimer;
 
     public ScreenCaptureSettingsControl(ScreenCaptureSettings settings, Action? onSettingsChanged = null, Action<bool>? setHotkeyPaused = null)
     {
@@ -24,7 +29,17 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
         _setHotkeyPaused = setHotkeyPaused;
         InitializeComponent();
         LoadValues();
+
+        // Dosya yazımı bitsin diye değişiklikten kısa süre sonra yenile
+        _refreshTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        _refreshTimer.Tick += (_, _) => { _refreshTimer.Stop(); LoadRecentShots(); };
+        Loaded += (_, _) => { LoadRecentShots(); WatchFolder(); };
+        Unloaded += (_, _) => { _refreshTimer.Stop(); _watcher?.Dispose(); _watcher = null; };
     }
+
+    private string SaveDir => string.IsNullOrWhiteSpace(_settings.SaveDirectory)
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots")
+        : _settings.SaveDirectory;
 
     private void LoadValues()
     {
@@ -37,8 +52,7 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
         ActiveWindowHotkeyText.Text = _settings.ActiveWindowHotkey;
         OcrHotkeyText.Text = _settings.OcrHotkey;
 
-        string defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
-        SavePathBox.Text = string.IsNullOrWhiteSpace(_settings.SaveDirectory) ? defaultDir : _settings.SaveDirectory;
+        SavePathBox.Text = SaveDir;
         FolderPanel.Visibility = _settings.SaveToFile ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -66,13 +80,14 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
             _settings.SaveDirectory = dialog.SelectedPath;
             SavePathBox.Text = dialog.SelectedPath;
             _onSettingsChanged?.Invoke();
+            LoadRecentShots();
+            WatchFolder();
         }
     }
 
     private void OpenFolderBtn_Click(object sender, RoutedEventArgs e)
     {
-        string defaultDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyPictures), "Screenshots");
-        string targetDir = string.IsNullOrWhiteSpace(_settings.SaveDirectory) ? defaultDir : _settings.SaveDirectory;
+        string targetDir = SaveDir;
 
         try
         {
@@ -230,5 +245,112 @@ public partial class ScreenCaptureSettingsControl : WpfUserControl
             case "Ocr": _settings.OcrHotkey = value; break;
         }
     }
-}
 
+    /// <summary>Önizleme kartındaki tek bir görüntü.</summary>
+    public sealed record Shot(string FilePath, string Name, string Tip, BitmapSource Thumb);
+
+    private void LoadRecentShots()
+    {
+        var shots = new List<Shot>();
+        try
+        {
+            if (Directory.Exists(SaveDir))
+            {
+                foreach (var file in new DirectoryInfo(SaveDir).GetFiles("*.png").OrderByDescending(f => f.LastWriteTime))
+                {
+                    try
+                    {
+                        shots.Add(new Shot(file.FullName, file.Name,
+                            $"{file.Name}\n{file.LastWriteTime:g}\nTıkla: aç · Sağ tık: diğer işlemler",
+                            LoadImage(file.FullName, 240)));
+                    }
+                    catch { } // bozuk ya da henüz yazılan dosya atlanır
+                    if (shots.Count == 6) break;
+                }
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+
+        RecentList.ItemsSource = shots;
+        NoShotsText.Visibility = shots.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void WatchFolder()
+    {
+        _watcher?.Dispose();
+        _watcher = null;
+        if (!Directory.Exists(SaveDir)) return;
+
+        try
+        {
+            _watcher = new FileSystemWatcher(SaveDir, "*.png");
+            FileSystemEventHandler changed = (_, _) => Dispatcher.BeginInvoke(() => { _refreshTimer.Stop(); _refreshTimer.Start(); });
+            _watcher.Created += changed;
+            _watcher.Changed += changed;
+            _watcher.Deleted += changed;
+            _watcher.Renamed += (s, e) => changed(s, e);
+            _watcher.EnableRaisingEvents = true;
+        }
+        catch (Exception ex) when (ex is IOException or ArgumentException) { } // izlenemeyen klasör: sekme açılınca yenilenir
+    }
+
+    // Dosyayı kilitlemeden okur
+    private static BitmapSource LoadImage(string path, int decodeWidth = 0)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var img = new BitmapImage();
+        img.BeginInit();
+        img.CacheOption = BitmapCacheOption.OnLoad;
+        img.DecodePixelWidth = decodeWidth;
+        img.StreamSource = fs;
+        img.EndInit();
+        img.Freeze();
+        return img;
+    }
+
+    private void RunOnShot(object sender, Action<Shot> action)
+    {
+        if (sender is not FrameworkElement { DataContext: Shot shot }) return;
+
+        try
+        {
+            action(shot);
+        }
+        catch (Exception ex)
+        {
+            AsiLiKo.Contracts.NotificationHub.ShowError("AsiLiKo", $"İşlem yapılamadı:\n{ex.Message}");
+            LoadRecentShots();
+        }
+    }
+
+    private static void OpenFile(Shot shot) =>
+        Process.Start(new ProcessStartInfo { FileName = shot.FilePath, UseShellExecute = true });
+
+    private void Shot_Click(object sender, RoutedEventArgs e) => RunOnShot(sender, OpenFile);
+
+    private void ShotOpen_Click(object sender, RoutedEventArgs e) => RunOnShot(sender, OpenFile);
+
+    private void ShotEdit_Click(object sender, RoutedEventArgs e) => RunOnShot(sender, shot =>
+    {
+        var editor = new ImageEditorWindow(LoadImage(shot.FilePath), shot.FilePath);
+        editor.Show();
+        editor.Activate();
+    });
+
+    private void ShotCopy_Click(object sender, RoutedEventArgs e) =>
+        RunOnShot(sender, shot => System.Windows.Clipboard.SetImage(LoadImage(shot.FilePath)));
+
+    private void ShotPin_Click(object sender, RoutedEventArgs e) =>
+        RunOnShot(sender, shot => new PinnedImageWindow(LoadImage(shot.FilePath)).Show());
+
+    private void ShotReveal_Click(object sender, RoutedEventArgs e) => RunOnShot(sender, shot =>
+        Process.Start(new ProcessStartInfo { FileName = "explorer.exe", Arguments = $"/select,\"{shot.FilePath}\"" }));
+
+    private void ShotDelete_Click(object sender, RoutedEventArgs e) => RunOnShot(sender, shot =>
+    {
+        Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(shot.FilePath,
+            Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs,
+            Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+        LoadRecentShots();
+    });
+}
