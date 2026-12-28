@@ -250,6 +250,52 @@ public partial class VideoEditorWindow : Window
         PositionText.Text = $"{Time(Timeline.Value)} / {Time(Timeline.Maximum)}"
                             + (_start is double s ? $"  ·  başlangıç {Time(s)}, şimdi bitişi işaretleyin" : "");
 
+    // ── Zamana gitme ──────────────────────────────────────────────────────
+
+    /// <summary>
+    /// "3:25", "3,25", "3.25", "3 25" → 3 dk 25 sn; üç bölüm saat:dk:sn; tek sayı saniyedir.
+    /// İki nokta kullanılmışsa son bölümdeki virgül/nokta saniyenin kesridir ("3:25,4").
+    /// </summary>
+    internal static double? ParseTime(string text)
+    {
+        text = text.Trim();
+        string[] parts = text.Contains(':')
+            ? text.Split(':')
+            : text.Split(new[] { ',', '.', ' ' }, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length is < 1 or > 3) return null;
+
+        double total = 0;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            var style = i == parts.Length - 1 ? NumberStyles.AllowDecimalPoint : NumberStyles.None;
+            if (!double.TryParse(parts[i].Trim().Replace(',', '.'), style, CultureInfo.InvariantCulture, out double value))
+                return null;
+            total = total * 60 + value;
+        }
+        return total;
+    }
+
+    private void Go_Click(object sender, RoutedEventArgs e)
+    {
+        if (_info is null) return;
+        if (ParseTime(GoBox.Text) is not double seconds)
+        {
+            StatusText.Text = "Zaman anlaşılamadı. Örnek: 3:25 (3 dk 25 sn)";
+            return;
+        }
+
+        StatusText.Text = seconds > Timeline.Maximum ? $"Video {Time(Timeline.Maximum)} sürüyor; sona gidildi." : "";
+        Timeline.Value = Math.Min(seconds, Timeline.Maximum);
+        Timeline.Focus(); // ardından I / O ve ok tuşları çalışsın
+    }
+
+    private void GoBox_KeyDown(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        Go_Click(sender, e);
+        e.Handled = true;
+    }
+
     // ── İzleme çubuğu ─────────────────────────────────────────────────────
 
     /// <summary>Saniyenin çubuktaki yatay konumu; 12 birimlik tutamacın merkeziyle aynı hizada.</summary>
@@ -863,16 +909,17 @@ public partial class VideoEditorWindow : Window
         CancelButton.Content = "İptal";
         Progress.Value = 0;
         Progress.Visibility = Visibility.Visible;
+        string engine = ""; // kaydetme başlayınca "· CPU", "· NVIDIA NVENC"…
         StatusText.Text = "Kaydediliyor…";
         var progress = new Progress<double>(v =>
         {
             Progress.Value = v;
-            if (_export is not null) StatusText.Text = $"Kaydediliyor… %{(int)(v * 100)}";
+            if (_export is not null) StatusText.Text = $"Kaydediliyor… %{(int)(v * 100)}{engine}";
         });
         try
         {
             var token = _export.Token;
-            var outputs = await Task.Run(() => _editor.ExportAsync(request, progress, token));
+            var outputs = await Task.Run(() => _editor.ExportAsync(request, progress, token, name => engine = $" · {name}"));
             string first = outputs[0];
             StatusText.Text = outputs.Count == 1
                 ? $"Hazır: {Path.GetFileName(first)} ({new FileInfo(first).Length / 1048576.0:0.#} MB)"

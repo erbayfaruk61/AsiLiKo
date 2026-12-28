@@ -123,6 +123,13 @@
                             <TextBlock Text="O" Margin="10,0,0,0" FontSize="10" VerticalAlignment="Center" Foreground="{DynamicResource BrushText2}"/>
                         </StackPanel>
                     </Button>
+                    <TextBlock Text="dk:sn" Margin="14,0,6,0" VerticalAlignment="Center" FontSize="12"
+                               Foreground="{DynamicResource BrushText1}"/>
+                    <TextBox x:Name="GoBox" Width="92" Height="36" VerticalContentAlignment="Center" Margin="0,0,6,0"
+                             KeyDown="GoBox_KeyDown" AutomationProperties.Name="Gidilecek zaman, dakika ve saniye"
+                             ToolTip="Örnek: 3:25 ya da 3,25 (3 dk 25 sn). Saat için 1:02:30, yalnız saniye için 90. Enter ile gider."/>
+                    <Button Style="{StaticResource BtnSecondary}" Height="36" Content="Git" Click="Go_Click"
+                            AutomationProperties.Name="Yazılan zamana git"/>
                 </WrapPanel>
             </DockPanel>
 

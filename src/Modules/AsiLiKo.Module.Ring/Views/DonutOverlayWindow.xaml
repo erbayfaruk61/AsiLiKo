@@ -37,6 +37,12 @@
             </Canvas.RenderTransform>
         </Canvas>
 
+        <!-- Dönüştürme sürerken halkanın altında -->
+        <Button x:Name="CancelButton" Visibility="Collapsed" Focusable="False" Height="28" Padding="14,0" FontSize="12"
+                HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,170,0,0"
+                Style="{DynamicResource BtnSecondary}" Click="CancelConversion_Click"
+                AutomationProperties.Name="Dönüştürmeyi iptal et"/>
+
         <!-- Merkez: dosya bilgisi / seçilen işlem -->
         <Border x:Name="CenterCircle"
                 Width="112" Height="112" CornerRadius="56"
@@ -66,8 +72,12 @@
                             <RotateTransform x:Name="ProgressSpin" Angle="0"/>
                         </Path.RenderTransform>
                     </Path>
-                    <TextBlock x:Name="ProgressText" FontSize="18" FontWeight="SemiBold"
-                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock x:Name="ProgressText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                        <!-- İşi yapan bileşen: CPU, NVIDIA NVENC, AMD AMF… -->
+                        <TextBlock x:Name="EngineText" FontSize="9" Opacity="0.7" HorizontalAlignment="Center"
+                                   MaxWidth="76" TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
                 </Grid>
 
                 <!-- Sonuç rozeti: tamam / hata -->

@@ -46,6 +46,7 @@ public partial class DonutOverlayWindow : Window
     private string[] _currentFiles = [];
     private string _filesKey = "";
     private bool _busy;
+    private CancellationTokenSource? _cancel; // süren dönüştürme
 
     // Geometri (pencere 340×340)
     private const double C = 170.0;
@@ -611,6 +612,10 @@ public partial class DonutOverlayWindow : Window
         double shown = 0;
         bool indeterminate = true;
         EnterProgressMode();
+        using var cancel = _cancel = new CancellationTokenSource();
+        CancelButton.Content = "✕ İptal";
+        CancelButton.IsEnabled = true;
+        CancelButton.Visibility = Visibility.Visible;
 
         var progress = new Progress<double>(value =>
         {
@@ -642,7 +647,8 @@ public partial class DonutOverlayWindow : Window
                 ? _settings.CustomSaveDirectory
                 : null;
             var options = new RingConvertOptions(_settings.Quality, _settings.PdfDpi, targetDir, PasswordPromptWindow.Ask,
-                ArchivePasswords.Load, PasswordPromptWindow.OfferToSave);
+                ArchivePasswords.Load, PasswordPromptWindow.OfferToSave,
+                name => Dispatcher.BeginInvoke(() => EngineText.Text = name), cancel.Token);
             outputs = await _converter.ConvertAsync(files, action, options, progress);
         }
         catch (Exception ex)
@@ -650,7 +656,10 @@ public partial class DonutOverlayWindow : Window
             error = ex;
         }
 
-        if (error is OperationCanceledException) // şifre penceresinde vazgeçildi: sessizce kapan
+        _cancel = null;
+        CancelButton.Visibility = Visibility.Collapsed;
+
+        if (error is OperationCanceledException) // İptal ya da şifre penceresinde vazgeçildi: sessizce kapan
         {
             ProgressSpin.BeginAnimation(RotateTransform.AngleProperty, null);
             PlateScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
@@ -674,6 +683,13 @@ public partial class DonutOverlayWindow : Window
         NotifyDone(outputs, label);
     }
 
+    private void CancelConversion_Click(object sender, RoutedEventArgs e)
+    {
+        CancelButton.IsEnabled = false;
+        CancelButton.Content = "İptal ediliyor…";
+        _cancel?.Cancel();
+    }
+
     private void EnterProgressMode()
     {
         if (_highlighted is not null) SetSliceState(_highlighted, false);
@@ -694,6 +710,7 @@ public partial class DonutOverlayWindow : Window
 
         CenterContent.Visibility = Visibility.Collapsed;
         CenterCircle.BorderBrush = _sliceBorder;
+        EngineText.Text = "";
         ProgressHost.Visibility = Visibility.Visible;
         ShowSpinner();
     }

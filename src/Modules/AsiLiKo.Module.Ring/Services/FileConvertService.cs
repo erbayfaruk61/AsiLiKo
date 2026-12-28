@@ -28,7 +28,9 @@ public sealed record RingSliceSet(RingFileCategory Category, IReadOnlyList<RingS
 public sealed record RingConvertOptions(int Quality, int PdfDpi, string? TargetDirectory,
     Func<PasswordRequest, string?>? AskPassword = null,
     Func<IReadOnlyList<string>>? SavedPasswords = null,
-    Action<string, string>? OfferToSave = null); // (arşiv adı, elle girilip tutan şifre)
+    Action<string, string>? OfferToSave = null,
+    Action<string>? Engine = null,
+    CancellationToken Cancel = default); // (arşiv adı, elle girilip tutan şifre)
 
 /// <summary>Arşiv şifresi isteği. <c>Create</c>: yeni şifreli arşiv; <c>Wrong</c>: önceki şifre açmadı.</summary>
 public sealed record PasswordRequest(string FileName, bool Create, bool Wrong = false)
@@ -253,9 +255,19 @@ public sealed class FileConvertService
         var results = new List<string>();
         if (sourceFiles.Count == 0) return results;
 
+        // İptal: her ilerleme bildirimi bir durma noktasıdır (sayfalar ve dosyalar arasında)
+        var ct = options.Cancel;
+        if (progress is not null) progress = new Checkpoint(progress, ct);
+
         string fmt = action.Trim().ToUpperInvariant();
         string? dir = options.TargetDirectory;
         var pdfs = sourceFiles.Where(IsPdf).ToList();
+
+        // Video ve seste kodlayıcıyı FFmpeg bildirir; diğerleri baştan bellidir
+        if (fmt.StartsWith("PDF_", StringComparison.Ordinal))
+            options.Engine?.Invoke("CPU");
+        else if (fmt is "IMG_UP2" or "IMG_UP4")
+            options.Engine?.Invoke("GPU");
 
         // ── PDF işlemleri ─────────────────────────────────────────────
         if (fmt.StartsWith("PDF_", StringComparison.Ordinal))
@@ -311,9 +323,16 @@ public sealed class FileConvertService
                 var request = new VideoEditRequest(sourceFiles[i], [], TargetDirectory: dir,
                     ShortSide: fmt == ActionVideo480 ? 480 : 720,
                     MaxMegabytes: fmt == ActionVideoWhatsApp ? WhatsAppMegabytes : null,
+                    AutoSize: fmt == ActionVideoWhatsApp,
                     Suffix: fmt switch { ActionVideo720 => "720p", ActionVideo480 => "480p", _ => "whatsapp" });
-                results.AddRange(await editor.ExportAsync(request, Scale(progress, i, sourceFiles.Count)));
-                editor.Cleanup();
+                try
+                {
+                    results.AddRange(await editor.ExportAsync(request, Scale(progress, i, sourceFiles.Count), ct, options.Engine));
+                }
+                finally
+                {
+                    editor.Cleanup();
+                }
             }
             return results;
         }
@@ -326,7 +345,7 @@ public sealed class FileConvertService
             {
                 int index = i;
                 results.Add(await Task.Run(() => upscaler.UpscaleAsync(images[index], fmt == "IMG_UP2" ? 2 : 4,
-                    options.Quality, dir, Scale(progress, index, images.Count))));
+                    options.Quality, dir, Scale(progress, index, images.Count), ct)));
             }
             return results;
         }
@@ -341,19 +360,19 @@ public sealed class FileConvertService
 
         if (fmt == "ZIP")
         {
-            results.Add(CreateZipArchive(sourceFiles, targetDirectory));
+            results.Add(CreateZipArchive(sourceFiles, targetDirectory, options.Cancel));
             return results;
         }
 
         if (fmt == ActionZipPassword)
         {
-            results.Add(CreateEncryptedZip(sourceFiles, targetDirectory, options.AskPassword));
+            results.Add(CreateEncryptedZip(sourceFiles, targetDirectory, options.AskPassword, options.Cancel));
             return results;
         }
 
         if (fmt == "TAR.GZ")
         {
-            results.Add(CreateTarGzArchive(sourceFiles, targetDirectory));
+            results.Add(CreateTarGzArchive(sourceFiles, targetDirectory, options.Cancel));
             return results;
         }
 
@@ -396,6 +415,7 @@ public sealed class FileConvertService
         }
 
         var category = DetectCategory(sourceFiles);
+        if (category is not (RingFileCategory.Video or RingFileCategory.Audio)) options.Engine?.Invoke("CPU");
         if (category == RingFileCategory.Image)
         {
             if (fmt == "PDF" && sourceFiles.Count > 1)
@@ -419,7 +439,7 @@ public sealed class FileConvertService
         {
             for (int i = 0; i < sourceFiles.Count; i++)
             {
-                results.Add(_ffmpegService.Convert(sourceFiles[i], fmt, targetDirectory, Scale(progress, i, sourceFiles.Count)));
+                results.Add(_ffmpegService.Convert(sourceFiles[i], fmt, targetDirectory, Scale(progress, i, sourceFiles.Count), options.Engine, options.Cancel));
                 progress?.Report((i + 1) / (double)sourceFiles.Count);
             }
             return results;
@@ -440,7 +460,18 @@ public sealed class FileConvertService
 
     /// <summary>Toplam ilerlemenin i. parçasını raporlayan alt ilerleme.</summary>
     private static IProgress<double>? Scale(IProgress<double>? parent, int index, int count) =>
-        parent is null ? null : new Progress<double>(v => parent.Report(v < 0 ? v : (index + Math.Min(v, 1)) / count));
+        parent is null ? null : new Checkpoint(parent, default, v => v < 0 ? v : (index + Math.Min(v, 1)) / count);
+
+    /// <summary>Bildirimi anında iletir; iptal istenmişse işi o noktada keser.</summary>
+    private sealed class Checkpoint(IProgress<double> parent, CancellationToken ct, Func<double, double>? map = null)
+        : IProgress<double>
+    {
+        public void Report(double value)
+        {
+            ct.ThrowIfCancellationRequested();
+            parent.Report(map?.Invoke(value) ?? value);
+        }
+    }
 
     /// <summary>Adlar gizlenirken içteki ZIP'in adı; çıkarırken bu adla tanınıp kendiliğinden açılır.</summary>
     private const string HiddenInnerName = "AsiLiKo_icerik.zip";
@@ -465,7 +496,7 @@ public sealed class FileConvertService
     }
 
     private static string CreateEncryptedZip(IReadOnlyList<string> files, string? targetDirectory,
-        Func<PasswordRequest, string?>? askPassword)
+        Func<PasswordRequest, string?>? askPassword, CancellationToken ct)
     {
         string zipPath = NextZipPath(files, targetDirectory);
         var request = new PasswordRequest(Path.GetFileName(zipPath), Create: true);
@@ -481,6 +512,7 @@ public sealed class FileConvertService
 
             void Add(string file, string entryName)
             {
+                ct.ThrowIfCancellationRequested();
                 using var source = File.OpenRead(file);
                 zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry(entryName.Replace('\\', '/'))
                 {
@@ -499,7 +531,7 @@ public sealed class FileConvertService
                 // Doğrudan akışa yazılır, diske şifresiz ara dosya çıkmaz.
                 zip.PutNextEntry(new ICSharpCode.SharpZipLib.Zip.ZipEntry(HiddenInnerName) { AESKeySize = 256 });
                 using (var inner = new ZipArchive(zip, ZipArchiveMode.Create, leaveOpen: true))
-                    AddToZip(inner, files);
+                    AddToZip(inner, files, ct);
                 zip.CloseEntry();
             }
             else
@@ -523,35 +555,45 @@ public sealed class FileConvertService
         return zipPath;
     }
 
-    private static string CreateZipArchive(IReadOnlyList<string> files, string? targetDirectory)
+    private static string CreateZipArchive(IReadOnlyList<string> files, string? targetDirectory, CancellationToken ct)
     {
         string zipPath = NextZipPath(files, targetDirectory);
-        using var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create);
-        AddToZip(archive, files);
+        try
+        {
+            using var archive = ZipFile.Open(zipPath, ZipArchiveMode.Create);
+            AddToZip(archive, files, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            File.Delete(zipPath); // yarım arşiv kalmasın
+            throw;
+        }
         return zipPath;
     }
 
-    private static void AddToZip(ZipArchive archive, IReadOnlyList<string> files)
+    private static void AddToZip(ZipArchive archive, IReadOnlyList<string> files, CancellationToken ct)
     {
         foreach (var file in files)
         {
+            ct.ThrowIfCancellationRequested();
             if (File.Exists(file))
                 archive.CreateEntryFromFile(file, Path.GetFileName(file), CompressionLevel.Optimal);
             else if (Directory.Exists(file))
-                AddDirectoryToZip(archive, file, Path.GetFileName(file));
+                AddDirectoryToZip(archive, file, Path.GetFileName(file), ct);
         }
     }
 
-    private static void AddDirectoryToZip(ZipArchive archive, string sourceDir, string entryPrefix)
+    private static void AddDirectoryToZip(ZipArchive archive, string sourceDir, string entryPrefix, CancellationToken ct)
     {
         foreach (var file in Directory.EnumerateFiles(sourceDir, "*", SearchOption.AllDirectories))
         {
+            ct.ThrowIfCancellationRequested();
             string rel = Path.GetRelativePath(sourceDir, file);
             archive.CreateEntryFromFile(file, Path.Combine(entryPrefix, rel), CompressionLevel.Optimal);
         }
     }
 
-    private static string CreateTarGzArchive(IReadOnlyList<string> files, string? targetDirectory)
+    private static string CreateTarGzArchive(IReadOnlyList<string> files, string? targetDirectory, CancellationToken ct)
     {
         string first = files[0];
         string dir = !string.IsNullOrEmpty(targetDirectory) && Directory.Exists(targetDirectory)
@@ -567,25 +609,35 @@ public sealed class FileConvertService
             tarGzPath = Path.Combine(dir, $"{baseName}_{counter++}.tar.gz");
         }
 
-        using var fs = File.Create(tarGzPath);
-        using var gzip = new GZipStream(fs, CompressionLevel.Optimal);
-        using var tarWriter = new TarWriter(gzip, TarEntryFormat.Pax);
-
-        foreach (var file in files)
+        try
         {
-            if (File.Exists(file))
+            using var fs = File.Create(tarGzPath);
+            using var gzip = new GZipStream(fs, CompressionLevel.Optimal);
+            using var tarWriter = new TarWriter(gzip, TarEntryFormat.Pax);
+
+            foreach (var file in files)
             {
-                tarWriter.WriteEntry(file, Path.GetFileName(file));
-            }
-            else if (Directory.Exists(file))
-            {
-                string rootName = Path.GetFileName(file);
-                foreach (var subFile in Directory.EnumerateFiles(file, "*", SearchOption.AllDirectories))
+                ct.ThrowIfCancellationRequested();
+                if (File.Exists(file))
                 {
-                    string rel = Path.GetRelativePath(file, subFile).Replace('\\', '/');
-                    tarWriter.WriteEntry(subFile, $"{rootName}/{rel}");
+                    tarWriter.WriteEntry(file, Path.GetFileName(file));
+                }
+                else if (Directory.Exists(file))
+                {
+                    string rootName = Path.GetFileName(file);
+                    foreach (var subFile in Directory.EnumerateFiles(file, "*", SearchOption.AllDirectories))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        string rel = Path.GetRelativePath(file, subFile).Replace('\\', '/');
+                        tarWriter.WriteEntry(subFile, $"{rootName}/{rel}");
+                    }
                 }
             }
+        }
+        catch (OperationCanceledException)
+        {
+            File.Delete(tarGzPath); // yarım arşiv kalmasın
+            throw;
         }
 
         return tarGzPath;

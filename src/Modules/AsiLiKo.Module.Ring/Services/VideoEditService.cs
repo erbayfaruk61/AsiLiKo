@@ -48,7 +48,8 @@ public sealed record VideoEditRequest(
     bool Lossless = false,
     string? TargetDirectory = null,
     string Suffix = "kesit",
-    AudioSync? Sync = null);
+    AudioSync? Sync = null,
+    bool AutoSize = false);
 
 /// <summary>Videodan bölüm alma, kırpma, küçültme ve boyuta sığdırma (FFmpeg ile).</summary>
 public sealed class VideoEditService(string ffmpegPath)
@@ -176,7 +177,8 @@ public sealed class VideoEditService(string ffmpegPath)
         }
     }
 
-    public async Task<List<string>> ExportAsync(VideoEditRequest request, IProgress<double>? progress = null, CancellationToken ct = default)
+    public async Task<List<string>> ExportAsync(VideoEditRequest request, IProgress<double>? progress = null, CancellationToken ct = default,
+        Action<string>? engine = null)
     {
         var info = await ProbeAsync(request.Source, ct);
         var segments = request.Segments.Count > 0
@@ -198,8 +200,12 @@ public sealed class VideoEditService(string ffmpegPath)
             string target = UniquePath(request, extension);
             try
             {
-                if (request.Lossless) await CopyAsync(await ReadableAsync(request.Source), groups[i], target, sub, ct);
-                else await EncodeAsync(request, info, groups[i], target, sub, ct);
+                if (request.Lossless)
+                {
+                    engine?.Invoke("Kopya");
+                    await CopyAsync(await ReadableAsync(request.Source), groups[i], target, sub, ct);
+                }
+                else await EncodeAsync(request, info, groups[i], target, sub, engine, ct);
             }
             catch
             {
@@ -215,20 +221,26 @@ public sealed class VideoEditService(string ffmpegPath)
     // ── Yeniden kodlayarak ────────────────────────────────────────────────
 
     private async Task EncodeAsync(VideoEditRequest request, VideoInfo info, IReadOnlyList<VideoSegment> segments,
-        string target, IProgress<double>? progress, CancellationToken ct)
+        string target, IProgress<double>? progress, Action<string>? engine, CancellationToken ct)
     {
         double seconds = segments.Sum(s => s.Length);
+        // Uzun videoda aynı boyuta küçük çözünürlük daha temiz görüntü verir
+        if (request is { AutoSize: true, MaxMegabytes: int limitMb, ShortSide: int wanted })
+        {
+            double bitrate = limitMb * 8_000_000.0 / seconds;
+            request = request with { ShortSide = Math.Min(wanted, bitrate < 300_000 ? 360 : bitrate < 700_000 ? 480 : wanted) };
+        }
         var input = BuildInput(request, await ReadableAsync(request.Source), info, segments);
-        input.AddRange(["-c:v", "libx264", "-preset", "medium"]);
+        string[] cpu = ["-c:v", "libx264", "-preset", "medium"];
 
         if (request.MaxMegabytes is not int megabytes)
         {
-            await RunCheckedAsync([.. input, "-crf", "21", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", target],
-                seconds, progress, ct);
+            await EncodeFastAsync(input, 23, [.. cpu, "-crf", "21"], ["-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", target],
+                seconds, progress, engine, ct);
             return;
         }
 
-        long limit = megabytes * 1024L * 1024L;
+        long limit = megabytes * 1_000_000L; // MB'ı milyon sayan yerlerde de sınırın altında kalsın
         double totalBitrate = limit * 8 * 0.95 / seconds; // %5 kapsayıcı payı
         int audio = !info.HasAudio ? 0 : totalBitrate > 1_000_000 ? 128_000 : totalBitrate > 400_000 ? 96_000 : 48_000;
         int video = (int)Math.Min(totalBitrate - audio, 40_000_000);
@@ -238,11 +250,14 @@ public sealed class VideoEditService(string ffmpegPath)
         string[] audioArgs = info.HasAudio ? ["-c:a", "aac", "-b:a", audio.ToString()] : [];
 
         // Önce normal kalite: kısa videolar gereksiz yere sınıra kadar şişmesin
-        await RunCheckedAsync([.. input, "-crf", "23", "-maxrate", video.ToString(), "-bufsize", (video * 2L).ToString(),
-            .. audioArgs, "-movflags", "+faststart", target], seconds, Part(progress, 0, 0.5), ct);
+        string[] cap = ["-maxrate", video.ToString(), "-bufsize", (video * 2L).ToString()];
+        await EncodeFastAsync(input, 23, [.. cpu, "-crf", "23"], [.. cap, .. audioArgs, "-movflags", "+faststart", target],
+            seconds, Part(progress, 0, 0.5), engine, ct);
         if (new FileInfo(target).Length <= limit) return;
 
-        // Sığmadıysa hedef bit hızıyla iki geçiş
+        // Sığmadıysa hedef bit hızıyla iki geçiş; boyutu tutturmak için işlemciyle
+        engine?.Invoke("CPU");
+        input.AddRange(cpu);
         string passLog = Path.Combine(Path.GetTempPath(), $"asiliko_pass_{Guid.NewGuid():N}");
         try
         {
@@ -261,6 +276,29 @@ public sealed class VideoEditService(string ffmpegPath)
             foreach (var file in Directory.GetFiles(Path.GetTempPath(), Path.GetFileName(passLog) + "*"))
                 File.Delete(file);
         }
+    }
+
+    /// <summary>Önce ekran kartıyla kodlar; kart yoksa ya da hata verirse <paramref name="cpu"/> ayarlarıyla işlemciyle.</summary>
+    private async Task EncodeFastAsync(List<string> input, int quality, string[] cpu, string[] output, double seconds,
+        IProgress<double>? progress, Action<string>? engine, CancellationToken ct)
+    {
+        // Ad, kodlayıcı gerçekten çıktı üretmeye başlayınca bildirilir (açılamayan kart sayılmaz)
+        Relay Working(string name) => new(v =>
+        {
+            if (v > 0) engine?.Invoke(name);
+            progress?.Report(v);
+        });
+
+        foreach (var (name, args) in FfmpegService.GpuEncoders(quality))
+        {
+            try
+            {
+                await RunCheckedAsync([.. input, .. args.Split(' '), .. output], seconds, Working(name), ct);
+                return;
+            }
+            catch (InvalidOperationException) { } // sıradaki kodlayıcı; gerçek hata işlemci denemesinde görünür
+        }
+        await RunCheckedAsync([.. input, .. cpu, .. output], seconds, Working("CPU"), ct);
     }
 
     /// <summary>Girdiler ve süzgeç grafiği; hem kaydetme hem ön izleme bunu kullanır.</summary>

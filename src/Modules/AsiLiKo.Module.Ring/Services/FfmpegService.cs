@@ -119,7 +119,8 @@ public sealed class FfmpegService
     }
 
     public string Convert(string sourceFilePath, string targetFormat, string? targetDirectory = null,
-        IProgress<double>? progress = null)
+        IProgress<double>? progress = null, Action<string>? engine = null,
+        CancellationToken ct = default)
     {
         string? ffmpegExe = ResolveFfmpegPath();
         if (ffmpegExe == null)
@@ -156,31 +157,43 @@ public sealed class FfmpegService
             _ => $"-y -i \"{sourceFilePath}\" \"{targetFilePath}\""
         };
 
-        // MP4: önce ekran kartı (NVIDIA, sonra AMD); kart yoksa ya da hata verirse işlemci
-        if (ext == "mp4")
+        try
         {
-            foreach (string video in GpuEncoders)
+            // MP4: önce ekran kartı (NVIDIA, sonra AMD); kart yoksa ya da hata verirse işlemci
+            if (ext == "mp4")
             {
-                string gpuArgs = $"-y -hwaccel auto -i \"{sourceFilePath}\" {video} -pix_fmt yuv420p -c:a aac {align}\"{targetFilePath}\"";
-                if (Run(ffmpegExe, gpuArgs, progress).Code == 0) return targetFilePath;
+                foreach (var (name, video) in GpuEncoders(23))
+                {
+                    string gpuArgs = $"-y -hwaccel auto -i \"{sourceFilePath}\" {video} -pix_fmt yuv420p -c:a aac {align}\"{targetFilePath}\"";
+                    if (Run(ffmpegExe, gpuArgs, progress, () => engine?.Invoke(name), ct).Code == 0) return targetFilePath;
+                }
             }
+
+            var (code, lastError) = Run(ffmpegExe, args, progress, () => engine?.Invoke(ext == "mkv" ? "Kopya" : "CPU"), ct);
+            if (code != 0)
+                throw new InvalidOperationException($"FFmpeg dönüştürme hatası (kod {code}): {lastError}");
+
+            return targetFilePath;
         }
-
-        var (code, lastError) = Run(ffmpegExe, args, progress);
-        if (code != 0)
-            throw new InvalidOperationException($"FFmpeg dönüştürme hatası (kod {code}): {lastError}");
-
-        return targetFilePath;
+        catch (OperationCanceledException)
+        {
+            File.Delete(targetFilePath); // yarım dosya kalmasın
+            throw;
+        }
     }
 
-    private static readonly string[] GpuEncoders =
+    /// <summary>Denenme sırasıyla ekran kartı kodlayıcıları; küçük <paramref name="quality"/> daha iyi görüntü demektir.</summary>
+    internal static (string Name, string Args)[] GpuEncoders(int quality) =>
     [
-        "-c:v h264_nvenc -preset p5 -rc vbr -cq 23 -b:v 0",
-        "-c:v h264_amf -quality balanced -rc cqp -qp_i 23 -qp_p 23"
+        ("NVIDIA NVENC", $"-c:v h264_nvenc -preset p5 -rc vbr -cq {quality} -b:v 0"),
+        ("AMD AMF", $"-c:v h264_amf -quality balanced -rc cqp -qp_i {quality} -qp_p {quality}")
     ];
 
-    private static (int Code, string LastError) Run(string ffmpegExe, string args, IProgress<double>? progress)
+    /// <param name="working">Kodlayıcı gerçekten çıktı üretmeye başlayınca çağrılır (açılamayan kart sayılmaz).</param>
+    private static (int Code, string LastError) Run(string ffmpegExe, string args, IProgress<double>? progress, Action working,
+        CancellationToken ct)
     {
+        ct.ThrowIfCancellationRequested();
         using var proc = new Process
         {
             StartInfo = new ProcessStartInfo
@@ -207,16 +220,25 @@ public sealed class FfmpegService
         };
 
         proc.Start();
+        using var kill = ct.Register(() =>
+        {
+            try { proc.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { } // zaten kapanmış
+        });
         proc.BeginErrorReadLine();
         while (proc.StandardOutput.ReadLine() is { } line)
-            if (seconds > 0 && line.StartsWith("out_time_us=", StringComparison.Ordinal)
+            if (line.StartsWith("out_time_us=", StringComparison.Ordinal)
                 && long.TryParse(line.AsSpan(12), out long microseconds))
             {
+                if (microseconds > 0) working();
+                if (seconds <= 0) continue;
+
                 // Bazı dosyalar (ör. VCD) süresini olduğundan kısa bildirir; aşılınca yüzde bilinmiyor (-1) sayılır
                 double done = microseconds / 1_000_000.0;
                 progress?.Report(done > seconds + 2 ? -1 : Math.Clamp(done / seconds, 0, 0.99));
             }
         proc.WaitForExit();
+        ct.ThrowIfCancellationRequested();
 
         return (proc.ExitCode, lastError);
     }

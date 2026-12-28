@@ -2,6 +2,15 @@
 
 Her sürümün kullanıcıya görünen yenilikleri. Ayrıntılı düzeltmeler burada listelenmez.
 
+## 1.9.6
+
+- **WhatsApp çıktısı:** Uzun videoda çözünürlük kendiliğinden düşüyor; boyut sınırı milyon bayt üzerinden hesaplanıyor.
+- **Dönüştürmeyi iptal et:** Halkanın altındaki İptal düğmesi işi durdurup yarım dosyayı siliyor.
+- **Ekran kartıyla hızlı video:** Düzenleyici, 720p, 480p ve WhatsApp dönüştürmeleri NVIDIA/AMD ile kodlanıyor; kart yoksa CPU.
+- **İşi yapan bileşen:** Dönüştürürken yüzdenin altında CPU, NVIDIA NVENC ya da AMD AMF yazıyor.
+- **Zamana git:** Video düzenleyicide dakika:saniye yazıp Enter ile kesim noktasına gidiliyor.
+- **Bildirim sesi ayarı:** Yeniden "Yakalama Sonrası İşlemler" bölümünde.
+
 ## 1.9.0
 
 - **Son ekran görüntüleri:** Ekran Yakalama sekmesinde son 6 görüntünün önizlemesi; tıklayınca açılıyor, sağ tıkla düzenle, kopyala, sabitle, klasöre git ve sil.
